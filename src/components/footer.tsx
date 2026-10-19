@@ -1,6 +1,9 @@
 import { site } from "@/config/site";
+import { catalogLastVerified } from "@/lib/events";
+import { formatLongDate } from "@/lib/time";
 
 export function Footer() {
+  const verified = catalogLastVerified();
   return (
     <footer className="mt-24 border-t border-line">
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 text-sm text-muted sm:grid-cols-[1fr_2fr] sm:px-6">
@@ -14,7 +17,12 @@ export function Footer() {
             Always confirm details, age requirements and whether hours count toward your school&apos;s
             service requirement on the organizer&apos;s signup page.
           </p>
-          <p>Event data: sample listings only (preview).</p>
+          <p>
+            Listings are checked by hand against each organization&apos;s official website
+            {verified && <> (last checked {formatLongDate(new Date(`${verified}T12:00:00Z`), site.timeZone)})</>}.{" "}
+            {site.name} doesn&apos;t register you for anything: you sign up directly with the
+            organization.
+          </p>
         </div>
       </div>
     </footer>

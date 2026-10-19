@@ -5,10 +5,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { useFavorites } from "@/hooks/use-favorites";
+import { useNow } from "@/hooks/use-now";
+import { getEvents } from "@/lib/events";
+import { isCurrent } from "@/lib/opportunities";
 
 export function Header() {
   const pathname = usePathname();
   const { ids, ready } = useFavorites();
+  const now = useNow();
+  // Count only saved listings that are still shown, matching the Saved page.
+  const savedCount =
+    ready && now ? getEvents().filter((e) => ids.includes(e.id) && isCurrent(e, now)).length : 0;
   const onSaved = pathname === "/saved";
 
   return (
@@ -27,9 +34,9 @@ export function Header() {
           >
             <Heart aria-hidden className="size-4" />
             Saved
-            {ready && ids.length > 0 && (
+            {savedCount > 0 && (
               <span className="min-w-5 rounded-full bg-brand px-1.5 text-center text-xs leading-5 text-on-brand">
-                {ids.length}
+                {savedCount}
               </span>
             )}
           </Link>

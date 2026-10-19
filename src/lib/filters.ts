@@ -36,6 +36,8 @@ export interface Filters {
   age: number | null;
   query: string;
   sort: SortOrder;
+  /** 1-based results page. Any other filter change returns to page 1. */
+  page: number;
 }
 
 export const DEFAULT_FILTERS: Filters = {
@@ -47,6 +49,7 @@ export const DEFAULT_FILTERS: Filters = {
   age: null,
   query: "",
   sort: "soonest",
+  page: 1,
 };
 
 export interface EventResult {
@@ -77,7 +80,13 @@ export function parseFilters(params: ParamsLike): Filters {
     age,
     query: (params.get("q") ?? "").slice(0, 100),
     sort: params.get("sort") === "nearest" ? "nearest" : "soonest",
+    page: parsePage(params.get("page")),
   };
+}
+
+function parsePage(value: string | null): number {
+  const page = Number(value);
+  return Number.isInteger(page) && page >= 1 && page <= 999 ? page : 1;
 }
 
 /**
@@ -94,6 +103,7 @@ export function filtersToQuery(f: Filters): string {
   if (f.age !== null) params.set("age", String(f.age));
   if (f.query.trim()) params.set("q", f.query);
   if (f.sort !== "soonest") params.set("sort", f.sort);
+  if (f.page !== 1) params.set("page", String(f.page));
   return params.toString();
 }
 
@@ -103,11 +113,13 @@ export type FilterPatch = Partial<Filters> | ((current: Filters) => Partial<Filt
  * Applies a patch to the filters in `search` (the current URL query) and returns
  * the new query string. Patches are always applied to the latest URL rather than
  * to filters captured at render time, so rapid successive updates don't overwrite
- * each other.
+ * each other. A patch that doesn't set `page` returns to page 1, since the
+ * matching results changed.
  */
 export function patchQuery(search: string, patch: FilterPatch): string {
   const current = parseFilters(new URLSearchParams(search));
-  return filtersToQuery({ ...current, ...(typeof patch === "function" ? patch(current) : patch) });
+  const changes = typeof patch === "function" ? patch(current) : patch;
+  return filtersToQuery({ ...current, page: 1, ...changes });
 }
 
 export function toggleCategory(categories: CategoryId[], id: CategoryId): CategoryId[] {
@@ -183,8 +195,11 @@ export function applyFilters(
     if (!matchesQuery(event, filters.query)) continue;
 
     const distance = eventDistance(event, origin);
-    // With a radius set, events without a known location can't be shown as "nearby".
-    if (origin && filters.radius !== null && (distance === null || distance > filters.radius)) continue;
+    // With a radius set, listings without a known location can't be shown as
+    // "nearby" — except multi-site programs, which run across the region.
+    if (origin && filters.radius !== null && event.locationPrecision !== "multiple") {
+      if (distance === null || distance > filters.radius) continue;
+    }
     results.push({ event, distance });
   }
 

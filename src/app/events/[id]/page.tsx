@@ -13,10 +13,8 @@ export async function generateMetadata({ params }: PageProps<"/events/[id]">): P
   const { id } = await params;
   const info = getEventInfo(id);
   if (!info) return { title: "Opportunity not found" };
-  const title = site.samplePreview ? `${info.title} (Sample)` : info.title;
-  const description = site.samplePreview
-    ? `Sample listing with a fictional organizer. ${info.summary}`
-    : info.summary;
+  const title = `${info.title} · ${info.organizer}`;
+  const description = info.summary;
   return {
     title,
     description,

@@ -4,9 +4,10 @@ Student volunteer opportunity finder for Alpharetta and North Atlanta. Students 
 code, browse upcoming opportunities sorted by date and distance, open details with a signup
 link, and save favorites in their browser.
 
-> **Milestone 1 is a frontend preview.** Every event is a clearly labeled sample with a
-> fictional organizer and a placeholder signup link (example.org). There is no database,
-> event collection, or login yet.
+Listings are real opportunities from local organizations, curated by hand from each
+organization's official website. VolunLocate never registers anyone: every listing links to the
+organization's own sign-up page, application or shift calendar. There is no database, automated
+collection or login yet.
 
 ## Running locally
 
@@ -19,21 +20,26 @@ npm test           # logic tests (Node's built-in test runner)
 npm run typecheck
 npm run lint
 npm run build
+npm run catalog:check            # catalog report: errors, gaps, stale listings
+npm run catalog:check -- --links # also requests every signup, source and image URL
 ```
 
 ## Project layout
 
 | Path | Purpose |
 | --- | --- |
-| `src/config/site.ts` | App name, tagline, region and storage key prefix. Change branding here. `samplePreview: true` marks pages noindex and labels titles "(Sample)"; set it to `false` once real events ship. |
+| `src/config/site.ts` | App name, tagline, region, page size and storage key prefix. Change branding here. |
+| `src/config/image-sources.ts` | Official image hosts and paths that listing photos may load from. |
 | `src/app/globals.css` | Design tokens. Brand colors are the `--brand-*` variables. |
 | `src/app/` | Routes: `/` (search), `/events/[id]` (details), `/saved` (favorites). |
 | `src/components/` | UI components. |
-| `src/data/sample-events.ts` | Sample events. Dates are generated relative to today. |
+| `src/data/catalog.ts` | The curated catalog of real listings, with editing rules at the top. |
+| `src/data/catalog-exclusions.ts` | Candidates that were researched but left out, and why. |
+| `src/lib/catalog-rules.ts` | Data-quality rules every listing must pass (tests and `catalog:check`). |
 | `src/data/ga-zip-centroids.json` | Georgia ZIP center points from the U.S. Census 2024 ZCTA Gazetteer. |
-| `src/lib/events.ts` | Data access. Swap this for a database later; the UI won't need to change. |
+| `src/lib/events.ts` | Data access over the catalog. Swap this for a database later; the UI won't need to change. |
 | `src/lib/filters.ts` | Filtering, sorting and URL query handling. |
-| `src/lib/types.ts` | The event model shared by sample, collected and submitted events. |
+| `src/lib/types.ts` | The listing model shared by curated, collected and submitted opportunities. |
 | `scripts/build-zip-data.mjs` | Regenerates the ZIP file from a Census download. |
 
 ## How it works
@@ -53,3 +59,23 @@ npm run build
 - **Favorites** are stored in `localStorage` on the student's device. There are no accounts.
 - **Dates and times** always render in Eastern Time. Date-dependent content renders in the
   browser, because pages are prerendered at build time.
+
+## Maintaining the catalog
+
+Each listing records its official `sourceUrl`, the organization's own `signup` destination and
+the date it was last checked (`lastVerifiedAt`). Only facts stated on the official page are
+entered; anything unknown stays null and shows as such (for example "Age requirement not
+listed" or "Time not announced yet").
+
+- **Dated events** disappear automatically once they end. Mark a cancelled event with
+  `isCancelled: true` or delete it.
+- **Ongoing roles** disappear 90 days after `lastVerifiedAt`. Re-check the source and update
+  the date to keep them listed.
+- **Photos** come only from the organization's own pages, are credited on the listing, and must
+  match a host in `src/config/image-sources.ts`. Logo-only images aren't used; listings without
+  a suitable photo show category artwork.
+- **Locations** record their precision: a street address, a named place such as a park, an
+  approximate area (neighborhood or ZIP code), or several sites.
+- `npm run catalog:check` lists gaps, approximate data and stale or expired listings, and exits
+  with an error when something must be fixed. With `--links` it requests every URL except
+  VolunteerHub sign-up pages, whose robots.txt disallows automated requests.

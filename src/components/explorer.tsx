@@ -5,8 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { EventCard } from "@/components/event-card";
 import { FilterBar } from "@/components/filter-bar";
+import { Pagination } from "@/components/pagination";
 import { ResultsSkeleton } from "@/components/skeletons";
 import { ZipSearch } from "@/components/zip-search";
+import { site } from "@/config/site";
 import { useNow } from "@/hooks/use-now";
 import { getEvents } from "@/lib/events";
 import {
@@ -18,6 +20,7 @@ import {
   patchQuery,
   type FilterPatch,
 } from "@/lib/filters";
+import { paginate } from "@/lib/pagination";
 import { lookupZip } from "@/lib/zip";
 
 export function Explorer() {
@@ -26,13 +29,15 @@ export function Explorer() {
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
   const origin = useMemo(() => (filters.zip ? lookupZip(filters.zip) : null), [filters.zip]);
   const results = useMemo(
-    () => (now ? applyFilters(getEvents(now), filters, origin, now) : null),
+    () => (now ? applyFilters(getEvents(), filters, origin, now) : null),
     [now, filters, origin],
   );
   const hiddenOngoing = useMemo(
-    () => (now ? ongoingHiddenByDate(getEvents(now), filters, origin, now) : 0),
+    () => (now ? ongoingHiddenByDate(getEvents(), filters, origin, now) : 0),
     [now, filters, origin],
   );
+  // Filters run over the whole catalog; only the matching results are paged.
+  const page = results ? paginate(results, filters.page, site.pageSize) : null;
 
   // Filters live in the URL so searches can be shared and survive reloads.
   // replaceState updates useSearchParams without a server round trip. Patches
@@ -44,6 +49,13 @@ export function Explorer() {
   }
 
   const resetFilters = () => updateFilters((current) => ({ ...DEFAULT_FILTERS, zip: current.zip }));
+
+  // Page changes add a history entry so the back button returns to the previous page.
+  function goToPage(pageNumber: number) {
+    const query = patchQuery(window.location.search, { page: pageNumber });
+    window.history.pushState(null, "", query ? `?${query}` : window.location.pathname);
+    document.getElementById("results-heading")?.scrollIntoView({ block: "start" });
+  }
 
   const query = filtersToQuery(filters);
   const detailHref = (id: string) => `/events/${id}${query ? `?${query}` : ""}`;
@@ -67,12 +79,17 @@ export function Explorer() {
       />
 
       <section aria-labelledby="results-heading" className="pt-4">
-        {results === null ? (
+        {results === null || page === null ? (
           <ResultsSkeleton />
         ) : (
           <>
             {/* Only the count is announced to screen readers, not the whole list. */}
-            <h2 id="results-heading" aria-live="polite" aria-atomic="true" className="text-sm text-muted">
+            <h2
+              id="results-heading"
+              aria-live="polite"
+              aria-atomic="true"
+              className="scroll-mt-24 text-sm text-muted"
+            >
               <span className="font-semibold text-ink">
                 {results.length} {results.length === 1 ? "opportunity" : "opportunities"}
               </span>
@@ -80,7 +97,8 @@ export function Explorer() {
                 ? ` within ${filters.radius} mi of ${filters.zip}`
                 : origin
                   ? ` near ${filters.zip}`
-                  : " coming up · add your ZIP code to see distances"}
+                  : " · add your ZIP code to see distances"}
+              {page.pageCount > 1 && ` · page ${page.page} of ${page.pageCount}`}
             </h2>
             {hiddenOngoing > 0 && (
               <p className="mt-1 text-sm text-muted">
@@ -97,13 +115,16 @@ export function Explorer() {
             )}
 
             {results.length > 0 ? (
-              <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {results.map(({ event, distance }) => (
-                  <li key={event.id} className="flex">
-                    <EventCard event={event} distance={distance} href={detailHref(event.id)} />
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {page.items.map(({ event, distance }) => (
+                    <li key={event.id} className="flex">
+                      <EventCard event={event} distance={distance} href={detailHref(event.id)} />
+                    </li>
+                  ))}
+                </ul>
+                <Pagination page={page} onPageChange={goToPage} />
+              </>
             ) : (
               <div className="mt-5 flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-16 text-center">
                 <SearchX aria-hidden className="size-8 text-muted" />
