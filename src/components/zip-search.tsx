@@ -1,0 +1,84 @@
+"use client";
+
+import { LocateFixed, X } from "lucide-react";
+import { useState } from "react";
+import { site } from "@/config/site";
+import { normalizeZip } from "@/lib/geo";
+import { lookupZip } from "@/lib/zip";
+
+export function ZipSearch({
+  zip,
+  onChange,
+}: {
+  zip: string | null;
+  onChange: (zip: string | null) => void;
+}) {
+  const [value, setValue] = useState(zip ?? "");
+  const [error, setError] = useState<string | null>(null);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const normalized = normalizeZip(value);
+    if (!normalized) {
+      setError("Enter a 5-digit ZIP code, like 30009.");
+      return;
+    }
+    if (!lookupZip(normalized)) {
+      setError(`We don't have location data for ${normalized} yet. ${site.name} currently covers Georgia.`);
+      return;
+    }
+    setError(null);
+    setValue(normalized);
+    onChange(normalized);
+  }
+
+  function clear() {
+    setValue("");
+    setError(null);
+    onChange(null);
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <label htmlFor="zip" className="sr-only">
+        Your ZIP code
+      </label>
+      <div className="flex gap-2 rounded-2xl border border-line bg-surface p-2 shadow-card focus-within:border-brand/50">
+        <div className="relative flex flex-1 items-center">
+          <LocateFixed aria-hidden className="pointer-events-none absolute left-3 size-5 text-muted" />
+          <input
+            id="zip"
+            inputMode="numeric"
+            autoComplete="postal-code"
+            maxLength={10}
+            placeholder="Enter your ZIP code"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "zip-error" : undefined}
+            className="h-12 w-full rounded-xl bg-transparent pr-9 pl-11 text-base text-ink outline-none placeholder:text-muted"
+          />
+          {zip && (
+            <button
+              type="button"
+              onClick={clear}
+              aria-label="Clear ZIP code"
+              className="absolute right-2 grid size-7 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"
+            >
+              <X aria-hidden className="size-4" />
+            </button>
+          )}
+        </div>
+        <button
+          type="submit"
+          className="h-12 shrink-0 rounded-xl bg-brand px-5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong sm:px-7"
+        >
+          Search
+        </button>
+      </div>
+      <p id="zip-error" role="alert" className="mt-2 min-h-5 text-sm text-warn">
+        {error}
+      </p>
+    </form>
+  );
+}
