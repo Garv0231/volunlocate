@@ -1,0 +1,40 @@
+"use client";
+
+import { Heart } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Logo } from "@/components/logo";
+import { useFavorites } from "@/hooks/use-favorites";
+
+export function Header() {
+  const pathname = usePathname();
+  const { ids, ready } = useFavorites();
+  const onSaved = pathname === "/saved";
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <Link href="/" aria-label="Home" className="rounded-xl">
+          <Logo />
+        </Link>
+        <nav>
+          <Link
+            href="/saved"
+            aria-current={onSaved ? "page" : undefined}
+            className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+              onSaved ? "bg-brand-soft text-brand-strong" : "text-muted hover:bg-surface-muted hover:text-ink"
+            }`}
+          >
+            <Heart aria-hidden className="size-4" />
+            Saved
+            {ready && ids.length > 0 && (
+              <span className="min-w-5 rounded-full bg-brand px-1.5 text-center text-xs leading-5 text-on-brand">
+                {ids.length}
+              </span>
+            )}
+          </Link>
+        </nav>
+      </div>
+    </header>
+  );
+}

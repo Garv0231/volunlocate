@@ -1,0 +1,104 @@
+"use client";
+
+import { KeywordSearch } from "@/components/keyword-search";
+import { Select } from "@/components/select";
+import { CATEGORIES } from "@/lib/categories";
+import {
+  AGE_OPTIONS,
+  RADIUS_OPTIONS,
+  WHEN_OPTIONS,
+  activeFilterCount,
+  toggleCategory,
+  type FilterPatch,
+  type Filters,
+  type When,
+} from "@/lib/filters";
+
+export function FilterBar({
+  filters,
+  hasLocation,
+  onChange,
+  onReset,
+}: {
+  filters: Filters;
+  hasLocation: boolean;
+  onChange: (patch: FilterPatch) => void;
+  onReset: () => void;
+}) {
+  const needsZip = hasLocation ? undefined : "Enter a ZIP code to use this";
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <KeywordSearch query={filters.query} onCommit={(query) => onChange({ query })} />
+        <Select
+          label="Distance"
+          value={filters.radius === null ? "any" : String(filters.radius)}
+          disabled={!hasLocation}
+          title={needsZip}
+          onChange={(v) => onChange({ radius: v === "any" ? null : Number(v) })}
+          options={[
+            ...RADIUS_OPTIONS.map((r) => ({ value: String(r), label: `Within ${r} mi` })),
+            { value: "any", label: "Any distance" },
+          ]}
+        />
+        <Select
+          label="Date"
+          value={filters.when}
+          onChange={(v) => onChange({ when: v as When })}
+          options={WHEN_OPTIONS.map((w) => ({ value: w.id, label: w.label }))}
+        />
+        <Select
+          label="Your age"
+          value={filters.age === null ? "" : String(filters.age)}
+          onChange={(v) => onChange({ age: v ? Number(v) : null })}
+          options={[
+            { value: "", label: "Any age" },
+            ...AGE_OPTIONS.map((a) => ({ value: String(a), label: a === 18 ? "I'm 18+" : `I'm ${a}` })),
+          ]}
+        />
+        <Select
+          label="Sort by"
+          value={hasLocation ? filters.sort : "soonest"}
+          disabled={!hasLocation}
+          title={needsZip}
+          onChange={(v) => onChange({ sort: v === "nearest" ? "nearest" : "soonest" })}
+          options={[
+            { value: "soonest", label: "Soonest first" },
+            { value: "nearest", label: "Nearest first" },
+          ]}
+        />
+        {activeFilterCount(filters) > 0 && (
+          <button
+            type="button"
+            onClick={onReset}
+            className="col-span-2 h-10 rounded-full px-3 text-sm font-medium text-brand hover:underline sm:col-span-1"
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
+
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+        {CATEGORIES.map((c) => {
+          const active = filters.categories.includes(c.id);
+          return (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange((current) => ({ categories: toggleCategory(current.categories, c.id) }))}
+              className={`h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${
+                active
+                  ? "border-brand bg-brand text-on-brand"
+                  : "border-line bg-surface text-ink hover:border-muted/40"
+              }`}
+            >
+              {c.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
