@@ -1,0 +1,101 @@
+// Catalog report: errors that must be fixed, plus gaps worth filling.
+//
+//   npm run catalog:check            # data checks only
+//   npm run catalog:check -- --links # also request every signup, source and image URL
+//
+// Exits with status 1 when there are errors (past events, stale or malformed listings,
+// broken links).
+
+import { CATALOG } from "@/data/catalog";
+import { EXCLUSIONS } from "@/data/catalog-exclusions";
+import { catalogProblems } from "@/lib/catalog-rules";
+import { isCurrent, REVERIFY_AFTER_DAYS } from "@/lib/opportunities";
+
+const now = new Date();
+const errors: string[] = [];
+const gaps: string[] = [];
+
+for (const problem of catalogProblems(CATALOG)) errors.push(problem);
+
+for (const o of CATALOG) {
+  const label = `${o.id} (${o.organizer})`;
+  if (!isCurrent(o, now)) {
+    errors.push(
+      o.kind === "event"
+        ? `${label}: event has ended; remove it`
+        : `${label}: not re-verified in ${REVERIFY_AFTER_DAYS} days; re-check the source and update lastVerifiedAt`,
+    );
+  }
+  if (o.isCancelled) gaps.push(`${label}: marked cancelled; remove it once its date passes`);
+  if (!o.image) gaps.push(`${label}: no verified photo (category artwork shown)`);
+  if (o.minAge === null && o.maxAge === null && o.recommendedMinAge === null) {
+    gaps.push(`${label}: no minimum age stated${o.ageNote ? " (age note only)" : ""}`);
+  }
+  if (o.locationPrecision === "area") gaps.push(`${label}: approximate location`);
+  if (o.kind === "event" && !o.timeConfirmed) gaps.push(`${label}: time not announced`);
+  if (o.availabilityNote) gaps.push(`${label}: availability caveat: ${o.availabilityNote}`);
+  const ageDays = o.lastVerifiedAt ? (now.getTime() - Date.parse(o.lastVerifiedAt)) / 86_400_000 : Infinity;
+  if (ageDays > 30) gaps.push(`${label}: last verified ${Math.floor(ageDays)} days ago`);
+}
+
+// VolunteerHub's robots.txt disallows automated requests to its /vv2/ pages, so
+// those links are verified by hand (they're copied from each organization's site).
+const ROBOTS_DISALLOWED = [/^https:\/\/[a-z0-9-]+\.volunteerhub\.com\/vv2\//];
+
+async function checkLinks() {
+  const urls = new Map<string, string[]>();
+  for (const o of CATALOG) {
+    for (const [kind, url] of [
+      ["signup", o.signup.url],
+      ["source", o.sourceUrl],
+      ["image", o.image?.url],
+      ["photo source", o.image?.sourceUrl],
+    ] as const) {
+      if (!url) continue;
+      urls.set(url, [...(urls.get(url) ?? []), `${o.id} ${kind}`]);
+    }
+  }
+  let checked = 0;
+  for (const [url, users] of urls) {
+    if (ROBOTS_DISALLOWED.some((re) => re.test(url))) {
+      console.log(`  skip  ${url} (robots.txt disallows automated requests; verify by hand)`);
+      continue;
+    }
+    try {
+      const res = await fetch(url, {
+        redirect: "follow",
+        headers: { "User-Agent": "VolunLocate-linkcheck/1.0 (student volunteer finder)" },
+        signal: AbortSignal.timeout(20_000),
+      });
+      checked++;
+      const type = res.headers.get("content-type") ?? "";
+      const isImage = users.some((u) => u.endsWith(" image"));
+      if (!res.ok || (isImage && !type.startsWith("image/"))) {
+        errors.push(`${url}: HTTP ${res.status} ${type} (used by ${users.join(", ")})`);
+      } else {
+        console.log(`  ok    ${res.status} ${url}`);
+      }
+      await res.body?.cancel();
+    } catch (error) {
+      errors.push(`${url}: ${(error as Error).message} (used by ${users.join(", ")})`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  console.log(`Checked ${checked} of ${urls.size} unique URLs.\n`);
+}
+
+if (process.argv.includes("--links")) await checkLinks();
+
+const events = CATALOG.filter((o) => o.kind === "event").length;
+const organizers = new Set(CATALOG.map((o) => o.organizer));
+console.log(
+  `${CATALOG.length} listings (${events} dated events, ${CATALOG.length - events} ongoing roles) from ${organizers.size} organizations; ` +
+    `${CATALOG.filter((o) => o.image).length} with photos. ${EXCLUSIONS.length} candidates excluded (see catalog-exclusions.ts).\n`,
+);
+if (gaps.length) console.log(`Gaps (${gaps.length}):\n${gaps.map((g) => `  - ${g}`).join("\n")}\n`);
+if (errors.length) {
+  console.log(`Errors (${errors.length}):\n${errors.map((e) => `  ✗ ${e}`).join("\n")}`);
+  process.exitCode = 1;
+} else {
+  console.log("No errors.");
+}

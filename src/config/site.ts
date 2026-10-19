@@ -11,7 +11,6 @@ export const site = {
   storageKeyPrefix: "volunlocate",
   timeZone: "America/New_York",
   defaultRadiusMiles: 15,
-  // True while every event is a fictional sample: pages are marked noindex and
-  // titles and link previews say "(Sample)". Set to false once real data ships.
-  samplePreview: true,
+  /** Results per page on the search page. */
+  pageSize: 12,
 } as const;

@@ -1,11 +1,12 @@
-import { CalendarDays, MapPin, Repeat } from "lucide-react";
+import { CalendarDays, Info, MapPin, Repeat, Users } from "lucide-react";
 import Link from "next/link";
 import { AgeLabel } from "@/components/age-label";
 import { EventCover } from "@/components/event-cover";
 import { FavoriteButton } from "@/components/favorite-button";
+import { guardianLabel } from "@/lib/age";
 import { categoryLabel } from "@/lib/categories";
-import { formatDistance } from "@/lib/geo";
-import { formatDateRange, formatMonthDay, formatTimeRange, isSameDay } from "@/lib/time";
+import { eventWhen, locationSummary } from "@/lib/display";
+import { formatMonthDay } from "@/lib/time";
 import type { DatedOpportunity, Opportunity } from "@/lib/types";
 
 export function EventCard({
@@ -17,13 +18,15 @@ export function EventCard({
   distance: number | null;
   href: string;
 }) {
+  const guardian = guardianLabel(event.guardianRequiredUnder);
+
   return (
     <article
       className={`group relative flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-brand/30 ${
         event.isCancelled ? "opacity-75" : ""
       }`}
     >
-      <div className="relative aspect-[16/10]">
+      <div className="relative aspect-[16/10] bg-surface-muted">
         <EventCover event={event} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
         <div className="absolute top-3 left-3">
           {event.kind === "event" ? (
@@ -38,18 +41,11 @@ export function EventCard({
         <div className="absolute top-3 right-3 z-10">
           <FavoriteButton eventId={event.id} title={event.title} />
         </div>
-        <div className="absolute bottom-3 left-3 flex gap-1.5">
-          {event.collectionMethod === "sample" && (
-            <span className="rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
-              Sample
-            </span>
-          )}
-          {event.isCancelled && (
-            <span className="rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white">
-              Cancelled
-            </span>
-          )}
-        </div>
+        {event.isCancelled && (
+          <span className="absolute bottom-3 left-3 rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+            Cancelled
+          </span>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
@@ -65,38 +61,42 @@ export function EventCard({
 
         <dl className="mt-4 space-y-1.5 text-sm text-ink">
           {event.kind === "event" ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-start gap-2">
               <dt className="sr-only">Date and time</dt>
-              <CalendarDays aria-hidden className="size-4 shrink-0 text-muted" />
+              <CalendarDays aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
               <dd>
                 <EventWhen event={event} />
               </dd>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-start gap-2">
               <dt className="sr-only">Schedule</dt>
-              <Repeat aria-hidden className="size-4 shrink-0 text-muted" />
+              <Repeat aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
               <dd>{event.schedule}</dd>
             </div>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex items-start gap-2">
             <dt className="sr-only">Location</dt>
-            <MapPin aria-hidden className="size-4 shrink-0 text-muted" />
-            <dd>
-              {distance !== null ? (
-                <>
-                  <span className="font-medium">{formatDistance(distance)}</span>
-                  <span className="text-muted"> · {event.city}</span>
-                </>
-              ) : (
-                event.city
-              )}
-            </dd>
+            <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+            <dd>{locationSummary(event, distance)}</dd>
           </div>
+          {event.availabilityNote && (
+            <div className="flex items-start gap-2 text-muted">
+              <dt className="sr-only">Availability</dt>
+              <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+              <dd className="line-clamp-2">{event.availabilityNote}</dd>
+            </div>
+          )}
         </dl>
 
-        <div className="mt-auto pt-4">
+        <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
           <AgeLabel event={event} />
+          {guardian && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted">
+              <Users aria-hidden className="size-3.5" />
+              {guardian}
+            </span>
+          )}
         </div>
       </div>
     </article>
@@ -115,15 +115,12 @@ function DateBadge({ event }: { event: DatedOpportunity }) {
 
 // Multi-day events show their date range; the detail page has the times.
 function EventWhen({ event }: { event: DatedOpportunity }) {
-  const start = new Date(event.startsAt);
-  const end = event.endsAt ? new Date(event.endsAt) : null;
-  if (end && !isSameDay(start, end, event.timeZone)) {
-    return <>{formatDateRange(start, end, event.timeZone)}</>;
-  }
+  const { date, time, multiDay } = eventWhen(event);
+  if (multiDay) return <>{date}</>;
   return (
     <>
-      {formatDateRange(start, end, event.timeZone)}
-      <span className="text-muted"> · {formatTimeRange(start, end, event.timeZone)}</span>
+      {date}
+      <span className="text-muted"> · {time ?? "Time not announced yet"}</span>
     </>
   );
 }

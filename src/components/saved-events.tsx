@@ -15,7 +15,7 @@ export function SavedEvents() {
 
   if (!now || !ready) return <ResultsSkeleton count={3} />;
 
-  const events = getEvents(now)
+  const events = getEvents()
     .filter((e) => ids.includes(e.id))
     .sort((a, b) => compareByDate(a, b) || a.title.localeCompare(b.title));
   const upcoming = events.filter((e) => isCurrent(e, now));

@@ -2,7 +2,11 @@ import { UserRound } from "lucide-react";
 import { ageLabel, hasAgeInfo } from "@/lib/age";
 import type { Opportunity } from "@/lib/types";
 
-export function AgeLabel({ event }: { event: Pick<Opportunity, "minAge" | "maxAge"> }) {
+export function AgeLabel({
+  event,
+}: {
+  event: Pick<Opportunity, "minAge" | "maxAge" | "recommendedMinAge" | "ageNote">;
+}) {
   const known = hasAgeInfo(event);
   return (
     <span

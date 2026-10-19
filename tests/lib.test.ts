@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { buildSampleEvents, SAMPLE_EVENT_IDS } from "@/data/sample-events";
-import { AGE_NOT_LISTED, ageLabel, isAgeEligible } from "@/lib/age";
+import { CATALOG } from "@/data/catalog";
+import { AGE_NOT_LISTED, ageLabel, guardianLabel, isAgeEligible } from "@/lib/age";
+import { catalogProblems, isAllowedImageUrl } from "@/lib/catalog-rules";
 import type { CategoryId } from "@/lib/categories";
+import { eventWhen, locationSummary } from "@/lib/display";
 import { parseFavorites, toggleFavorite } from "@/lib/favorites";
 import {
   applyFilters,
@@ -17,6 +19,7 @@ import {
 } from "@/lib/filters";
 import { distanceMiles, formatDistance, normalizeZip } from "@/lib/geo";
 import { isCurrent, REVERIFY_AFTER_DAYS } from "@/lib/opportunities";
+import { pageNumbers, paginate } from "@/lib/pagination";
 import {
   addDays,
   dateKey,
@@ -37,7 +40,7 @@ const BASE = {
   title: "Creek Cleanup",
   summary: "Pick up litter",
   description: "",
-  imageUrl: null,
+  image: null,
   category: "environment",
   tags: [],
   timeZone: NY,
@@ -51,12 +54,16 @@ const BASE = {
   minAge: null,
   maxAge: null,
   ageNote: null,
-  signupUrl: "https://example.org/x",
-  sourceUrl: null,
-  collectionMethod: "sample",
+  locationPrecision: "address",
+  recommendedMinAge: null,
+  guardianRequiredUnder: null,
+  availabilityNote: null,
+  signup: { url: "https://www.treesatlanta.org/get-involved/events/x", label: "Register", note: null },
+  sourceUrl: "https://www.treesatlanta.org/get-involved/events/x",
+  collectionMethod: "curated",
   isCancelled: false,
   lastVerifiedAt: null,
-} satisfies Omit<DatedOpportunity, "kind" | "startsAt" | "endsAt">;
+} satisfies Omit<DatedOpportunity, "kind" | "startsAt" | "endsAt" | "timeConfirmed">;
 
 function makeEvent(overrides: Partial<DatedOpportunity> = {}): DatedOpportunity {
   return {
@@ -64,6 +71,7 @@ function makeEvent(overrides: Partial<DatedOpportunity> = {}): DatedOpportunity 
     kind: "event",
     startsAt: "2026-10-24T13:00:00.000Z",
     endsAt: "2026-10-24T15:00:00.000Z",
+    timeConfirmed: true,
     ...overrides,
   };
 }
@@ -279,35 +287,6 @@ describe("favorites", () => {
   });
 });
 
-describe("sample events", () => {
-  const events = buildSampleEvents("2026-10-19");
-
-  test("are clearly marked as samples with placeholder signup links", () => {
-    assert.equal(new Set(SAMPLE_EVENT_IDS).size, events.length);
-    for (const e of events) {
-      assert.equal(e.collectionMethod, "sample");
-      assert.ok(e.signupUrl.startsWith("https://example.org/"), e.signupUrl);
-    }
-  });
-
-  test("include events with unknown ages", () => {
-    assert.ok(events.some((e) => e.minAge === null && e.maxAge === null));
-  });
-
-  test("dated samples are all upcoming relative to the build date", () => {
-    for (const e of events) {
-      if (e.kind === "event") assert.ok(new Date(e.startsAt) > new Date("2026-10-19T23:59:00-04:00"));
-    }
-  });
-
-  test("include ongoing roles with a schedule and no verification claim", () => {
-    const ongoing = events.filter((e) => e.kind === "ongoing");
-    assert.ok(ongoing.length >= 2);
-    for (const e of events) assert.equal(e.lastVerifiedAt, null);
-    for (const e of ongoing) assert.ok(e.kind === "ongoing" && e.schedule.length > 0);
-  });
-});
-
 describe("ongoing opportunities", () => {
   const now = new Date("2026-10-19T12:00:00Z"); // Monday
   const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
@@ -389,5 +368,199 @@ describe("multi-day events (regression: shown with start date only and dropped b
     const overnightStart = zonedTime("2026-10-16", "22:00", NY);
     assert.equal(formatDateRange(overnightStart, overnightEnd, NY), "Fri, Oct 16 – Sat, Oct 17");
     assert.equal(formatTimeRange(overnightStart, overnightEnd, NY), "10:00 PM – 1:00 AM");
+  });
+});
+
+describe("curated catalog", () => {
+  const VERIFIED_ON = new Date("2026-10-18T23:59:00-04:00");
+
+  test("passes every data-quality rule", () => {
+    assert.deepEqual(catalogProblems(CATALOG), []);
+  });
+
+  test("has real listings of both kinds from several organizations", () => {
+    const kinds = new Set(CATALOG.map((o) => o.kind));
+    assert.deepEqual([...kinds].sort(), ["event", "ongoing"]);
+    assert.ok(new Set(CATALOG.map((o) => o.organizer)).size >= 8);
+    for (const o of CATALOG) assert.equal(o.collectionMethod, "curated", o.id);
+  });
+
+  test("never contained an event that had already ended when it was verified", () => {
+    for (const o of CATALOG) {
+      if (o.kind === "event") assert.ok(new Date(o.endsAt ?? o.startsAt) > VERIFIED_ON, o.id);
+    }
+  });
+
+  test("every photo is credited and allowed by the image configuration", () => {
+    for (const o of CATALOG) {
+      if (!o.image) continue;
+      assert.ok(isAllowedImageUrl(o.image.url), o.image.url);
+      assert.ok(o.image.credit && o.image.alt, o.id);
+    }
+    assert.equal(isAllowedImageUrl("https://images.example.com/stock.jpg"), false);
+    assert.equal(isAllowedImageUrl("https://www.acfb.org/wp-content/uploads/a.png?x=1"), false);
+  });
+
+  test("sign-up links go to each organization's own site or registration platform", () => {
+    // The hosts each organizer publishes for registration (checked on their official pages).
+    const officialHosts: Record<string, string[]> = {
+      "North Fulton Community Charities": ["nfcc.volunteerhub.com"],
+      "Atlanta Community Food Bank": ["acfb.volunteerhub.com"],
+      "Meals by Grace": ["mealsbygrace.org"],
+      "Chattahoochee Nature Center": ["evergreen.humanitru.com"],
+      Furkids: ["furkids.volunteerhub.com"],
+      "LifeLine Animal Project": ["app.betterimpact.com"],
+      "Fulton County Library System": ["www.fulcolibrary.org"],
+      "Forsyth County Public Library": ["forsythpl.org"],
+      "Chattahoochee Riverkeeper": ["chattahoochee.org"],
+      "Trees Atlanta": ["www.treesatlanta.org"],
+    };
+    for (const o of CATALOG) {
+      const url = new URL(o.signup.url);
+      assert.equal(url.protocol, "https:", o.id);
+      assert.ok(officialHosts[o.organizer]?.includes(url.hostname), `${o.id}: ${url.hostname}`);
+      assert.ok(o.signup.label.length > 0 && !/placeholder|sample/i.test(o.signup.label), o.id);
+    }
+  });
+
+  test("dated Trees Atlanta listings link straight to that event's page", () => {
+    const trees = CATALOG.filter((o) => o.organizer === "Trees Atlanta");
+    assert.ok(trees.length > 0);
+    for (const o of trees) {
+      assert.match(o.signup.url, /^https:\/\/www\.treesatlanta\.org\/get-involved\/events\/[A-Za-z0-9-]+$/);
+      assert.equal(o.signup.url, o.sourceUrl);
+    }
+  });
+
+  test("listings that need an account or application say so", () => {
+    for (const o of CATALOG) {
+      if (/volunteerhub|betterimpact|humanitru/.test(o.signup.url)) {
+        assert.ok(o.signup.note && /account|application|shift/i.test(o.signup.note), o.id);
+      }
+    }
+  });
+});
+
+describe("expired and announced-date events", () => {
+  const sweep = CATALOG.find((o) => o.id === "sweep-the-hooch-2027");
+  const memorialPark = CATALOG.find((o) => o.id === "trees-atlanta-memorial-park-restoration-2026-10-24");
+
+  test("an event drops off once it ends", () => {
+    assert.ok(memorialPark);
+    assert.equal(isCurrent(memorialPark, new Date("2026-10-24T11:00:00-04:00")), true);
+    assert.equal(isCurrent(memorialPark, new Date("2026-10-24T12:01:00-04:00")), false);
+    const later = applyFilters(CATALOG, DEFAULT_FILTERS, null, new Date("2026-10-25T12:00:00Z"));
+    assert.ok(!later.some((r) => r.event.id === memorialPark.id));
+  });
+
+  test("a date-only event stays listed through its day and says the time isn't announced", () => {
+    assert.ok(sweep && sweep.kind === "event");
+    assert.equal(sweep.timeConfirmed, false);
+    assert.equal(isCurrent(sweep, new Date("2027-03-20T20:00:00-04:00")), true);
+    assert.equal(isCurrent(sweep, new Date("2027-03-21T00:30:00-04:00")), false);
+    const when = eventWhen(sweep);
+    assert.equal(when.date, "Sat, Mar 20");
+    assert.equal(when.time, null);
+  });
+
+  test("a cancelled event stays visible with its cancelled flag rather than vanishing", () => {
+    const cancelled = makeEvent({ id: "c", isCancelled: true });
+    const results = applyFilters([cancelled], DEFAULT_FILTERS, null, new Date("2026-10-19T12:00:00Z"));
+    assert.equal(results[0]?.event.isCancelled, true);
+  });
+});
+
+describe("combined filters over the real catalog", () => {
+  const now = new Date("2026-10-19T12:00:00Z");
+  const run = (filters: Partial<typeof DEFAULT_FILTERS>) =>
+    applyFilters(CATALOG, { ...DEFAULT_FILTERS, ...filters }, ALPHARETTA_30009, now);
+
+  test("ZIP + radius + ongoing + age 16 keeps only nearby ongoing roles a 16-year-old can do", () => {
+    const results = run({ zip: "30009", radius: 15, type: "ongoing", age: 16 });
+    assert.ok(results.some((r) => r.event.id === "nfcc-student-pantry-thrift"));
+    assert.ok(!results.some((r) => r.event.id === "acfb-hunger-action-center"), "29 mi away");
+    for (const { event, distance } of results) {
+      assert.equal(event.kind, "ongoing");
+      assert.ok(event.locationPrecision === "multiple" || (distance !== null && distance <= 15), event.id);
+      assert.ok(isAgeEligible(event, 16), event.id);
+    }
+  });
+
+  test("an age filter excludes roles with a higher minimum age", () => {
+    const ids = run({ age: 14, radius: null }).map((r) => r.event.id);
+    assert.ok(!ids.includes("nfcc-student-pantry-thrift"), "NFCC is 16+");
+    assert.ok(ids.includes("forsyth-library-summer-volunteen"), "VolunTEEN is 14+");
+  });
+
+  test("category + keyword + dated events narrow to matching Trees Atlanta plantings", () => {
+    const results = run({ radius: null, type: "event", categories: ["environment"], query: "planting" });
+    assert.ok(results.length > 0);
+    for (const { event } of results) {
+      assert.equal(event.kind, "event");
+      assert.match(event.title, /Planting/);
+    }
+  });
+
+  test("multi-site programs stay listed under a distance filter", () => {
+    const ids = run({ radius: 5 }).map((r) => r.event.id);
+    assert.ok(ids.includes("fulton-county-library-volunteer"));
+    assert.ok(ids.includes("sweep-the-hooch-2027"));
+  });
+
+  test("results are paged after filtering, so later pages continue the same order", () => {
+    const results = run({ radius: null });
+    const first = paginate(results, 1, 12);
+    const second = paginate(results, 2, 12);
+    assert.equal(first.total, results.length);
+    assert.deepEqual([...first.items, ...second.items], results.slice(0, 24));
+  });
+});
+
+describe("pagination", () => {
+  const items = Array.from({ length: 25 }, (_, i) => i + 1);
+
+  test("splits items into pages and reports the range shown", () => {
+    const page = paginate(items, 3, 12);
+    assert.deepEqual(page.items, [25]);
+    assert.deepEqual([page.page, page.pageCount, page.total, page.first, page.last], [3, 3, 25, 25, 25]);
+  });
+
+  test("clamps out-of-range pages and handles no results", () => {
+    assert.equal(paginate(items, 99, 12).page, 3);
+    assert.equal(paginate(items, 0, 12).page, 1);
+    const empty = paginate([], 2, 12);
+    assert.deepEqual([empty.page, empty.pageCount, empty.first, empty.last], [1, 1, 0, 0]);
+  });
+
+  test("page numbers collapse long ranges", () => {
+    assert.deepEqual(pageNumbers(1, 3), [1, 2, 3]);
+    assert.deepEqual(pageNumbers(5, 9), [1, null, 4, 5, 6, null, 9]);
+    assert.deepEqual(pageNumbers(3, 9), [1, 2, 3, 4, null, 9]);
+  });
+
+  test("the page lives in the URL, and changing a filter returns to page 1", () => {
+    const onPage2 = patchQuery("zip=30009", { page: 2 });
+    assert.equal(onPage2, "zip=30009&page=2");
+    assert.equal(parseFilters(new URLSearchParams(onPage2)).page, 2);
+    assert.equal(patchQuery(onPage2, { age: 16 }), "zip=30009&age=16");
+    assert.equal(parseFilters(new URLSearchParams("page=abc")).page, 1);
+  });
+});
+
+describe("listing labels", () => {
+  test("age labels cover all-ages, recommended ages and notes", () => {
+    assert.equal(ageLabel({ minAge: 0, maxAge: null }), "All ages");
+    assert.equal(ageLabel({ minAge: null, maxAge: null, recommendedMinAge: 12 }), "Recommended 12+");
+    assert.equal(ageLabel({ minAge: null, maxAge: null, ageNote: "Parent signs the form" }), "See age details");
+    assert.equal(isAgeEligible({ minAge: null, maxAge: null }, 10), true, "recommended ages never exclude");
+    assert.equal(guardianLabel(16), "Under 16 needs a parent");
+    assert.equal(guardianLabel(null), null);
+  });
+
+  test("location summaries flag approximate and multi-site locations", () => {
+    assert.equal(locationSummary(makeEvent({ locationPrecision: "multiple" }), null), "Multiple locations");
+    assert.equal(locationSummary(makeEvent({ locationPrecision: "area" }), 6.2), "About 6 mi · Roswell");
+    assert.equal(locationSummary(makeEvent(), 6.2), "6 mi · Roswell");
+    assert.equal(locationSummary(makeEvent(), null), "Roswell");
   });
 });
