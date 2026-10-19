@@ -17,10 +17,37 @@ export interface OpportunityImage {
 export interface Signup {
   /** The organization's own registration page, application or shift calendar. */
   url: string;
-  /** Button text describing the real action, e.g. "Choose a shift on VolunteerHub". */
+  /**
+   * Button text for the real action, e.g. "Choose a shift on VolunteerHub". Only shown
+   * while the availability check found sign-up open (or a waitlist); otherwise the
+   * button is a neutral "Check …" link built from `site`.
+   */
   label: string;
+  /** The site the link opens, e.g. "VolunteerHub" or "Trees Atlanta". */
+  site: string;
   /** What happens next on the organization's site. */
   note: string | null;
+}
+
+/**
+ * What the official sign-up page showed when it was last checked. A legitimate
+ * ongoing program can still have no shifts open right now.
+ *
+ * - open: shifts, spots or an application were open
+ * - full: the event or shifts exist but every spot was taken
+ * - none-listed: the sign-up page listed no shifts or events
+ * - waitlist: the organization takes applications for a waitlist
+ * - not-yet-open: registration opens later
+ * - unverified: we couldn't check (login wall, robots.txt, no public listing)
+ */
+export type AvailabilityStatus = "open" | "full" | "none-listed" | "waitlist" | "not-yet-open" | "unverified";
+
+export interface SignupAvailability {
+  status: AvailabilityStatus;
+  /** Date the sign-up destination was checked ("YYYY-MM-DD"); null when it couldn't be. */
+  checkedAt: string | null;
+  /** What the page showed, or why it couldn't be checked, in plain words for students. */
+  detail: string;
 }
 
 /**
@@ -60,10 +87,9 @@ interface OpportunityBase {
   ageNote: string | null;
 
   signup: Signup;
+  availability: SignupAvailability;
   /** The official page the listing's details were verified against. */
   sourceUrl: string;
-  /** Availability caveats from the source, such as waitlists or when applications open. */
-  availabilityNote: string | null;
   collectionMethod: "curated" | "collected" | "submitted";
   isCancelled: boolean;
   /**

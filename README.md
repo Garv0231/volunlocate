@@ -54,6 +54,13 @@ npm run catalog:check -- --links # also requests every signup, source and image 
   apply to dated events only; the results note how many ongoing roles a date filter is hiding.
   Events spanning several days match any date range they overlap. Ongoing roles drop off the site
   when their details haven't been re-verified for 90 days (`src/lib/opportunities.ts`).
+- **Openings vs. programs:** a listing can be a real, ongoing program while its sign-up page has
+  nothing open. Each listing records what its sign-up page showed and when (`availability`):
+  open, full, no openings listed, waitlist, not open yet, or unverified when the page can't be
+  checked (`src/lib/availability.ts`). Only "open" and "waitlist" listings show the organizer's
+  sign-up wording ("Choose a shift…"); the rest get a neutral "Check … for openings" link and a
+  notice. Checks expire (7 days for events, 14 for ongoing roles, 30 for waitlists and opening
+  dates), after which the listing says openings aren't confirmed.
 - **Ages:** listings without age information show "Age requirement not listed" and are never
   hidden by the age filter.
 - **Favorites** are stored in `localStorage` on the student's device. There are no accounts.
@@ -71,6 +78,10 @@ listed" or "Time not announced yet").
   `isCancelled: true` or delete it.
 - **Ongoing roles** disappear 90 days after `lastVerifiedAt`. Re-check the source and update
   the date to keep them listed.
+- **Availability** must come from looking at the sign-up page itself. Record the date in
+  `availability.checkedAt` and describe what it showed. Use `"unverified"` with no date when it
+  can't be checked: VolunteerHub calendars are login-and-JavaScript apps whose robots.txt
+  disallows automated visits, so they're unverified unless someone checks them by hand.
 - **Photos** come only from the organization's own pages, are credited on the listing, and must
   match a host in `src/config/image-sources.ts`. Logo-only images aren't used; listings without
   a suitable photo show category artwork.

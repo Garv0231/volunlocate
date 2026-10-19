@@ -8,6 +8,7 @@
 
 import { CATALOG } from "@/data/catalog";
 import { EXCLUSIONS } from "@/data/catalog-exclusions";
+import { availabilityView } from "@/lib/availability";
 import { catalogProblems } from "@/lib/catalog-rules";
 import { isCurrent, REVERIFY_AFTER_DAYS } from "@/lib/opportunities";
 
@@ -33,7 +34,12 @@ for (const o of CATALOG) {
   }
   if (o.locationPrecision === "area") gaps.push(`${label}: approximate location`);
   if (o.kind === "event" && !o.timeConfirmed) gaps.push(`${label}: time not announced`);
-  if (o.availabilityNote) gaps.push(`${label}: availability caveat: ${o.availabilityNote}`);
+  const availability = availabilityView(o, now);
+  if (availability.outdated) {
+    gaps.push(`${label}: availability check from ${o.availability.checkedAt} is outdated; re-check the sign-up page`);
+  } else if (availability.status !== "open") {
+    gaps.push(`${label}: availability "${availability.status}": ${availability.detail}`);
+  }
   const ageDays = o.lastVerifiedAt ? (now.getTime() - Date.parse(o.lastVerifiedAt)) / 86_400_000 : Infinity;
   if (ageDays > 30) gaps.push(`${label}: last verified ${Math.floor(ageDays)} days ago`);
 }
@@ -90,7 +96,9 @@ const events = CATALOG.filter((o) => o.kind === "event").length;
 const organizers = new Set(CATALOG.map((o) => o.organizer));
 console.log(
   `${CATALOG.length} listings (${events} dated events, ${CATALOG.length - events} ongoing roles) from ${organizers.size} organizations; ` +
-    `${CATALOG.filter((o) => o.image).length} with photos. ${EXCLUSIONS.length} candidates excluded (see catalog-exclusions.ts).\n`,
+    `${CATALOG.filter((o) => o.image).length} with photos; ` +
+    `${CATALOG.filter((o) => availabilityView(o, now).status === "open").length} with sign-up confirmed open. ` +
+    `${EXCLUSIONS.length} candidates excluded (see catalog-exclusions.ts).\n`,
 );
 if (gaps.length) console.log(`Gaps (${gaps.length}):\n${gaps.map((g) => `  - ${g}`).join("\n")}\n`);
 if (errors.length) {

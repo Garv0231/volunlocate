@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { CATALOG } from "@/data/catalog";
 import { AGE_NOT_LISTED, ageLabel, guardianLabel, isAgeEligible } from "@/lib/age";
-import { catalogProblems, isAllowedImageUrl } from "@/lib/catalog-rules";
+import {
+  AVAILABILITY_FRESH_DAYS,
+  availabilityNotice,
+  availabilityView,
+  canSignUp,
+  signupAction,
+} from "@/lib/availability";
+import { availabilityProblems, catalogProblems, isAllowedImageUrl } from "@/lib/catalog-rules";
 import type { CategoryId } from "@/lib/categories";
 import { eventWhen, locationSummary } from "@/lib/display";
 import { parseFavorites, toggleFavorite } from "@/lib/favorites";
@@ -57,8 +64,8 @@ const BASE = {
   locationPrecision: "address",
   recommendedMinAge: null,
   guardianRequiredUnder: null,
-  availabilityNote: null,
-  signup: { url: "https://www.treesatlanta.org/get-involved/events/x", label: "Register", note: null },
+  signup: { url: "https://www.treesatlanta.org/get-involved/events/x", label: "Register", site: "Trees Atlanta", note: null },
+  availability: { status: "open", checkedAt: "2026-10-19", detail: "The event page showed open spots." },
   sourceUrl: "https://www.treesatlanta.org/get-involved/events/x",
   collectionMethod: "curated",
   isCancelled: false,
@@ -562,5 +569,150 @@ describe("listing labels", () => {
     assert.equal(locationSummary(makeEvent({ locationPrecision: "area" }), 6.2), "About 6 mi · Roswell");
     assert.equal(locationSummary(makeEvent(), 6.2), "6 mi · Roswell");
     assert.equal(locationSummary(makeEvent(), null), "Roswell");
+  });
+});
+
+describe("sign-up availability", () => {
+  const OCT_19 = new Date("2026-10-19T16:00:00Z");
+  // Wording that tells a student they can sign up for something right now.
+  const SIGNUP_PROMISE = /choose a shift|register|sign up|apply|book/i;
+  const find = (id: string) => {
+    const o = CATALOG.find((x) => x.id === id);
+    assert.ok(o, id);
+    return o;
+  };
+
+  test("NFCC's student program stays listed but says no shifts are currently listed", () => {
+    const nfcc = find("nfcc-student-pantry-thrift");
+    assert.equal(isCurrent(nfcc, OCT_19), true, "a legitimate ongoing program isn't removed");
+    const view = availabilityView(nfcc, OCT_19);
+    assert.equal(view.status, "none-listed");
+    assert.equal(view.label, "No openings listed");
+    assert.match(view.detail, /There are no events at this time/);
+    const notice = availabilityNotice(view, nfcc.kind);
+    assert.match(notice ?? "", /No shifts are currently listed/);
+    assert.match(notice ?? "", /check again later/);
+    const action = signupAction(nfcc, OCT_19);
+    assert.doesNotMatch(action.label, SIGNUP_PROMISE);
+    assert.equal(action.label, "Check VolunteerHub for new openings");
+    assert.equal(action.primary, false);
+    assert.equal(action.note, null, "the 'choose a shift' instructions are hidden");
+  });
+
+  test("unverified listings say openings aren't confirmed instead of guessing", () => {
+    const furkids = find("furkids-cat-shelter-caretaker");
+    const view = availabilityView(furkids, OCT_19);
+    assert.equal(view.status, "unverified");
+    assert.equal(view.label, "Openings not confirmed");
+    assert.equal(view.checkedOn, null);
+    assert.match(view.detail, /haven't confirmed/);
+    assert.equal(availabilityNotice(view, furkids.kind), null);
+    const action = signupAction(furkids, OCT_19);
+    assert.equal(action.label, "See what's open on VolunteerHub");
+    assert.equal(action.primary, false);
+  });
+
+  test("VolunteerHub shift calendars are never marked open without a hand check", () => {
+    const hub = CATALOG.filter((o) => o.signup.url.includes(".volunteerhub.com/"));
+    assert.equal(hub.length, 7);
+    for (const o of hub) {
+      assert.ok(o.availability.status === "unverified" || o.availability.checkedAt !== null, o.id);
+      assert.notEqual(o.availability.status, "open", `${o.id}: not checkable automatically`);
+    }
+  });
+
+  test("no listing promises a sign-up unless the check found one open", () => {
+    for (const o of CATALOG) {
+      const { status } = availabilityView(o, OCT_19);
+      const action = signupAction(o, OCT_19);
+      if (canSignUp(status)) {
+        assert.equal(action.label, o.signup.label, o.id);
+        assert.equal(action.primary, true, o.id);
+      } else {
+        assert.doesNotMatch(action.label, SIGNUP_PROMISE, o.id);
+        assert.equal(action.primary, false, o.id);
+      }
+    }
+  });
+
+  test("a full event stays listed and points to the event page for openings", () => {
+    const grantPark = find("trees-atlanta-grant-park-planting-2026-11-07");
+    const view = availabilityView(grantPark, OCT_19);
+    assert.equal(view.status, "full");
+    assert.match(availabilityNotice(view, grantPark.kind) ?? "", /full/);
+    assert.equal(signupAction(grantPark, OCT_19).label, "Check Trees Atlanta for openings");
+    assert.equal(applyFilters(CATALOG, DEFAULT_FILTERS, null, OCT_19).some((r) => r.event.id === grantPark.id), true);
+  });
+
+  test("waitlists and not-yet-open programs explain their status", () => {
+    const library = find("fulton-county-library-volunteer");
+    assert.equal(availabilityView(library, OCT_19).status, "waitlist");
+    assert.equal(signupAction(library, OCT_19).label, "Apply for the waitlist");
+    const sweep = find("sweep-the-hooch-2027");
+    const view = availabilityView(sweep, OCT_19);
+    assert.equal(view.status, "not-yet-open");
+    assert.match(view.detail, /February 2027/);
+    assert.equal(signupAction(sweep, OCT_19).label, "View details on Chattahoochee Riverkeeper's site");
+  });
+
+  test("an open status expires: events after 7 days, ongoing roles after 14", () => {
+    const event = makeEvent({ startsAt: "2026-12-05T14:00:00Z", endsAt: "2026-12-05T17:00:00Z" });
+    assert.equal(AVAILABILITY_FRESH_DAYS.open.event, 7);
+    assert.equal(availabilityView(event, new Date("2026-10-26T11:00:00Z")).status, "open");
+    const stale = availabilityView(event, new Date("2026-10-27T13:00:00Z"));
+    assert.equal(stale.status, "unverified");
+    assert.equal(stale.outdated, true);
+    assert.match(stale.detail, /When last checked on Monday, October 19, 2026: sign-up open/);
+    assert.match(stale.detail, /may have changed/);
+    assert.equal(signupAction(event, new Date("2026-10-27T13:00:00Z")).primary, false);
+
+    const role = makeOngoing();
+    assert.equal(availabilityView(role, new Date("2026-11-01T12:00:00Z")).status, "open");
+    assert.equal(availabilityView(role, new Date("2026-11-03T13:00:00Z")).status, "unverified");
+  });
+
+  test("a 'no openings' result also expires rather than being shown as current forever", () => {
+    const role = makeOngoing({ availability: { status: "none-listed", checkedAt: "2026-10-19", detail: "No events." } });
+    const later = availabilityView(role, new Date("2026-11-10T12:00:00Z"));
+    assert.equal(later.status, "unverified");
+    assert.match(later.detail, /no openings listed/);
+  });
+
+  test("catalog rules require a check date for checked statuses and forbid one for unverified", () => {
+    const ok = makeOngoing();
+    assert.deepEqual(availabilityProblems(ok), []);
+    const openWithoutDate = makeOngoing({ availability: { status: "open", checkedAt: null, detail: "Open." } });
+    assert.equal(availabilityProblems(openWithoutDate).length, 1);
+    const noneWithoutDate = makeOngoing({ availability: { status: "none-listed", checkedAt: null, detail: "x" } });
+    assert.equal(availabilityProblems(noneWithoutDate).length, 1);
+    const unverifiedWithDate = makeOngoing({
+      availability: { status: "unverified", checkedAt: "2026-10-19", detail: "Couldn't check." },
+    });
+    assert.equal(availabilityProblems(unverifiedWithDate).length, 1);
+    const emptyDetail = makeOngoing({ availability: { status: "unverified", checkedAt: null, detail: " " } });
+    assert.equal(availabilityProblems(emptyDetail).length, 1);
+    assert.deepEqual(catalogProblems(CATALOG), []);
+  });
+});
+
+describe("corrections from the October 19 sign-up audit", () => {
+  test("LifeLine links students to its youth application, not the 18+ form", () => {
+    const lifeline = CATALOG.find((o) => o.id === "lifeline-fulton-county-animal-services");
+    assert.ok(lifeline);
+    assert.equal(new URL(lifeline.signup.url).searchParams.get("ApplicationFormNumber"), "2");
+    assert.match(lifeline.signup.note ?? "", /youth application \(ages 10–17\)/);
+  });
+
+  test("Trees Atlanta projects marked 12 and up exclude younger volunteers", () => {
+    const twelveUp = CATALOG.filter((o) => o.organizer === "Trees Atlanta" && o.minAge === 12).map((o) => o.id);
+    assert.deepEqual(twelveUp.sort(), [
+      "trees-atlanta-memorial-park-restoration-2026-10-24",
+      "trees-atlanta-memorial-park-restoration-2026-12-12",
+      "trees-atlanta-morningside-planting-2026-11-07",
+      "trees-atlanta-morningside-restoration-2026-12-05",
+      "trees-atlanta-underwood-hills-restoration-2026-11-21",
+    ]);
+    const forTen = applyFilters(CATALOG, { ...DEFAULT_FILTERS, age: 10 }, null, new Date("2026-10-19T12:00:00Z"));
+    assert.ok(!forTen.some((r) => twelveUp.includes(r.event.id)));
   });
 });

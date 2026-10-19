@@ -1,9 +1,11 @@
-import { CalendarDays, Info, MapPin, Repeat, Users } from "lucide-react";
+import { CalendarDays, MapPin, Repeat, Users } from "lucide-react";
 import Link from "next/link";
 import { AgeLabel } from "@/components/age-label";
+import { AvailabilityBadge } from "@/components/availability-badge";
 import { EventCover } from "@/components/event-cover";
 import { FavoriteButton } from "@/components/favorite-button";
 import { guardianLabel } from "@/lib/age";
+import { availabilityView } from "@/lib/availability";
 import { categoryLabel } from "@/lib/categories";
 import { eventWhen, locationSummary } from "@/lib/display";
 import { formatMonthDay } from "@/lib/time";
@@ -13,12 +15,15 @@ export function EventCard({
   event,
   distance,
   href,
+  now,
 }: {
   event: Opportunity;
   distance: number | null;
   href: string;
+  now: Date;
 }) {
   const guardian = guardianLabel(event.guardianRequiredUnder);
+  const availability = availabilityView(event, now);
 
   return (
     <article
@@ -80,16 +85,10 @@ export function EventCard({
             <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
             <dd>{locationSummary(event, distance)}</dd>
           </div>
-          {event.availabilityNote && (
-            <div className="flex items-start gap-2 text-muted">
-              <dt className="sr-only">Availability</dt>
-              <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <dd className="line-clamp-2">{event.availabilityNote}</dd>
-            </div>
-          )}
         </dl>
 
         <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
+          {!event.isCancelled && <AvailabilityBadge view={availability} />}
           <AgeLabel event={event} />
           {guardian && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted">

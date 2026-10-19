@@ -44,6 +44,8 @@ export function catalogProblems(listings: Opportunity[]): string[] {
     }
     if (!isOfficialHttpsUrl(o.signup.url)) problems.push(`${label}: signup URL must be an official https link`);
     if (!o.signup.label.trim()) problems.push(`${label}: signup label is empty`);
+    if (!o.signup.site.trim()) problems.push(`${label}: signup site is empty`);
+    problems.push(...availabilityProblems(o).map((p) => `${label}: ${p}`));
     if (!isOfficialHttpsUrl(o.sourceUrl)) problems.push(`${label}: source URL must be an official https link`);
     if (o.collectionMethod === "curated" && !o.lastVerifiedAt) {
       problems.push(`${label}: curated listings need lastVerifiedAt`);
@@ -66,6 +68,19 @@ export function catalogProblems(listings: Opportunity[]): string[] {
     } else if (!o.schedule.trim()) {
       problems.push(`${label}: ongoing roles need a schedule`);
     }
+  }
+  return problems;
+}
+
+/** Availability must say what was seen and when, or admit it wasn't checked. */
+export function availabilityProblems(o: Opportunity): string[] {
+  const { status, checkedAt, detail } = o.availability;
+  const problems: string[] = [];
+  if (!detail.trim()) problems.push("availability needs a detail explaining what was seen or why it wasn't checked");
+  if (status === "unverified") {
+    if (checkedAt !== null) problems.push("unverified availability can't have a checkedAt date");
+  } else if (!checkedAt || !/^\d{4}-\d{2}-\d{2}$/.test(checkedAt) || Number.isNaN(Date.parse(checkedAt))) {
+    problems.push(`"${status}" availability needs the date it was checked (YYYY-MM-DD)`);
   }
   return problems;
 }

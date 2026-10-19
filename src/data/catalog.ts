@@ -11,14 +11,32 @@
 // - Dated events drop off automatically after they end. Mark a cancelled event
 //   with `isCancelled: true`, or delete it. Ongoing roles drop off 90 days after
 //   `lastVerifiedAt`, so re-check them and update the date.
+// - `availability` records what the sign-up page itself showed and when. Use
+//   "unverified" when it can't be checked; never mark sign-up open without seeing it.
 // - Run `npm run catalog:check` for a report of gaps and stale listings.
 // See catalog-exclusions.ts for candidates that were left out, and why.
 
-import type { DatedOpportunity, OngoingOpportunity, Opportunity, OpportunityImage } from "@/lib/types";
+import type {
+  DatedOpportunity,
+  OngoingOpportunity,
+  Opportunity,
+  OpportunityImage,
+  SignupAvailability,
+} from "@/lib/types";
 import { zonedTime } from "@/lib/time";
 
 const TIME_ZONE = "America/New_York";
 const VERIFIED_OCT_18_2026 = "2026-10-18";
+const CHECKED_OCT_19_2026 = "2026-10-19";
+
+// VolunteerHub's robots.txt disallows automated visits to its shift calendars
+// (/vv2/), and they only render in a browser, so we can't confirm open shifts.
+const VOLUNTEERHUB_UNVERIFIED: SignupAvailability = {
+  status: "unverified",
+  checkedAt: null,
+  detail:
+    "Shifts are only listed on VolunteerHub, which we can't check automatically, so we haven't confirmed whether any are open right now. If its calendar shows none, check back later.",
+};
 
 type Defaulted =
   | "timeZone"
@@ -28,7 +46,6 @@ type Defaulted =
   | "maxAge"
   | "recommendedMinAge"
   | "guardianRequiredUnder"
-  | "availabilityNote"
   | "venueName"
   | "address"
   | "zip"
@@ -44,7 +61,6 @@ const DEFAULTS: Defaults = {
   maxAge: null,
   recommendedMinAge: null,
   guardianRequiredUnder: null,
-  availabilityNote: null,
   venueName: null,
   address: null,
   zip: null,
@@ -104,7 +120,7 @@ const NFCC_THRIFT_PHOTO: OpportunityImage = {
   sourceUrl: "https://nfcchelp.org/volunteering-at-nfcc/",
 };
 const NFCC_SIGNUP_NOTE =
-  "NFCC schedules every volunteer in advance (no walk-ins). Create a VolunteerHub account, then choose an open shift.";
+  "NFCC schedules every volunteer in advance (no walk-ins). You'll need a VolunteerHub account to book a shift when one is posted.";
 
 // ---------------------------------------------------------------------------
 // Atlanta Community Food Bank — verified: https://www.acfb.org/volunteer/
@@ -120,8 +136,10 @@ const ACFB_COMMON = {
   signup: {
     url: "https://acfb.volunteerhub.com/vv2/",
     label: "Choose a shift on VolunteerHub",
-    note: "ACFB lists shifts for all of its locations on one VolunteerHub calendar. Pick an open shift at this location.",
+    site: "VolunteerHub",
+    note: "ACFB lists shifts for all of its locations on one VolunteerHub calendar. Look for shifts at this location.",
   },
+  availability: VOLUNTEERHUB_UNVERIFIED,
   sourceUrl: "https://www.acfb.org/volunteer/",
   image: {
     url: "https://www.acfb.org/wp-content/uploads/Individual-HAC-1.png",
@@ -149,6 +167,7 @@ const MBG_COMMON = {
   signup: {
     url: "https://mealsbygrace.org/Calendar.aspx",
     label: "Register on the Meals by Grace calendar",
+    site: "the Meals by Grace calendar",
     note: "Pick a service day on the calendar, then create an account or log in and choose your team.",
   },
   sourceUrl: "https://mealsbygrace.org/Volunteer.aspx",
@@ -178,16 +197,23 @@ function treesAtlanta(input: {
   lng: number;
   locationPrecision: "place" | "area";
   image: string;
+  /** Set when the event page says "ages 12 and up" (all restorations, some plantings). */
+  ages12Up?: boolean;
+  /** Open spots the event page's sign-up list showed on CHECKED_OCT_19_2026. */
+  spotsLeft: number;
 }): DatedOpportunity {
   const url = `https://www.treesatlanta.org${input.path}`;
   const planting = input.kind === "planting";
+  const ages12Up = !planting || input.ages12Up === true;
+  const { spotsLeft } = input;
   return event({
     id: input.id,
     title: input.title,
     summary: input.summary,
-    description: planting
-      ? `${input.summary} Trees Atlanta says plantings are open to all ages and are physically demanding; younger volunteers help with tasks like loosening root balls, mulching and watering. The exact meeting spot is on the event page.`
-      : `${input.summary} The exact meeting spot is on the event page.`,
+    description:
+      planting && !ages12Up
+        ? `${input.summary} This planting is open to all ages and is physically demanding; younger volunteers help with tasks like loosening root balls, mulching and watering. The exact meeting spot is on the event page.`
+        : `${input.summary} The exact meeting spot is on the event page.`,
     category: "environment",
     tags: ["Outdoors", planting ? "Tree planting" : "Forest restoration"],
     date: input.date,
@@ -198,16 +224,22 @@ function treesAtlanta(input: {
     lat: input.lat,
     lng: input.lng,
     locationPrecision: input.locationPrecision,
-    minAge: planting ? 0 : null,
-    recommendedMinAge: planting ? null : 12,
+    minAge: ages12Up ? 12 : 0,
     guardianRequiredUnder: 16,
-    ageNote: planting
-      ? TREES_ATLANTA_AGE_NOTE
-      : `Trees Atlanta recommends forest restoration for ages 12 and up. ${TREES_ATLANTA_AGE_NOTE}`,
+    ageNote: ages12Up ? `This project is for volunteers 12 and up. ${TREES_ATLANTA_AGE_NOTE}` : TREES_ATLANTA_AGE_NOTE,
     signup: {
       url,
       label: "Register on Trees Atlanta",
+      site: "Trees Atlanta",
       note: "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes.",
+    },
+    availability: {
+      status: spotsLeft > 0 ? "open" : "full",
+      checkedAt: CHECKED_OCT_19_2026,
+      detail:
+        spotsLeft === 0
+          ? "Every volunteer spot was taken. Check the event page in case a spot opens up."
+          : `The event page showed ${spotsLeft} open volunteer ${spotsLeft === 1 ? "spot" : "spots"}${spotsLeft <= 3 ? ", so it may fill soon" : ""}.`,
     },
     sourceUrl: url,
     image: {
@@ -216,7 +248,7 @@ function treesAtlanta(input: {
       credit: "Trees Atlanta",
       sourceUrl: url,
     },
-    lastVerifiedAt: VERIFIED_OCT_18_2026,
+    lastVerifiedAt: CHECKED_OCT_19_2026,
   });
 }
 
@@ -238,7 +270,15 @@ export const CATALOG: Opportunity[] = [
     signup: {
       url: "https://nfcc.volunteerhub.com/vv2/lp/StudentVolunteering/",
       label: "Choose a shift on VolunteerHub",
+      site: "VolunteerHub",
       note: NFCC_SIGNUP_NOTE,
+    },
+    // Checked by hand in a browser.
+    availability: {
+      status: "none-listed",
+      checkedAt: CHECKED_OCT_19_2026,
+      detail:
+        "NFCC's student sign-up page said \"There are no events at this time.\" The student program is ongoing, so new shifts may be posted later.",
     },
     sourceUrl: NFCC_SOURCE,
     image: NFCC_THRIFT_PHOTO,
@@ -262,8 +302,10 @@ export const CATALOG: Opportunity[] = [
     signup: {
       url: "https://nfcc.volunteerhub.com/vv2/lp/childcareattendant/",
       label: "Choose a shift on VolunteerHub",
+      site: "VolunteerHub",
       note: NFCC_SIGNUP_NOTE,
     },
+    availability: VOLUNTEERHUB_UNVERIFIED,
     sourceUrl: NFCC_SOURCE,
     lastVerifiedAt: VERIFIED_OCT_18_2026,
   }),
@@ -282,8 +324,10 @@ export const CATALOG: Opportunity[] = [
     signup: {
       url: "https://nfcc.volunteerhub.com/vv2/lp/thriftdonationdoorandsorting/",
       label: "Choose a shift on VolunteerHub",
+      site: "VolunteerHub",
       note: NFCC_SIGNUP_NOTE,
     },
+    availability: VOLUNTEERHUB_UNVERIFIED,
     sourceUrl: NFCC_SOURCE,
     image: NFCC_THRIFT_PHOTO,
     lastVerifiedAt: VERIFIED_OCT_18_2026,
@@ -351,6 +395,11 @@ export const CATALOG: Opportunity[] = [
     minAge: 0,
     ageNote:
       "Meals by Grace says it has Sunday teams for every age, and young children can make blessing cards. Check each team's details when you register.",
+    availability: {
+      status: "open",
+      checkedAt: CHECKED_OCT_19_2026,
+      detail: "The calendar showed the next Sunday service (October 25) open for registration.",
+    },
     image: {
       url: "https://mealsbygrace.org/images/new/volunteer1.jpg",
       alt: "Meals by Grace volunteers preparing food together",
@@ -367,6 +416,12 @@ export const CATALOG: Opportunity[] = [
       "During the week, Meals by Grace volunteers sort donations, stock shelves, prepare for events, build break bags and, after training, shop with client families in the Client Choice Pantry.",
     tags: ["Indoors", "Weekdays"],
     schedule: "Sorting and event prep Mon, Tue and Thu; Client Choice Pantry open Wed, 10 AM–4 PM",
+    availability: {
+      status: "open",
+      checkedAt: CHECKED_OCT_19_2026,
+      detail:
+        "The calendar had Pantry Service and Pantry Prep shifts open for registration in late October; some Stock Pantry shifts were full.",
+    },
     venueName: "Meals by Grace",
     minAge: null,
     ageNote: "Children as young as middle-school age may volunteer in the pantry if a parent also serves and supervises them.",
@@ -383,10 +438,10 @@ export const CATALOG: Opportunity[] = [
     title: "Volunteer at the Chattahoochee Nature Center",
     summary: "Apply to volunteer in one of the Nature Center's departments in Roswell.",
     description:
-      "The Chattahoochee Nature Center places volunteers across its departments. Apply through its volunteer application; current openings are listed on the Center's volunteer page.",
+      "The Chattahoochee Nature Center places volunteers across its departments. Start with its volunteer application; once you're in, the Center emails a list of upcoming volunteer opportunities every two weeks.",
     category: "environment",
     tags: ["Outdoors", "Nature"],
-    schedule: "Placements after you apply; openings listed on the Center's volunteer page",
+    schedule: "After you apply; upcoming opportunities are emailed every two weeks",
     organizer: "Chattahoochee Nature Center",
     venueName: "Chattahoochee Nature Center",
     address: "9135 Willeo Rd, Roswell, GA 30075",
@@ -401,10 +456,17 @@ export const CATALOG: Opportunity[] = [
     signup: {
       url: "https://evergreen.humanitru.com/web/campaigns/chattahoochee-nature-center~cnc-volunteer-application?tab_4864=id%3A15035",
       label: "Apply on Humanitru",
+      site: "Humanitru",
       note: "The application opens the Center's Humanitru volunteer portal, where you create an account.",
     },
+    availability: {
+      status: "open",
+      checkedAt: CHECKED_OCT_19_2026,
+      detail:
+        "The volunteer application was open. Specific opportunities aren't listed publicly: the Center emails them to volunteers after they apply.",
+    },
     sourceUrl: "https://chattnaturecenter.org/support-us/volunteer/",
-    lastVerifiedAt: VERIFIED_OCT_18_2026,
+    lastVerifiedAt: CHECKED_OCT_19_2026,
   }),
 
   ongoing({
@@ -415,7 +477,7 @@ export const CATALOG: Opportunity[] = [
       "Cat Shelter Caretakers refresh food and water, clean litter boxes, sweep and mop, and spend time socializing the cats at Furkids' headquarters shelter in Cumming.",
     category: "animals",
     tags: ["Indoors", "Family friendly"],
-    schedule: "Choose shifts on VolunteerHub after training",
+    schedule: "Shifts booked on VolunteerHub after training",
     organizer: "Furkids",
     venueName: "Furkids Headquarters Cat Shelter",
     address: "5235 Union Hill Rd, Cumming, GA 30040",
@@ -431,8 +493,10 @@ export const CATALOG: Opportunity[] = [
     signup: {
       url: "https://furkids.volunteerhub.com/vv2/",
       label: "Sign up on VolunteerHub",
-      note: "Create a VolunteerHub account (with a parent if you're under 16), complete the required training, then choose shifts.",
+      site: "VolunteerHub",
+      note: "Create a VolunteerHub account (with a parent if you're under 16) and complete the required training before booking shifts.",
     },
+    availability: VOLUNTEERHUB_UNVERIFIED,
     sourceUrl: "https://furkids.org/volunteer/youth-opportunities",
     lastVerifiedAt: VERIFIED_OCT_18_2026,
   }),
@@ -457,11 +521,18 @@ export const CATALOG: Opportunity[] = [
     minAge: 10,
     guardianRequiredUnder: 18,
     ageNote:
-      "Volunteers 10 and up are welcome, but under 18 must be with a parent or designated adult at all times, including orientation, and youth can't handle animals themselves. Fulton County requires volunteers to be 18 to handle dogs.",
+      "Volunteers 10 and up are welcome, but under 18 must be with a parent, guardian or designated adult volunteer 21 or older at all times, including orientation, and youth can't handle animals themselves. Fulton County requires volunteers to be 18 to handle dogs.",
     signup: {
-      url: "https://app.betterimpact.com/Application?OrganizationGuid=6a644418-241d-469a-b793-97816568a197&ApplicationFormNumber=1",
+      // LifeLine's youth application (ages 10–17). Its adult (18+) form is ApplicationFormNumber=1.
+      url: "https://app.betterimpact.com/Application?OrganizationGuid=6a644418-241d-469a-b793-97816568a197&ApplicationFormNumber=2",
       label: "Apply on BetterImpact",
-      note: "Complete LifeLine's volunteer application, then sign up for an orientation at the shelter.",
+      site: "BetterImpact",
+      note: "This is LifeLine's youth application (ages 10–17), completed with a parent or guardian. Volunteers 18 and up use the adult application linked from that page. After applying, sign up for an orientation at the shelter.",
+    },
+    availability: {
+      status: "open",
+      checkedAt: CHECKED_OCT_19_2026,
+      detail: "The youth volunteer application was open. Shifts are booked after orientation.",
     },
     sourceUrl: "https://lifelineanimal.org/volunteer/",
     image: {
@@ -489,15 +560,20 @@ export const CATALOG: Opportunity[] = [
     locationPrecision: "multiple",
     minAge: null,
     ageNote: "Applicants under 18 use the PDF application, which needs a parent or guardian signature.",
-    availabilityNote:
-      "The library says most volunteer projects are currently filled and most branches have a waitlist, but it is always accepting applications.",
+    availability: {
+      status: "waitlist",
+      checkedAt: CHECKED_OCT_19_2026,
+      detail:
+        "The library says most volunteer projects are filled and most branches have a waitlist, but it is always accepting applications.",
+    },
     signup: {
       url: "https://www.fulcolibrary.org/volunteer-at-fulcolibrary/",
-      label: "Apply on the library's website",
+      label: "Apply for the waitlist",
+      site: "the library's website",
       note: "Under 18: print the PDF application, get a parent or guardian's signature and return it. Adults apply online on the same page.",
     },
     sourceUrl: "https://www.fulcolibrary.org/volunteer-at-fulcolibrary/",
-    lastVerifiedAt: VERIFIED_OCT_18_2026,
+    lastVerifiedAt: CHECKED_OCT_19_2026,
   }),
   ongoing({
     id: "forsyth-library-summer-volunteen",
@@ -515,14 +591,19 @@ export const CATALOG: Opportunity[] = [
     locationPrecision: "multiple",
     minAge: 14,
     ageNote: "Open to rising 9th–12th graders who are at least 14.",
-    availabilityNote: "The 2026 application window has closed. Applications for Summer 2027 open in February 2027.",
+    availability: {
+      status: "not-yet-open",
+      checkedAt: CHECKED_OCT_19_2026,
+      detail: "The 2026 application window has closed. The library says the 2027 application process begins in February 2027.",
+    },
     signup: {
       url: "https://forsythpl.org/volunteer/",
       label: "View program details",
+      site: "the library's website",
       note: "Applications aren't open yet. The library's volunteer page has the information-session and application links when the 2027 process starts.",
     },
     sourceUrl: "https://forsythpl.org/volunteer/",
-    lastVerifiedAt: VERIFIED_OCT_18_2026,
+    lastVerifiedAt: CHECKED_OCT_19_2026,
   }),
 
   event({
@@ -543,15 +624,19 @@ export const CATALOG: Opportunity[] = [
     minAge: 10,
     ageNote:
       "Walkers and waders must be at least 10, solo paddlers at least 15, and tandem paddlers at least 10 with an adult who is 21 or older. Children must be supervised by an adult who stays on site the whole time.",
-    availabilityNote:
-      "Volunteer registration opens in February 2027. The 2027 list of cleanup sites hasn't been published yet.",
+    availability: {
+      status: "not-yet-open",
+      checkedAt: CHECKED_OCT_19_2026,
+      detail: "Volunteer registration opens in February 2027. The 2027 list of cleanup sites hasn't been published yet.",
+    },
     signup: {
       url: "https://chattahoochee.org/sweep-the-hooch/",
       label: "View event details",
+      site: "Chattahoochee Riverkeeper's site",
       note: "Registration isn't open yet. Chattahoochee Riverkeeper says volunteer registration opens in February 2027.",
     },
     sourceUrl: "https://chattahoochee.org/sweep-the-hooch/",
-    lastVerifiedAt: VERIFIED_OCT_18_2026,
+    lastVerifiedAt: CHECKED_OCT_19_2026,
   }),
 
   treesAtlanta({
@@ -566,6 +651,7 @@ export const CATALOG: Opportunity[] = [
     lng: -84.40187,
     locationPrecision: "place",
     image: `${TA_IMG}/2026/09/15c3c01bf6add47a5b68442139126610.jpg/v:1-width:720-fit:contain/15c3c01bf6add47a5b68442139126610.webp?signature=ead19d6f`,
+    spotsLeft: 1,
   }),
   treesAtlanta({
     id: "trees-atlanta-piedmont-park-planting-2026-10-31",
@@ -579,6 +665,7 @@ export const CATALOG: Opportunity[] = [
     lng: -84.37189,
     locationPrecision: "place",
     image: `${TA_IMG}/2026/09/2fefb584c6c4c348d2b7ddd01833219b.jpg/v:1-width:720-fit:contain/2fefb584c6c4c348d2b7ddd01833219b.webp?signature=8010128d`,
+    spotsLeft: 10,
   }),
   treesAtlanta({
     id: "trees-atlanta-grant-park-planting-2026-11-07",
@@ -592,6 +679,7 @@ export const CATALOG: Opportunity[] = [
     lng: -84.37093,
     locationPrecision: "place",
     image: `${TA_IMG}/2026/08/2409ed75e8c09cc4f3f1c75475c1611f-scaled.jpg/v:1-width:720-fit:contain/2409ed75e8c09cc4f3f1c75475c1611f-scaled.webp?signature=b94852ad`,
+    spotsLeft: 0,
   }),
   treesAtlanta({
     id: "trees-atlanta-morningside-planting-2026-11-07",
@@ -605,6 +693,8 @@ export const CATALOG: Opportunity[] = [
     lng: -84.35693,
     locationPrecision: "place",
     image: `${TA_IMG}/2026/10/2b9c641296725074554e83a8babb0263.jpg/v:1-width:720-fit:contain/2b9c641296725074554e83a8babb0263.webp?signature=d2036dc4`,
+    ages12Up: true,
+    spotsLeft: 25,
   }),
   treesAtlanta({
     id: "trees-atlanta-north-buckhead-planting-2026-11-14",
@@ -619,6 +709,7 @@ export const CATALOG: Opportunity[] = [
     lng: -84.375,
     locationPrecision: "area",
     image: `${TA_IMG}/2026/08/aecf3e7abd8fb13090a389783e0f1ee9.jpg/v:1-width:720-fit:contain/aecf3e7abd8fb13090a389783e0f1ee9.webp?signature=228ea4c1`,
+    spotsLeft: 31,
   }),
   treesAtlanta({
     id: "trees-atlanta-candler-park-planting-2026-11-21",
@@ -632,6 +723,7 @@ export const CATALOG: Opportunity[] = [
     lng: -84.33768,
     locationPrecision: "place",
     image: `${TA_IMG}/2026/09/1d8f31fec297abb6c4a4899b215c05c6.jpg/v:1-width:720-fit:contain/1d8f31fec297abb6c4a4899b215c05c6.webp?signature=cb0915ea`,
+    spotsLeft: 23,
   }),
   treesAtlanta({
     id: "trees-atlanta-underwood-hills-restoration-2026-11-21",
@@ -645,6 +737,7 @@ export const CATALOG: Opportunity[] = [
     lng: -84.41632,
     locationPrecision: "place",
     image: `${TA_IMG}/2026/10/83fc66063b1facbb1ec8f224b91fa8ff.jpg/v:1-width:720-fit:contain/83fc66063b1facbb1ec8f224b91fa8ff.webp?signature=f06fa394`,
+    spotsLeft: 28,
   }),
   treesAtlanta({
     id: "trees-atlanta-grant-park-planting-2026-12-05",
@@ -658,6 +751,7 @@ export const CATALOG: Opportunity[] = [
     lng: -84.37093,
     locationPrecision: "place",
     image: `${TA_IMG}/2026/09/06d298d9328e2a3b9102874e74c1afe1.jpg/v:1-width:720-fit:contain/06d298d9328e2a3b9102874e74c1afe1.webp?signature=5617683d`,
+    spotsLeft: 12,
   }),
   treesAtlanta({
     id: "trees-atlanta-morningside-restoration-2026-12-05",
@@ -671,6 +765,7 @@ export const CATALOG: Opportunity[] = [
     lng: -84.35693,
     locationPrecision: "place",
     image: `${TA_IMG}/2026/10/4c6769b3488ed46e3fdc4b1f53c48884.jpg/v:1-width:720-fit:contain/4c6769b3488ed46e3fdc4b1f53c48884.webp?signature=28254cb7`,
+    spotsLeft: 20,
   }),
   treesAtlanta({
     id: "trees-atlanta-loring-heights-planting-2026-12-12",
@@ -684,6 +779,7 @@ export const CATALOG: Opportunity[] = [
     lng: -84.39817,
     locationPrecision: "place",
     image: `${TA_IMG}/2026/09/86a43736f166674a11f4a937d6af9f1f.jpg/v:1-width:720-fit:contain/86a43736f166674a11f4a937d6af9f1f.webp?signature=706efa26`,
+    spotsLeft: 20,
   }),
   treesAtlanta({
     id: "trees-atlanta-memorial-park-restoration-2026-12-12",
@@ -697,5 +793,6 @@ export const CATALOG: Opportunity[] = [
     lng: -84.40187,
     locationPrecision: "place",
     image: `${TA_IMG}/2026/09/4b3a6dccce9e6ce2e970620687030662.jpg/v:1-width:720-fit:contain/4b3a6dccce9e6ce2e970620687030662.webp?signature=c9a681fb`,
+    spotsLeft: 24,
   }),
 ];

@@ -59,7 +59,7 @@ export function SavedEvents() {
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {upcoming.map((event) => (
           <li key={event.id} className="flex">
-            <EventCard event={event} distance={null} href={`/events/${event.id}`} />
+            <EventCard event={event} distance={null} href={`/events/${event.id}`} now={now} />
           </li>
         ))}
       </ul>
