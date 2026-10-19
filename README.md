@@ -43,7 +43,12 @@ npm run build
   center can be a mile or more from a student's home, and driving distance is usually longer.
 - **Filters** live in the URL (`/?zip=30009&cat=environment&age=14`), so searches can be shared
   and survive a reload.
-- **Ages:** events without age information show "Age requirement not listed" and are never
+- **Two kinds of listings:** dated events (one listing per occurrence) and ongoing roles, such as
+  weekly pantry shifts, which have a schedule instead of a date (`src/lib/types.ts`). Date filters
+  apply to dated events only; the results note how many ongoing roles a date filter is hiding.
+  Events spanning several days match any date range they overlap. Ongoing roles drop off the site
+  when their details haven't been re-verified for 90 days (`src/lib/opportunities.ts`).
+- **Ages:** listings without age information show "Age requirement not listed" and are never
   hidden by the age filter.
 - **Favorites** are stored in `localStorage` on the student's device. There are no accounts.
 - **Dates and times** always render in Eastern Time. Date-dependent content renders in the

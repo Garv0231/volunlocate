@@ -53,15 +53,29 @@ export function weekday(key: string): number {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
-/** The instant when the wall-clock time `key` + `time` ("HH:MM") occurs in the zone. */
+/**
+ * The instant when the wall-clock time `key` + `time` ("HH:MM") occurs in the zone.
+ * Around DST changes: a repeated time (fall back) resolves to its first
+ * occurrence, and a skipped time (spring forward) moves forward, so 2:30 AM on
+ * the spring-forward night becomes 3:30 AM.
+ */
 export function zonedTime(key: string, time: string, timeZone: string): Date {
   const [y, m, d] = key.split("-").map(Number);
   const [hh, mm] = time.split(":").map(Number);
   const wallAsUtc = Date.UTC(y, m - 1, d, hh, mm);
-  // Two passes so the offset is taken on the right side of a DST change.
-  let ts = wallAsUtc - zoneOffsetMs(new Date(wallAsUtc), timeZone);
-  ts = wallAsUtc - zoneOffsetMs(new Date(ts), timeZone);
-  return new Date(ts);
+  // The zone's offsets half a day either side cover any DST change that day.
+  const candidates = [-12, 12].map(
+    (hours) => wallAsUtc - zoneOffsetMs(new Date(wallAsUtc + hours * 3_600_000), timeZone),
+  );
+  const matches = candidates.filter((ts) => {
+    const p = zonedParts(new Date(ts), timeZone);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) === wallAsUtc;
+  });
+  return new Date(matches.length ? Math.min(...matches) : Math.max(...candidates));
+}
+
+export function isSameDay(a: Date, b: Date, timeZone: string): boolean {
+  return dateKey(a, timeZone) === dateKey(b, timeZone);
 }
 
 export function formatDate(date: Date, timeZone: string): string {
@@ -83,6 +97,17 @@ export function formatLongDate(date: Date, timeZone: string): string {
   });
 }
 
+/** "Sat, Oct 24", or "Fri, Oct 16 – Mon, Nov 30" for events spanning several days. */
+export function formatDateRange(start: Date, end: Date | null, timeZone: string): string {
+  if (!end || isSameDay(start, end, timeZone)) return formatDate(start, timeZone);
+  return `${formatDate(start, timeZone)} – ${formatDate(end, timeZone)}`;
+}
+
+export function formatLongDateRange(start: Date, end: Date | null, timeZone: string): string {
+  if (!end || isSameDay(start, end, timeZone)) return formatLongDate(start, timeZone);
+  return `${formatLongDate(start, timeZone)} – ${formatLongDate(end, timeZone)}`;
+}
+
 export function formatMonthDay(date: Date, timeZone: string): { month: string; day: string } {
   return {
     month: date.toLocaleDateString("en-US", { timeZone, month: "short" }),
@@ -102,8 +127,6 @@ export function formatTimeRange(start: Date, end: Date | null, timeZone: string)
   const startText = formatClock(start, timeZone);
   if (!end) return startText;
   const endText = formatClock(end, timeZone);
-  const samePeriod =
-    startText.slice(-2) === endText.slice(-2) &&
-    dateKey(start, timeZone) === dateKey(end, timeZone);
+  const samePeriod = startText.slice(-2) === endText.slice(-2) && isSameDay(start, end, timeZone);
   return `${samePeriod ? startText.slice(0, -3) : startText} – ${endText}`;
 }

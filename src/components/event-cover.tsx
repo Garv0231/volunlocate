@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import type { CategoryId } from "@/lib/categories";
-import type { VolunteerEvent } from "@/lib/types";
+import type { Opportunity } from "@/lib/types";
 
 const ART: Record<CategoryId, { icon: LucideIcon; from: string; to: string }> = {
   environment: { icon: Leaf, from: "#1f6b4f", to: "#9fd3a4" },
@@ -29,7 +29,7 @@ export function EventCover({
   sizes,
   priority,
 }: {
-  event: Pick<VolunteerEvent, "imageUrl" | "category" | "title" | "id">;
+  event: Pick<Opportunity, "imageUrl" | "category" | "title" | "id">;
   sizes: string;
   priority?: boolean;
 }) {

@@ -14,7 +14,6 @@ export function FavoriteButton({
 }) {
   const { isFavorite, toggle } = useFavorites();
   const saved = isFavorite(eventId);
-  const label = saved ? `Remove ${title} from saved` : `Save ${title}`;
 
   if (variant === "full") {
     return (
@@ -39,7 +38,7 @@ export function FavoriteButton({
       type="button"
       onClick={() => toggle(eventId)}
       aria-pressed={saved}
-      aria-label={label}
+      aria-label={`Save ${title}`}
       title={saved ? "Saved" : "Save"}
       className="grid size-10 place-items-center rounded-full bg-white/90 text-neutral-800 shadow-sm backdrop-blur transition hover:scale-105 hover:bg-white"
     >

@@ -7,6 +7,7 @@ import { ResultsSkeleton } from "@/components/skeletons";
 import { useFavorites } from "@/hooks/use-favorites";
 import { useNow } from "@/hooks/use-now";
 import { getEvents } from "@/lib/events";
+import { compareByDate, isCurrent } from "@/lib/opportunities";
 
 export function SavedEvents() {
   const now = useNow();
@@ -16,8 +17,8 @@ export function SavedEvents() {
 
   const events = getEvents(now)
     .filter((e) => ids.includes(e.id))
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const upcoming = events.filter((e) => new Date(e.endsAt ?? e.startsAt) > now);
+    .sort((a, b) => compareByDate(a, b) || a.title.localeCompare(b.title));
+  const upcoming = events.filter((e) => isCurrent(e, now));
   const unavailable = ids.filter((id) => !upcoming.some((e) => e.id === id));
 
   if (ids.length === 0) {
@@ -43,8 +44,8 @@ export function SavedEvents() {
       {unavailable.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-muted px-4 py-3 text-sm text-muted">
           <span>
-            {unavailable.length} saved {unavailable.length === 1 ? "opportunity has" : "opportunities have"}{" "}
-            passed or been removed.
+            {unavailable.length} saved {unavailable.length === 1 ? "opportunity is" : "opportunities are"} no
+            longer listed.
           </span>
           <button
             type="button"

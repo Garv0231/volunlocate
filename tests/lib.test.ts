@@ -7,45 +7,74 @@ import { parseFavorites, toggleFavorite } from "@/lib/favorites";
 import {
   applyFilters,
   DEFAULT_FILTERS,
+  activeFilterCount,
   filtersToQuery,
+  ongoingHiddenByDate,
   parseFilters,
   patchQuery,
   toggleCategory,
   type Filters,
 } from "@/lib/filters";
 import { distanceMiles, formatDistance, normalizeZip } from "@/lib/geo";
-import { addDays, dateKey, formatTimeRange, weekday, zonedTime } from "@/lib/time";
-import type { VolunteerEvent } from "@/lib/types";
+import { isCurrent, REVERIFY_AFTER_DAYS } from "@/lib/opportunities";
+import {
+  addDays,
+  dateKey,
+  formatDateRange,
+  formatLongDateRange,
+  formatTimeRange,
+  weekday,
+  zonedTime,
+} from "@/lib/time";
+import type { DatedOpportunity, OngoingOpportunity } from "@/lib/types";
 
 const NY = "America/New_York";
 const ALPHARETTA_30009 = { lat: 34.0781, lng: -84.3034 };
 
-function makeEvent(overrides: Partial<VolunteerEvent> = {}): VolunteerEvent {
+// Fields shared by both kinds of listing.
+const BASE = {
+  id: "e1",
+  title: "Creek Cleanup",
+  summary: "Pick up litter",
+  description: "",
+  imageUrl: null,
+  category: "environment",
+  tags: [],
+  timeZone: NY,
+  organizer: "Trail Friends",
+  venueName: null,
+  address: null,
+  city: "Roswell",
+  zip: "30075",
+  lat: 34.0527,
+  lng: -84.3916,
+  minAge: null,
+  maxAge: null,
+  ageNote: null,
+  signupUrl: "https://example.org/x",
+  sourceUrl: null,
+  collectionMethod: "sample",
+  isCancelled: false,
+  lastVerifiedAt: null,
+} satisfies Omit<DatedOpportunity, "kind" | "startsAt" | "endsAt">;
+
+function makeEvent(overrides: Partial<DatedOpportunity> = {}): DatedOpportunity {
   return {
-    id: "e1",
-    title: "Creek Cleanup",
-    summary: "Pick up litter",
-    description: "",
-    imageUrl: null,
-    category: "environment",
-    tags: [],
+    ...BASE,
+    kind: "event",
     startsAt: "2026-10-24T13:00:00.000Z",
     endsAt: "2026-10-24T15:00:00.000Z",
-    timeZone: NY,
-    organizer: "Trail Friends",
-    venueName: null,
-    address: null,
-    city: "Roswell",
-    zip: "30075",
-    lat: 34.0527,
-    lng: -84.3916,
-    minAge: null,
-    maxAge: null,
-    ageNote: null,
-    signupUrl: "https://example.org/x",
-    sourceUrl: null,
-    collectionMethod: "sample",
-    isCancelled: false,
+    ...overrides,
+  };
+}
+
+function makeOngoing(overrides: Partial<OngoingOpportunity> = {}): OngoingOpportunity {
+  return {
+    ...BASE,
+    kind: "ongoing",
+    id: "o1",
+    title: "Pantry Shelf Stocker",
+    schedule: "Weekly shifts, Tuesday–Saturday mornings",
     ...overrides,
   };
 }
@@ -73,6 +102,16 @@ describe("time", () => {
   test("zonedTime handles daylight saving time", () => {
     assert.equal(zonedTime("2026-07-01", "09:00", NY).toISOString(), "2026-07-01T13:00:00.000Z");
     assert.equal(zonedTime("2026-12-01", "09:00", NY).toISOString(), "2026-12-01T14:00:00.000Z");
+    // Normal times on the transition days themselves.
+    assert.equal(zonedTime("2026-03-08", "09:00", NY).toISOString(), "2026-03-08T13:00:00.000Z");
+    assert.equal(zonedTime("2026-11-01", "09:00", NY).toISOString(), "2026-11-01T14:00:00.000Z");
+  });
+
+  test("zonedTime resolves skipped and repeated DST times", () => {
+    // 2:30 AM doesn't exist on the spring-forward night; it moves to 3:30 AM EDT.
+    assert.equal(zonedTime("2026-03-08", "02:30", NY).toISOString(), "2026-03-08T07:30:00.000Z");
+    // 1:30 AM happens twice on the fall-back night; the first (EDT) occurrence wins.
+    assert.equal(zonedTime("2026-11-01", "01:30", NY).toISOString(), "2026-11-01T05:30:00.000Z");
   });
 
   test("dateKey uses the event time zone, not UTC", () => {
@@ -255,7 +294,100 @@ describe("sample events", () => {
     assert.ok(events.some((e) => e.minAge === null && e.maxAge === null));
   });
 
-  test("are all upcoming relative to the build date", () => {
-    for (const e of events) assert.ok(new Date(e.startsAt) > new Date("2026-10-19T23:59:00-04:00"));
+  test("dated samples are all upcoming relative to the build date", () => {
+    for (const e of events) {
+      if (e.kind === "event") assert.ok(new Date(e.startsAt) > new Date("2026-10-19T23:59:00-04:00"));
+    }
+  });
+
+  test("include ongoing roles with a schedule and no verification claim", () => {
+    const ongoing = events.filter((e) => e.kind === "ongoing");
+    assert.ok(ongoing.length >= 2);
+    for (const e of events) assert.equal(e.lastVerifiedAt, null);
+    for (const e of ongoing) assert.ok(e.kind === "ongoing" && e.schedule.length > 0);
+  });
+});
+
+describe("ongoing opportunities", () => {
+  const now = new Date("2026-10-19T12:00:00Z"); // Monday
+  const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+  const ids = (filters: Partial<typeof DEFAULT_FILTERS>, list = [makeEvent(), makeOngoing()]) =>
+    applyFilters(list, { ...DEFAULT_FILTERS, radius: null, ...filters }, ALPHARETTA_30009, now).map(
+      (r) => r.event.id,
+    );
+
+  test("are listed alongside dated events, after them when sorting by date", () => {
+    assert.deepEqual(ids({}), ["e1", "o1"]);
+  });
+
+  test("the type filter narrows to dated events or ongoing roles", () => {
+    assert.deepEqual(ids({ type: "event" }), ["e1"]);
+    assert.deepEqual(ids({ type: "ongoing" }), ["o1"]);
+  });
+
+  test("date filters hide ongoing roles, and the hidden ones are counted", () => {
+    const list = [makeEvent(), makeOngoing()];
+    const weekend = { ...DEFAULT_FILTERS, radius: null, when: "weekend" as const };
+    assert.deepEqual(ids({ when: "weekend" }), ["e1"]);
+    assert.equal(ongoingHiddenByDate(list, weekend, null, now), 1);
+    assert.equal(ongoingHiddenByDate(list, { ...weekend, when: "any" }, null, now), 0);
+    // "Ongoing roles" ignores the date filter rather than showing nothing.
+    assert.deepEqual(ids({ when: "weekend", type: "ongoing" }), ["o1"]);
+  });
+
+  test("nearest-first sorting mixes both kinds by distance", () => {
+    const farEvent = makeEvent({ id: "far", lat: 34.2, lng: -84.1 });
+    const nearRole = makeOngoing({ id: "near", lat: 34.078, lng: -84.303 });
+    assert.deepEqual(ids({ sort: "nearest" }, [farEvent, nearRole]), ["near", "far"]);
+    assert.deepEqual(ids({ sort: "soonest" }, [farEvent, nearRole]), ["far", "near"]);
+  });
+
+  test("keyword search matches the schedule", () => {
+    assert.deepEqual(ids({ query: "saturday mornings" }), ["o1"]);
+  });
+
+  test("hide once not re-verified for longer than the re-verification window", () => {
+    assert.equal(isCurrent(makeOngoing({ lastVerifiedAt: daysAgo(30) }), now), true);
+    assert.equal(isCurrent(makeOngoing({ lastVerifiedAt: daysAgo(REVERIFY_AFTER_DAYS + 1) }), now), false);
+    assert.equal(isCurrent(makeOngoing({ lastVerifiedAt: null }), now), true);
+  });
+
+  test("type filter round-trips through the URL and counts as active", () => {
+    const parsed = parseFilters(new URLSearchParams("type=ongoing"));
+    assert.equal(parsed.type, "ongoing");
+    assert.equal(filtersToQuery(parsed), "type=ongoing");
+    assert.equal(parseFilters(new URLSearchParams("type=bogus")).type, "all");
+    assert.equal(activeFilterCount(parsed), 1);
+  });
+});
+
+describe("multi-day events (regression: shown with start date only and dropped by date filters)", () => {
+  const now = new Date("2026-10-19T12:00:00Z"); // Monday
+  const exhibit = makeEvent({
+    id: "exhibit",
+    startsAt: zonedTime("2026-10-16", "10:00", NY).toISOString(),
+    endsAt: zonedTime("2026-11-30", "17:00", NY).toISOString(),
+  });
+
+  test("an event in progress still matches this week and this weekend", () => {
+    for (const when of ["week", "weekend", "month"] as const) {
+      const found = applyFilters([exhibit], { ...DEFAULT_FILTERS, when }, null, now);
+      assert.equal(found.length, 1, when);
+    }
+  });
+
+  test("formatting shows the full date range", () => {
+    const start = new Date(exhibit.startsAt);
+    const end = new Date(exhibit.endsAt!);
+    assert.equal(formatDateRange(start, end, NY), "Fri, Oct 16 – Mon, Nov 30");
+    assert.equal(formatDateRange(start, null, NY), "Fri, Oct 16");
+    assert.equal(
+      formatLongDateRange(start, end, NY),
+      "Friday, October 16, 2026 – Monday, November 30, 2026",
+    );
+    const overnightEnd = zonedTime("2026-10-17", "01:00", NY);
+    const overnightStart = zonedTime("2026-10-16", "22:00", NY);
+    assert.equal(formatDateRange(overnightStart, overnightEnd, NY), "Fri, Oct 16 – Sat, Oct 17");
+    assert.equal(formatTimeRange(overnightStart, overnightEnd, NY), "10:00 PM – 1:00 AM");
   });
 });
