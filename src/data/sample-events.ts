@@ -310,8 +310,10 @@ const definitions: SampleDefinition[] = [
 
 export const SAMPLE_EVENT_IDS = definitions.map((d) => d.id);
 
-export function sampleEventTitle(id: string): string | null {
-  return definitions.find((d) => d.id === id)?.title ?? null;
+/** Date-independent fields, for page metadata. */
+export function sampleEventInfo(id: string): { title: string; summary: string } | null {
+  const d = definitions.find((d) => d.id === id);
+  return d ? { title: d.title, summary: d.summary } : null;
 }
 
 /** Builds the sample events with dates relative to `todayKey` ("YYYY-MM-DD"). */

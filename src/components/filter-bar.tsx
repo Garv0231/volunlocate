@@ -1,13 +1,15 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { KeywordSearch } from "@/components/keyword-search";
 import { Select } from "@/components/select";
-import { CATEGORIES, type CategoryId } from "@/lib/categories";
+import { CATEGORIES } from "@/lib/categories";
 import {
   AGE_OPTIONS,
   RADIUS_OPTIONS,
   WHEN_OPTIONS,
   activeFilterCount,
+  toggleCategory,
+  type FilterPatch,
   type Filters,
   type When,
 } from "@/lib/filters";
@@ -20,36 +22,15 @@ export function FilterBar({
 }: {
   filters: Filters;
   hasLocation: boolean;
-  onChange: (patch: Partial<Filters>) => void;
+  onChange: (patch: FilterPatch) => void;
   onReset: () => void;
 }) {
   const needsZip = hasLocation ? undefined : "Enter a ZIP code to use this";
 
-  function toggleCategory(id: CategoryId) {
-    onChange({
-      categories: filters.categories.includes(id)
-        ? filters.categories.filter((c) => c !== id)
-        : [...filters.categories, id],
-    });
-  }
-
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <div className="relative col-span-2 sm:w-64">
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" />
-          <label htmlFor="keyword" className="sr-only">
-            Search by keyword
-          </label>
-          <input
-            id="keyword"
-            type="search"
-            placeholder="Search by keyword"
-            value={filters.query}
-            onChange={(e) => onChange({ query: e.target.value })}
-            className="h-10 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-sm text-ink outline-none placeholder:text-muted focus:border-brand/50"
-          />
-        </div>
+        <KeywordSearch query={filters.query} onCommit={(query) => onChange({ query })} />
         <Select
           label="Distance"
           value={filters.radius === null ? "any" : String(filters.radius)}
@@ -106,7 +87,7 @@ export function FilterBar({
               key={c.id}
               type="button"
               aria-pressed={active}
-              onClick={() => toggleCategory(c.id)}
+              onClick={() => onChange((current) => ({ categories: toggleCategory(current.categories, c.id) }))}
               className={`h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${
                 active
                   ? "border-brand bg-brand text-on-brand"

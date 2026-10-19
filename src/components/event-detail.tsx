@@ -120,7 +120,7 @@ export function EventDetail({ id }: { id: string }) {
                   rel="noopener noreferrer"
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong"
                 >
-                  Sign up with organizer
+                  {event.collectionMethod === "sample" ? "Placeholder signup (sample)" : "Sign up with organizer"}
                   <ExternalLink aria-hidden className="size-4" />
                   <span className="sr-only">(opens in a new tab)</span>
                 </a>

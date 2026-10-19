@@ -68,7 +68,10 @@ export function parseFilters(params: ParamsLike): Filters {
   };
 }
 
-/** Serializes filters to a query string, leaving out defaults to keep URLs short. */
+/**
+ * Serializes filters to a query string, leaving out defaults to keep URLs short.
+ * The keyword is kept as typed (spaces included); it is trimmed only when matching.
+ */
 export function filtersToQuery(f: Filters): string {
   const params = new URLSearchParams();
   if (f.zip) params.set("zip", f.zip);
@@ -76,9 +79,26 @@ export function filtersToQuery(f: Filters): string {
   if (f.when !== "any") params.set("when", f.when);
   if (f.categories.length) params.set("cat", f.categories.join(","));
   if (f.age !== null) params.set("age", String(f.age));
-  if (f.query.trim()) params.set("q", f.query.trim());
+  if (f.query.trim()) params.set("q", f.query);
   if (f.sort !== "soonest") params.set("sort", f.sort);
   return params.toString();
+}
+
+export type FilterPatch = Partial<Filters> | ((current: Filters) => Partial<Filters>);
+
+/**
+ * Applies a patch to the filters in `search` (the current URL query) and returns
+ * the new query string. Patches are always applied to the latest URL rather than
+ * to filters captured at render time, so rapid successive updates don't overwrite
+ * each other.
+ */
+export function patchQuery(search: string, patch: FilterPatch): string {
+  const current = parseFilters(new URLSearchParams(search));
+  return filtersToQuery({ ...current, ...(typeof patch === "function" ? patch(current) : patch) });
+}
+
+export function toggleCategory(categories: CategoryId[], id: CategoryId): CategoryId[] {
+  return categories.includes(id) ? categories.filter((c) => c !== id) : [...categories, id];
 }
 
 export function activeFilterCount(f: Filters): number {

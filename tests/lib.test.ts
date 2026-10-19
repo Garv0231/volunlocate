@@ -2,8 +2,17 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { buildSampleEvents, SAMPLE_EVENT_IDS } from "@/data/sample-events";
 import { AGE_NOT_LISTED, ageLabel, isAgeEligible } from "@/lib/age";
+import type { CategoryId } from "@/lib/categories";
 import { parseFavorites, toggleFavorite } from "@/lib/favorites";
-import { applyFilters, DEFAULT_FILTERS, filtersToQuery, parseFilters } from "@/lib/filters";
+import {
+  applyFilters,
+  DEFAULT_FILTERS,
+  filtersToQuery,
+  parseFilters,
+  patchQuery,
+  toggleCategory,
+  type Filters,
+} from "@/lib/filters";
 import { distanceMiles, formatDistance, normalizeZip } from "@/lib/geo";
 import { addDays, dateKey, formatTimeRange, weekday, zonedTime } from "@/lib/time";
 import type { VolunteerEvent } from "@/lib/types";
@@ -157,6 +166,63 @@ describe("filters", () => {
       applyFilters([laterNear, soonFar], { ...filters, sort }, ALPHARETTA_30009, now).map((r) => r.event.id);
     assert.deepEqual(order("soonest"), ["soon-far", "later-near"]);
     assert.deepEqual(order("nearest"), ["later-near", "soon-far"]);
+  });
+});
+
+describe("keyword search (regression: spaces were stripped while typing)", () => {
+  const now = new Date("2026-10-19T12:00:00Z");
+  const roundTrip = (query: string) =>
+    parseFilters(new URLSearchParams(filtersToQuery({ ...DEFAULT_FILTERS, query }))).query;
+
+  test("spaces typed so far survive the URL round trip", () => {
+    assert.equal(roundTrip("food "), "food ");
+    assert.equal(roundTrip("food bank"), "food bank");
+    assert.equal(roundTrip("   "), "");
+  });
+
+  test("whitespace is trimmed only when matching", () => {
+    const match = (query: string) =>
+      applyFilters([makeEvent()], { ...DEFAULT_FILTERS, query }, null, now).length;
+    assert.equal(match("  creek  "), 1);
+    assert.equal(match("creek cleanup "), 1);
+    assert.equal(match("creekcleanup"), 0);
+  });
+});
+
+describe("rapid filter updates (regression: the second change overwrote the first)", () => {
+  // Each update is applied to the URL produced by the previous one, the way
+  // updateFilters reads window.location.search, rather than to a stale snapshot.
+  const addCategory = (id: CategoryId) => (current: Filters) => ({
+    categories: toggleCategory(current.categories, id),
+  });
+
+  test("two quick category toggles keep both", () => {
+    let search = "zip=30009";
+    search = patchQuery(search, addCategory("environment"));
+    search = patchQuery(search, addCategory("animals"));
+    assert.deepEqual(parseFilters(new URLSearchParams(search)).categories, ["environment", "animals"]);
+    assert.equal(parseFilters(new URLSearchParams(search)).zip, "30009");
+  });
+
+  test("a category toggle followed by a date change keeps both", () => {
+    const search = patchQuery(patchQuery("", addCategory("environment")), { when: "week" });
+    const f = parseFilters(new URLSearchParams(search));
+    assert.deepEqual([f.categories, f.when], [["environment"], "week"]);
+  });
+
+  test("a keyword commit doesn't undo a filter changed meanwhile", () => {
+    const search = patchQuery(patchQuery("age=14", { radius: 5 }), { query: "food bank" });
+    assert.deepEqual(parseFilters(new URLSearchParams(search)), {
+      ...DEFAULT_FILTERS,
+      age: 14,
+      radius: 5,
+      query: "food bank",
+    });
+  });
+
+  test("toggleCategory adds and removes", () => {
+    assert.deepEqual(toggleCategory(["hunger"], "animals"), ["hunger", "animals"]);
+    assert.deepEqual(toggleCategory(["hunger", "animals"], "hunger"), ["animals"]);
   });
 });
 

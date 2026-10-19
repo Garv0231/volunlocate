@@ -14,7 +14,8 @@ import {
   applyFilters,
   filtersToQuery,
   parseFilters,
-  type Filters,
+  patchQuery,
+  type FilterPatch,
 } from "@/lib/filters";
 import { lookupZip } from "@/lib/zip";
 
@@ -29,11 +30,15 @@ export function Explorer() {
   );
 
   // Filters live in the URL so searches can be shared and survive reloads.
-  // replaceState updates useSearchParams without a server round trip.
-  function setFilters(next: Filters) {
-    const query = filtersToQuery(next);
+  // replaceState updates useSearchParams without a server round trip. Patches
+  // apply to the live URL, not this render's filters, so quick successive
+  // changes all stick.
+  function updateFilters(patch: FilterPatch) {
+    const query = patchQuery(window.location.search, patch);
     window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
   }
+
+  const resetFilters = () => updateFilters((current) => ({ ...DEFAULT_FILTERS, zip: current.zip }));
 
   const query = filtersToQuery(filters);
   const detailHref = (id: string) => `/events/${id}${query ? `?${query}` : ""}`;
@@ -41,7 +46,7 @@ export function Explorer() {
   return (
     <div className="space-y-6">
       <div className="max-w-xl">
-        <ZipSearch key={filters.zip} zip={filters.zip} onChange={(zip) => setFilters({ ...filters, zip })} />
+        <ZipSearch key={filters.zip} zip={filters.zip} onChange={(zip) => updateFilters({ zip })} />
         {filters.zip && !origin && (
           <p className="text-sm text-warn">
             We couldn&apos;t find ZIP {filters.zip}, so distances aren&apos;t shown.
@@ -52,16 +57,17 @@ export function Explorer() {
       <FilterBar
         filters={filters}
         hasLocation={origin !== null}
-        onChange={(patch) => setFilters({ ...filters, ...patch })}
-        onReset={() => setFilters({ ...DEFAULT_FILTERS, zip: filters.zip })}
+        onChange={updateFilters}
+        onReset={resetFilters}
       />
 
-      <section aria-labelledby="results-heading" aria-live="polite" className="pt-4">
+      <section aria-labelledby="results-heading" className="pt-4">
         {results === null ? (
           <ResultsSkeleton />
         ) : (
           <>
-            <h2 id="results-heading" className="text-sm text-muted">
+            {/* Only the count is announced to screen readers, not the whole list. */}
+            <h2 id="results-heading" aria-live="polite" aria-atomic="true" className="text-sm text-muted">
               <span className="font-semibold text-ink">
                 {results.length} {results.length === 1 ? "opportunity" : "opportunities"}
               </span>
@@ -89,7 +95,7 @@ export function Explorer() {
                   {origin && filters.radius !== null && (
                     <button
                       type="button"
-                      onClick={() => setFilters({ ...filters, radius: null })}
+                      onClick={() => updateFilters({ radius: null })}
                       className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-muted"
                     >
                       Show any distance
@@ -97,7 +103,7 @@ export function Explorer() {
                   )}
                   <button
                     type="button"
-                    onClick={() => setFilters({ ...DEFAULT_FILTERS, zip: filters.zip })}
+                    onClick={resetFilters}
                     className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-on-brand hover:bg-brand-strong"
                   >
                     Clear filters

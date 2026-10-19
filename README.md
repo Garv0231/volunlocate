@@ -25,7 +25,7 @@ npm run build
 
 | Path | Purpose |
 | --- | --- |
-| `src/config/site.ts` | App name, tagline, region and storage key prefix. Change branding here. |
+| `src/config/site.ts` | App name, tagline, region and storage key prefix. Change branding here. `samplePreview: true` marks pages noindex and labels titles "(Sample)"; set it to `false` once real events ship. |
 | `src/app/globals.css` | Design tokens. Brand colors are the `--brand-*` variables. |
 | `src/app/` | Routes: `/` (search), `/events/[id]` (details), `/saved` (favorites). |
 | `src/components/` | UI components. |
