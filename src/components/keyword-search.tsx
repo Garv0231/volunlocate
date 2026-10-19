@@ -50,7 +50,7 @@ export function KeywordSearch({
         placeholder="Search by keyword"
         value={value}
         onChange={(e) => handleChange(e.target.value)}
-        className="h-10 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-sm text-ink outline-none placeholder:text-muted focus:border-brand/50"
+        className="h-10 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-base text-ink sm:text-sm outline-none placeholder:text-muted focus:border-brand/50"
       />
     </div>
   );

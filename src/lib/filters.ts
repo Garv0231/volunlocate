@@ -2,8 +2,9 @@ import { site } from "@/config/site";
 import { isAgeEligible } from "@/lib/age";
 import { isCategoryId, type CategoryId } from "@/lib/categories";
 import { distanceMiles, normalizeZip, type LatLng } from "@/lib/geo";
+import { compareByDate, eventEnd, isCurrent } from "@/lib/opportunities";
 import { addDays, dateKey, weekday } from "@/lib/time";
-import type { VolunteerEvent } from "@/lib/types";
+import type { DatedOpportunity, Opportunity } from "@/lib/types";
 
 export const RADIUS_OPTIONS = [5, 10, 15, 25, 50] as const;
 export const WHEN_OPTIONS = [
@@ -13,15 +14,23 @@ export const WHEN_OPTIONS = [
   { id: "month", label: "Next 30 days" },
 ] as const;
 export const AGE_OPTIONS = [12, 13, 14, 15, 16, 17, 18] as const;
+export const TYPE_OPTIONS = [
+  { id: "all", label: "All types" },
+  { id: "event", label: "Dated events" },
+  { id: "ongoing", label: "Ongoing roles" },
+] as const;
 
 export type When = (typeof WHEN_OPTIONS)[number]["id"];
+export type OpportunityType = (typeof TYPE_OPTIONS)[number]["id"];
 export type SortOrder = "soonest" | "nearest";
 
 export interface Filters {
   zip: string | null;
   /** null means any distance. */
   radius: number | null;
+  /** Date filters apply to dated events; ongoing roles have no date to match. */
   when: When;
+  type: OpportunityType;
   categories: CategoryId[];
   /** The student's age; null shows every event. */
   age: number | null;
@@ -33,6 +42,7 @@ export const DEFAULT_FILTERS: Filters = {
   zip: null,
   radius: site.defaultRadiusMiles,
   when: "any",
+  type: "all",
   categories: [],
   age: null,
   query: "",
@@ -40,7 +50,7 @@ export const DEFAULT_FILTERS: Filters = {
 };
 
 export interface EventResult {
-  event: VolunteerEvent;
+  event: Opportunity;
   distance: number | null;
 }
 
@@ -55,12 +65,14 @@ export function parseFilters(params: ParamsLike): Filters {
       ? null
       : RADIUS_OPTIONS.find((r) => String(r) === radiusParam) ?? DEFAULT_FILTERS.radius;
   const when = WHEN_OPTIONS.find((w) => w.id === params.get("when"))?.id ?? "any";
+  const type = TYPE_OPTIONS.find((t) => t.id === params.get("type"))?.id ?? "all";
   const categories = (params.get("cat") ?? "").split(",").filter(isCategoryId);
   const age = AGE_OPTIONS.find((a) => String(a) === params.get("age")) ?? null;
   return {
     zip: normalizeZip(params.get("zip") ?? ""),
     radius,
     when,
+    type,
     categories,
     age,
     query: (params.get("q") ?? "").slice(0, 100),
@@ -77,6 +89,7 @@ export function filtersToQuery(f: Filters): string {
   if (f.zip) params.set("zip", f.zip);
   if (f.radius !== DEFAULT_FILTERS.radius) params.set("radius", f.radius === null ? "any" : String(f.radius));
   if (f.when !== "any") params.set("when", f.when);
+  if (f.type !== "all") params.set("type", f.type);
   if (f.categories.length) params.set("cat", f.categories.join(","));
   if (f.age !== null) params.set("age", String(f.age));
   if (f.query.trim()) params.set("q", f.query);
@@ -104,6 +117,7 @@ export function toggleCategory(categories: CategoryId[], id: CategoryId): Catego
 export function activeFilterCount(f: Filters): number {
   return (
     (f.when !== "any" ? 1 : 0) +
+    (f.type !== "all" ? 1 : 0) +
     f.categories.length +
     (f.age !== null ? 1 : 0) +
     (f.query.trim() ? 1 : 0) +
@@ -129,36 +143,41 @@ function dateRange(when: When, todayKey: string): [string, string] | null {
   }
 }
 
-export function eventDistance(event: VolunteerEvent, origin: LatLng | null): number | null {
+/** Whether a dated event overlaps the date range, so multi-day events still in progress match. */
+function overlaps(event: DatedOpportunity, [from, to]: [string, string]): boolean {
+  const startKey = dateKey(new Date(event.startsAt), site.timeZone);
+  const endKey = dateKey(eventEnd(event), site.timeZone);
+  return startKey <= to && endKey >= from;
+}
+
+export function eventDistance(event: Opportunity, origin: LatLng | null): number | null {
   if (!origin || event.lat === null || event.lng === null) return null;
   return distanceMiles(origin, { lat: event.lat, lng: event.lng });
 }
 
-function matchesQuery(event: VolunteerEvent, query: string): boolean {
+function matchesQuery(event: Opportunity, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  return [event.title, event.organizer, event.summary, event.city, ...event.tags].some((text) =>
-    text.toLowerCase().includes(q),
+  const schedule = event.kind === "ongoing" ? [event.schedule] : [];
+  return [event.title, event.organizer, event.summary, event.city, ...event.tags, ...schedule].some(
+    (text) => text.toLowerCase().includes(q),
   );
 }
 
 export function applyFilters(
-  events: VolunteerEvent[],
+  events: Opportunity[],
   filters: Filters,
   origin: LatLng | null,
   now: Date,
 ): EventResult[] {
-  const todayKey = dateKey(now, site.timeZone);
-  const range = dateRange(filters.when, todayKey);
+  // "Ongoing roles" ignores the date filter, since those roles have no date.
+  const range = filters.type === "ongoing" ? null : dateRange(filters.when, dateKey(now, site.timeZone));
 
   const results: EventResult[] = [];
   for (const event of events) {
-    const ends = new Date(event.endsAt ?? event.startsAt);
-    if (ends <= now) continue;
-    if (range) {
-      const key = dateKey(new Date(event.startsAt), site.timeZone);
-      if (key < range[0] || key > range[1]) continue;
-    }
+    if (!isCurrent(event, now)) continue;
+    if (filters.type !== "all" && event.kind !== filters.type) continue;
+    if (range && (event.kind === "ongoing" || !overlaps(event, range))) continue;
     if (filters.categories.length && !filters.categories.includes(event.category)) continue;
     if (filters.age !== null && !isAgeEligible(event, filters.age)) continue;
     if (!matchesQuery(event, filters.query)) continue;
@@ -169,14 +188,25 @@ export function applyFilters(
     results.push({ event, distance });
   }
 
-  const byStart = (a: EventResult, b: EventResult) =>
-    a.event.startsAt.localeCompare(b.event.startsAt);
+  const byDate = (a: EventResult, b: EventResult) => compareByDate(a.event, b.event);
   const byDistance = (a: EventResult, b: EventResult) =>
     (a.distance ?? Infinity) - (b.distance ?? Infinity);
+  const byTitle = (a: EventResult, b: EventResult) => a.event.title.localeCompare(b.event.title);
 
   return results.sort((a, b) =>
     filters.sort === "nearest" && origin
-      ? byDistance(a, b) || byStart(a, b)
-      : byStart(a, b) || byDistance(a, b),
+      ? byDistance(a, b) || byDate(a, b) || byTitle(a, b)
+      : byDate(a, b) || byDistance(a, b) || byTitle(a, b),
   );
+}
+
+/** How many ongoing roles would match if a date filter weren't hiding them. */
+export function ongoingHiddenByDate(
+  events: Opportunity[],
+  filters: Filters,
+  origin: LatLng | null,
+  now: Date,
+): number {
+  if (filters.when === "any" || filters.type !== "all") return 0;
+  return applyFilters(events, { ...filters, when: "any", type: "ongoing" }, origin, now).length;
 }

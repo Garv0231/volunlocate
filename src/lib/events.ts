@@ -4,17 +4,17 @@
 import { site } from "@/config/site";
 import { buildSampleEvents, SAMPLE_EVENT_IDS, sampleEventInfo } from "@/data/sample-events";
 import { dateKey } from "@/lib/time";
-import type { VolunteerEvent } from "@/lib/types";
+import type { Opportunity } from "@/lib/types";
 
-let cache: { key: string; events: VolunteerEvent[] } | null = null;
+let cache: { key: string; events: Opportunity[] } | null = null;
 
-export function getEvents(now: Date): VolunteerEvent[] {
+export function getEvents(now: Date): Opportunity[] {
   const key = dateKey(now, site.timeZone);
   if (cache?.key !== key) cache = { key, events: buildSampleEvents(key) };
   return cache.events;
 }
 
-export function getEventById(id: string, now: Date): VolunteerEvent | null {
+export function getEventById(id: string, now: Date): Opportunity | null {
   return getEvents(now).find((e) => e.id === id) ?? null;
 }
 

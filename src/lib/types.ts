@@ -1,9 +1,9 @@
 import type { CategoryId } from "@/lib/categories";
 
 // Mirrors the planned database model so sample data can later be swapped for
-// collected or organizer-submitted events without changing the UI.
+// collected or organizer-submitted listings without changing the UI.
 // Nullable fields are ones a real source may not provide.
-export interface VolunteerEvent {
+interface OpportunityBase {
   id: string;
   title: string;
   summary: string;
@@ -11,10 +11,6 @@ export interface VolunteerEvent {
   imageUrl: string | null;
   category: CategoryId;
   tags: string[];
-
-  // ISO 8601 timestamps with offset. endsAt is often missing from real sources.
-  startsAt: string;
-  endsAt: string | null;
   timeZone: string;
 
   organizer: string;
@@ -34,4 +30,26 @@ export interface VolunteerEvent {
   sourceUrl: string | null;
   collectionMethod: "sample" | "collected" | "submitted";
   isCancelled: boolean;
+  /**
+   * When a reviewer or a successful source update last confirmed the details
+   * (ISO 8601). Null when not tracked, as for sample data.
+   */
+  lastVerifiedAt: string | null;
 }
+
+/** A one-time event with a start time. Each occurrence is its own listing. */
+export interface DatedOpportunity extends OpportunityBase {
+  kind: "event";
+  // ISO 8601 timestamps with offset. endsAt is often missing from real sources.
+  startsAt: string;
+  endsAt: string | null;
+}
+
+/** A role without a single date, such as weekly pantry shifts. */
+export interface OngoingOpportunity extends OpportunityBase {
+  kind: "ongoing";
+  /** Human-readable availability, e.g. "Weekly shifts, Tuesday–Saturday mornings". */
+  schedule: string;
+}
+
+export type Opportunity = DatedOpportunity | OngoingOpportunity;

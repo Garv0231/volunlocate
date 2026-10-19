@@ -1,6 +1,15 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, CalendarDays, Clock, ExternalLink, MapPin, UserRound } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CalendarDays,
+  Clock,
+  ExternalLink,
+  MapPin,
+  Repeat,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
@@ -12,7 +21,8 @@ import { categoryLabel } from "@/lib/categories";
 import { getEventById } from "@/lib/events";
 import { eventDistance, filtersToQuery, parseFilters } from "@/lib/filters";
 import { formatDistance } from "@/lib/geo";
-import { formatLongDate, formatTimeRange } from "@/lib/time";
+import { isCurrent } from "@/lib/opportunities";
+import { formatLongDate, formatLongDateRange, formatTimeRange } from "@/lib/time";
 import { lookupZip } from "@/lib/zip";
 
 export function EventDetail({ id }: { id: string }) {
@@ -28,10 +38,15 @@ export function EventDetail({ id }: { id: string }) {
     return <p className="py-20 text-center text-muted">This opportunity is no longer available.</p>;
   }
 
-  const start = new Date(event.startsAt);
-  const end = event.endsAt ? new Date(event.endsAt) : null;
   const distance = eventDistance(event, origin);
-  const isPast = (end ?? start) <= now;
+  const current = isCurrent(event, now);
+  const isSample = event.collectionMethod === "sample";
+  // A stale ongoing listing may still be valid, so its signup link stays.
+  const showSignup = !event.isCancelled && (current || event.kind === "ongoing");
+  const dates =
+    event.kind === "event"
+      ? { start: new Date(event.startsAt), end: event.endsAt ? new Date(event.endsAt) : null }
+      : null;
 
   return (
     <article className="pt-8">
@@ -45,9 +60,9 @@ export function EventDetail({ id }: { id: string }) {
 
       <div className="relative mt-6 aspect-[16/9] overflow-hidden rounded-3xl sm:aspect-[21/8]">
         <EventCover event={event} sizes="(min-width: 1152px) 1104px, 100vw" priority />
-        {event.collectionMethod === "sample" && (
+        {isSample && (
           <span className="absolute bottom-4 left-4 rounded-full bg-black/55 px-3 py-1 text-xs font-medium text-white backdrop-blur">
-            Sample event
+            {event.kind === "event" ? "Sample event" : "Sample opportunity"}
           </span>
         )}
       </div>
@@ -64,10 +79,20 @@ export function EventDetail({ id }: { id: string }) {
 
           {event.isCancelled && (
             <Notice>
-              This event has been cancelled by the organizer. Check their site for future dates.
+              {event.kind === "event"
+                ? "This event has been cancelled by the organizer. Check their site for future dates."
+                : "The organizer has paused or ended this opportunity. Check their site for updates."}
             </Notice>
           )}
-          {isPast && <Notice>This event has already happened.</Notice>}
+          {!current &&
+            (event.kind === "event" ? (
+              <Notice>This event has already happened.</Notice>
+            ) : (
+              <Notice>
+                These details haven&apos;t been confirmed in a while and may be out of date. Check with the
+                organizer before signing up.
+              </Notice>
+            ))}
 
           <p className="mt-8 text-lg text-pretty text-ink">{event.summary}</p>
           <p className="mt-4 leading-relaxed text-pretty text-muted">{event.description}</p>
@@ -86,13 +111,24 @@ export function EventDetail({ id }: { id: string }) {
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-2xl border border-line bg-surface p-6 shadow-card">
             <dl className="space-y-5 text-sm">
-              <DetailRow icon={CalendarDays} label="Date">
-                {formatLongDate(start, event.timeZone)}
-              </DetailRow>
-              <DetailRow icon={Clock} label="Time">
-                {formatTimeRange(start, end, event.timeZone)}
-                <span className="block text-muted">Eastern Time</span>
-              </DetailRow>
+              {event.kind === "ongoing" ? (
+                <DetailRow icon={Repeat} label="Schedule">
+                  {event.schedule}
+                  <span className="block text-muted">Ongoing · choose shifts with the organizer</span>
+                </DetailRow>
+              ) : (
+                dates && (
+                  <>
+                    <DetailRow icon={CalendarDays} label="Date">
+                      {formatLongDateRange(dates.start, dates.end, event.timeZone)}
+                    </DetailRow>
+                    <DetailRow icon={Clock} label="Time">
+                      {formatTimeRange(dates.start, dates.end, event.timeZone)}
+                      <span className="block text-muted">Eastern Time</span>
+                    </DetailRow>
+                  </>
+                )
+              )}
               <DetailRow icon={MapPin} label="Location">
                 {event.venueName && <span className="block">{event.venueName}</span>}
                 <span className="block text-muted">
@@ -113,14 +149,14 @@ export function EventDetail({ id }: { id: string }) {
             </dl>
 
             <div className="mt-6 space-y-2">
-              {!event.isCancelled && !isPast && (
+              {showSignup && (
                 <a
                   href={event.signupUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong"
                 >
-                  {event.collectionMethod === "sample" ? "Placeholder signup (sample)" : "Sign up with organizer"}
+                  {isSample ? "Placeholder signup (sample)" : "Sign up with organizer"}
                   <ExternalLink aria-hidden className="size-4" />
                   <span className="sr-only">(opens in a new tab)</span>
                 </a>
@@ -129,10 +165,15 @@ export function EventDetail({ id }: { id: string }) {
             </div>
 
             <p className="mt-4 text-xs leading-relaxed text-muted">
-              {event.collectionMethod === "sample"
-                ? "This is a sample event for previewing the site. Its signup link goes to a placeholder page."
+              {isSample
+                ? "This is a sample listing for previewing the site. Its signup link goes to a placeholder page."
                 : "Signup happens on the organizer's site. Confirm details and age requirements there."}
             </p>
+            {event.lastVerifiedAt && (
+              <p className="mt-2 text-xs text-muted">
+                Details last confirmed {formatLongDate(new Date(event.lastVerifiedAt), event.timeZone)}.
+              </p>
+            )}
           </div>
         </aside>
       </div>

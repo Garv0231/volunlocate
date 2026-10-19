@@ -6,11 +6,13 @@ import { CATEGORIES } from "@/lib/categories";
 import {
   AGE_OPTIONS,
   RADIUS_OPTIONS,
+  TYPE_OPTIONS,
   WHEN_OPTIONS,
   activeFilterCount,
   toggleCategory,
   type FilterPatch,
   type Filters,
+  type OpportunityType,
   type When,
 } from "@/lib/filters";
 
@@ -43,8 +45,19 @@ export function FilterBar({
           ]}
         />
         <Select
+          label="Type of opportunity"
+          value={filters.type}
+          // Ongoing roles have no date, so a date filter would only linger unseen.
+          onChange={(v) =>
+            onChange(v === "ongoing" ? { type: "ongoing", when: "any" } : { type: v as OpportunityType })
+          }
+          options={TYPE_OPTIONS.map((t) => ({ value: t.id, label: t.label }))}
+        />
+        <Select
           label="Date"
-          value={filters.when}
+          value={filters.type === "ongoing" ? "any" : filters.when}
+          disabled={filters.type === "ongoing"}
+          title={filters.type === "ongoing" ? "Ongoing roles aren't tied to a date" : undefined}
           onChange={(v) => onChange({ when: v as When })}
           options={WHEN_OPTIONS.map((w) => ({ value: w.id, label: w.label }))}
         />
@@ -62,6 +75,7 @@ export function FilterBar({
           value={hasLocation ? filters.sort : "soonest"}
           disabled={!hasLocation}
           title={needsZip}
+          className="col-span-2 sm:col-span-1"
           onChange={(v) => onChange({ sort: v === "nearest" ? "nearest" : "soonest" })}
           options={[
             { value: "soonest", label: "Soonest first" },

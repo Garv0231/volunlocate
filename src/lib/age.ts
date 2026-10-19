@@ -1,6 +1,6 @@
-import type { VolunteerEvent } from "@/lib/types";
+import type { Opportunity } from "@/lib/types";
 
-type AgeFields = Pick<VolunteerEvent, "minAge" | "maxAge">;
+type AgeFields = Pick<Opportunity, "minAge" | "maxAge">;
 
 export const AGE_NOT_LISTED = "Age requirement not listed";
 

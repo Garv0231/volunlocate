@@ -1,26 +1,22 @@
-import { CalendarDays, MapPin } from "lucide-react";
+import { CalendarDays, MapPin, Repeat } from "lucide-react";
 import Link from "next/link";
 import { AgeLabel } from "@/components/age-label";
 import { EventCover } from "@/components/event-cover";
 import { FavoriteButton } from "@/components/favorite-button";
 import { categoryLabel } from "@/lib/categories";
 import { formatDistance } from "@/lib/geo";
-import { formatDate, formatMonthDay, formatTimeRange } from "@/lib/time";
-import type { VolunteerEvent } from "@/lib/types";
+import { formatDateRange, formatMonthDay, formatTimeRange, isSameDay } from "@/lib/time";
+import type { DatedOpportunity, Opportunity } from "@/lib/types";
 
 export function EventCard({
   event,
   distance,
   href,
 }: {
-  event: VolunteerEvent;
+  event: Opportunity;
   distance: number | null;
   href: string;
 }) {
-  const start = new Date(event.startsAt);
-  const end = event.endsAt ? new Date(event.endsAt) : null;
-  const { month, day } = formatMonthDay(start, event.timeZone);
-
   return (
     <article
       className={`group relative flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-brand/30 ${
@@ -29,9 +25,15 @@ export function EventCard({
     >
       <div className="relative aspect-[16/10]">
         <EventCover event={event} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
-        <div className="absolute top-3 left-3 flex flex-col items-center rounded-xl bg-white/95 px-2.5 py-1.5 leading-none text-neutral-900 shadow-sm">
-          <span className="text-[10px] font-semibold tracking-wider uppercase">{month}</span>
-          <span className="mt-0.5 text-lg font-semibold">{day}</span>
+        <div className="absolute top-3 left-3">
+          {event.kind === "event" ? (
+            <DateBadge event={event} />
+          ) : (
+            <span className="flex items-center gap-1.5 rounded-xl bg-white/95 px-2.5 py-2 text-xs font-semibold text-neutral-900 shadow-sm">
+              <Repeat aria-hidden className="size-3.5" />
+              Ongoing
+            </span>
+          )}
         </div>
         <div className="absolute top-3 right-3 z-10">
           <FavoriteButton eventId={event.id} title={event.title} />
@@ -62,14 +64,21 @@ export function EventCard({
         <p className="mt-1 text-sm text-muted">{event.organizer}</p>
 
         <dl className="mt-4 space-y-1.5 text-sm text-ink">
-          <div className="flex items-center gap-2">
-            <dt className="sr-only">Date and time</dt>
-            <CalendarDays aria-hidden className="size-4 shrink-0 text-muted" />
-            <dd>
-              {formatDate(start, event.timeZone)}
-              <span className="text-muted"> · {formatTimeRange(start, end, event.timeZone)}</span>
-            </dd>
-          </div>
+          {event.kind === "event" ? (
+            <div className="flex items-center gap-2">
+              <dt className="sr-only">Date and time</dt>
+              <CalendarDays aria-hidden className="size-4 shrink-0 text-muted" />
+              <dd>
+                <EventWhen event={event} />
+              </dd>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <dt className="sr-only">Schedule</dt>
+              <Repeat aria-hidden className="size-4 shrink-0 text-muted" />
+              <dd>{event.schedule}</dd>
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <dt className="sr-only">Location</dt>
             <MapPin aria-hidden className="size-4 shrink-0 text-muted" />
@@ -91,5 +100,30 @@ export function EventCard({
         </div>
       </div>
     </article>
+  );
+}
+
+function DateBadge({ event }: { event: DatedOpportunity }) {
+  const { month, day } = formatMonthDay(new Date(event.startsAt), event.timeZone);
+  return (
+    <div className="flex flex-col items-center rounded-xl bg-white/95 px-2.5 py-1.5 leading-none text-neutral-900 shadow-sm">
+      <span className="text-[10px] font-semibold tracking-wider uppercase">{month}</span>
+      <span className="mt-0.5 text-lg font-semibold">{day}</span>
+    </div>
+  );
+}
+
+// Multi-day events show their date range; the detail page has the times.
+function EventWhen({ event }: { event: DatedOpportunity }) {
+  const start = new Date(event.startsAt);
+  const end = event.endsAt ? new Date(event.endsAt) : null;
+  if (end && !isSameDay(start, end, event.timeZone)) {
+    return <>{formatDateRange(start, end, event.timeZone)}</>;
+  }
+  return (
+    <>
+      {formatDateRange(start, end, event.timeZone)}
+      <span className="text-muted"> · {formatTimeRange(start, end, event.timeZone)}</span>
+    </>
   );
 }

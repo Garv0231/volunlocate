@@ -12,7 +12,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// Georgia ZIP prefixes. Extend this list to cover new regions.
+// Georgia ZIP prefixes. Extend this list to cover new regions, and keep
+// COVERED_PREFIXES in src/lib/zip.ts in sync.
 const PREFIXES = ["30", "31", "398", "399"];
 
 const input = process.argv[2];

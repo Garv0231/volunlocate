@@ -4,7 +4,7 @@ import { LocateFixed, X } from "lucide-react";
 import { useState } from "react";
 import { site } from "@/config/site";
 import { normalizeZip } from "@/lib/geo";
-import { lookupZip } from "@/lib/zip";
+import { isCoveredZip, lookupZip } from "@/lib/zip";
 
 export function ZipSearch({
   zip,
@@ -24,7 +24,12 @@ export function ZipSearch({
       return;
     }
     if (!lookupZip(normalized)) {
-      setError(`We don't have location data for ${normalized} yet. ${site.name} currently covers Georgia.`);
+      // Census data has no location for PO-box-only ZIPs, such as 30023 in Alpharetta.
+      setError(
+        isCoveredZip(normalized)
+          ? `We couldn't find a location for ${normalized}. It may be a PO box ZIP; try the ZIP code for your home address.`
+          : `${normalized} is outside the area ${site.name} covers right now (Georgia).`,
+      );
       return;
     }
     setError(null);

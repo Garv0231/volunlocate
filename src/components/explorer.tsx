@@ -13,6 +13,7 @@ import {
   DEFAULT_FILTERS,
   applyFilters,
   filtersToQuery,
+  ongoingHiddenByDate,
   parseFilters,
   patchQuery,
   type FilterPatch,
@@ -26,6 +27,10 @@ export function Explorer() {
   const origin = useMemo(() => (filters.zip ? lookupZip(filters.zip) : null), [filters.zip]);
   const results = useMemo(
     () => (now ? applyFilters(getEvents(now), filters, origin, now) : null),
+    [now, filters, origin],
+  );
+  const hiddenOngoing = useMemo(
+    () => (now ? ongoingHiddenByDate(getEvents(now), filters, origin, now) : 0),
     [now, filters, origin],
   );
 
@@ -77,6 +82,19 @@ export function Explorer() {
                   ? ` near ${filters.zip}`
                   : " coming up · add your ZIP code to see distances"}
             </h2>
+            {hiddenOngoing > 0 && (
+              <p className="mt-1 text-sm text-muted">
+                {hiddenOngoing} ongoing {hiddenOngoing === 1 ? "role isn't" : "roles aren't"} tied to a date, so
+                the date filter hides {hiddenOngoing === 1 ? "it" : "them"}.{" "}
+                <button
+                  type="button"
+                  onClick={() => updateFilters({ type: "ongoing", when: "any" })}
+                  className="font-medium text-brand hover:underline"
+                >
+                  Show ongoing roles
+                </button>
+              </p>
+            )}
 
             {results.length > 0 ? (
               <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
