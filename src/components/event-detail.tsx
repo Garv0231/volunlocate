@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CalendarDays,
+  CircleDot,
   Clock,
   ExternalLink,
   Info,
@@ -15,11 +16,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { AgeLabel } from "@/components/age-label";
+import { AvailabilityBadge } from "@/components/availability-badge";
 import { EventCover } from "@/components/event-cover";
 import { FavoriteButton } from "@/components/favorite-button";
 import { site } from "@/config/site";
 import { useNow } from "@/hooks/use-now";
 import { guardianLabel } from "@/lib/age";
+import { availabilityNotice, availabilityView, signupAction } from "@/lib/availability";
 import { categoryLabel } from "@/lib/categories";
 import { locationPrecisionNote } from "@/lib/display";
 import { getEventById } from "@/lib/events";
@@ -52,6 +55,9 @@ export function EventDetail({ id }: { id: string }) {
       : null;
   const guardian = guardianLabel(event.guardianRequiredUnder);
   const precisionNote = locationPrecisionNote(event);
+  const availability = availabilityView(event, now);
+  const notice = availabilityNotice(availability, event.kind);
+  const action = signupAction(event, now);
 
   return (
     <article className="pt-8">
@@ -97,7 +103,11 @@ export function EventDetail({ id }: { id: string }) {
                 organizer before signing up.
               </Notice>
             ))}
-          {event.availabilityNote && <Notice tone="info">{event.availabilityNote}</Notice>}
+          {showSignup && notice && (
+            <Notice tone={availability.status === "full" || availability.status === "none-listed" ? "warn" : "info"}>
+              {notice}
+            </Notice>
+          )}
 
           <p className="mt-8 text-lg text-pretty text-ink">{event.summary}</p>
           <p className="mt-4 leading-relaxed text-pretty text-muted">{event.description}</p>
@@ -119,7 +129,7 @@ export function EventDetail({ id }: { id: string }) {
               {event.kind === "ongoing" ? (
                 <DetailRow icon={Repeat} label="Schedule">
                   {event.schedule}
-                  <span className="block text-muted">Ongoing · choose shifts with the organizer</span>
+                  <span className="block text-muted">Ongoing program</span>
                 </DetailRow>
               ) : (
                 dates && (
@@ -158,6 +168,19 @@ export function EventDetail({ id }: { id: string }) {
                 {guardian && <span className="mt-2 block font-medium">{guardian}</span>}
                 {event.ageNote && <span className="mt-2 block text-muted">{event.ageNote}</span>}
               </DetailRow>
+              {showSignup && (
+                <DetailRow icon={CircleDot} label="Openings">
+                  <AvailabilityBadge view={availability} />
+                  <span className="mt-2 block text-muted">{availability.detail}</span>
+                  <span className="mt-1 block text-xs text-muted">
+                    {availability.checkedOn && !availability.outdated
+                      ? `Sign-up page checked ${availability.checkedOn}. Openings change, so confirm on the organizer's site.`
+                      : availability.checkedOn
+                        ? "Not re-checked recently."
+                        : `Not checked by ${site.name}.`}
+                  </span>
+                </DetailRow>
+              )}
             </dl>
 
             <div className="mt-6 space-y-2">
@@ -166,16 +189,18 @@ export function EventDetail({ id }: { id: string }) {
                   href={event.signup.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-center text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong"
+                  className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-semibold transition-colors ${
+                    action.primary
+                      ? "bg-brand text-on-brand hover:bg-brand-strong"
+                      : "border border-brand/40 text-brand-strong hover:bg-brand-soft"
+                  }`}
                 >
-                  {event.signup.label}
+                  {action.label}
                   <ExternalLink aria-hidden className="size-4 shrink-0" />
                   <span className="sr-only">(opens the organizer&apos;s site in a new tab)</span>
                 </a>
               )}
-              {showSignup && event.signup.note && (
-                <p className="text-xs leading-relaxed text-muted">{event.signup.note}</p>
-              )}
+              {showSignup && action.note && <p className="text-xs leading-relaxed text-muted">{action.note}</p>}
               <FavoriteButton eventId={event.id} title={event.title} variant="full" />
             </div>
 

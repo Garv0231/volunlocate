@@ -79,7 +79,7 @@ export function Explorer() {
       />
 
       <section aria-labelledby="results-heading" className="pt-4">
-        {results === null || page === null ? (
+        {results === null || page === null || now === null ? (
           <ResultsSkeleton />
         ) : (
           <>
@@ -119,7 +119,7 @@ export function Explorer() {
                 <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {page.items.map(({ event, distance }) => (
                     <li key={event.id} className="flex">
-                      <EventCard event={event} distance={distance} href={detailHref(event.id)} />
+                      <EventCard event={event} distance={distance} href={detailHref(event.id)} now={now} />
                     </li>
                   ))}
                 </ul>
