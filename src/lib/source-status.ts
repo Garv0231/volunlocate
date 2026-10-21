@@ -1,4 +1,5 @@
 import { checkedDate } from "@/lib/availability";
+import { addDays, zonedTime } from "@/lib/time";
 import type { AvailabilityStatus, Opportunity } from "@/lib/types";
 
 // Results written by the automatic checker (src/data/source-status.json).
@@ -26,6 +27,28 @@ export interface SourceStatusFile {
   listings: Record<string, SourceStatusEntry>;
 }
 
+/** Observations may only set these statuses; anything else in the file is ignored. */
+export function isValidObservation(status: AvailabilityStatus): status is "open" | "full" {
+  return status === "open" || status === "full";
+}
+
+/**
+ * Whether an automated observation is newer than the hand-entered check in the
+ * catalog. A bare date ("YYYY-MM-DD") has no time of day, so it counts until the end
+ * of that day in the listing's time zone: a manual check always wins over automated
+ * evidence from the same day. Full timestamps are compared exactly, and the manual
+ * check wins a tie.
+ */
+export function observationSupersedes(confirmedAt: string, manualCheckedAt: string | null, timeZone: string): boolean {
+  if (manualCheckedAt === null) return true;
+  const observed = checkedDate(confirmedAt);
+  if (manualCheckedAt.length === 10) {
+    return observed >= zonedTime(addDays(manualCheckedAt, 1), "00:00", timeZone);
+  }
+  // Exact comparison; the manual check wins a tie.
+  return observed > checkedDate(manualCheckedAt);
+}
+
 function later(a: string | null, b: string | undefined): string | null {
   if (!b) return a;
   if (!a) return b;
@@ -40,9 +63,10 @@ export function withSourceStatus(opportunity: Opportunity, entry: SourceStatusEn
   const observed = entry.availability?.detail ? entry.availability : null;
   if (observed) {
     // An observation replaces the hand-entered status only while it's newer.
-    const newer =
-      availability.checkedAt === null || checkedDate(observed.confirmedAt) > checkedDate(availability.checkedAt);
-    if (newer && (observed.status === "open" || observed.status === "full")) {
+    if (
+      isValidObservation(observed.status) &&
+      observationSupersedes(observed.confirmedAt, availability.checkedAt, opportunity.timeZone)
+    ) {
       availability = { status: observed.status, checkedAt: observed.confirmedAt, detail: observed.detail! };
     }
   } else if (

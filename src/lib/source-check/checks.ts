@@ -4,7 +4,12 @@ import { eventEnd, isCurrent, REVERIFY_AFTER_DAYS } from "@/lib/opportunities";
 import type { FetchFailureKind, FetchOutcome } from "@/lib/source-check/fetcher";
 import { evaluateCalendar } from "@/lib/source-check/meals-by-grace";
 import { containsPhrase, htmlToText, normalizeText } from "@/lib/source-check/text";
-import type { SourceStatusEntry, SourceStatusFile } from "@/lib/source-status";
+import {
+  isValidObservation,
+  observationSupersedes,
+  type SourceStatusEntry,
+  type SourceStatusFile,
+} from "@/lib/source-status";
 import { zonedParts } from "@/lib/time";
 import type { AvailabilityStatus, DatedOpportunity, Opportunity } from "@/lib/types";
 
@@ -236,14 +241,15 @@ export function applyChecks(
         }
       }
     }
-    // Drop a confirmation for a status the catalog no longer has, and an observation
-    // that a newer hand check in the catalog has superseded.
+    // Drop a confirmation for a status the catalog no longer has, an observation
+    // that a newer hand check in the catalog has superseded, and an observation with
+    // a status observations can't set (e.g. from a hand-edited file).
     const kept = entry.availability;
     if (kept && !kept.detail && kept.status !== o.availability.status) delete entry.availability;
     if (
       kept?.detail &&
-      o.availability.checkedAt &&
-      checkedDate(o.availability.checkedAt) >= checkedDate(kept.confirmedAt)
+      (!isValidObservation(kept.status) ||
+        !observationSupersedes(kept.confirmedAt, o.availability.checkedAt, o.timeZone))
     ) {
       delete entry.availability;
     }

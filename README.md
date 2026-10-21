@@ -145,18 +145,29 @@ access. RFC 9309 lets crawlers access a site with no robots.txt, so `ROBOTS_EXCE
 `src/data/source-checks.ts` allows exactly one path, `/Calendar.aspx`, and only while robots.txt
 fails in exactly that way; a readable robots.txt would be obeyed instead. The calendar is fetched
 once per run and only counts of open and full shifts are recorded. Today's shifts are ignored
-(their deadline may have passed). No upcoming matching shifts, a shift with any other wording, a
+(their deadline may have passed). Because the calendar shows one month at a time, "full" also
+requires the page to show shifts at least 14 days beyond today; near the end of a month the result
+is "review by hand" instead. No upcoming matching shifts, a shift with any other wording, a
 changed page layout or a failed request means "review by hand" and the last reliable status is
 kept. "No openings" is never set automatically.
 
 **How results arrive.**
 - When `source-status.json` changes, the workflow runs the tests, typecheck, lint, catalog check
   and build, then opens or updates one pull request from the `automation/catalog-status` branch.
-  Nothing is pushed to `main`; merging the PR publishes the new dates.
+  Nothing is pushed to `main`; merging the PR publishes the new dates. When a later run finds no
+  changes compared with `main`, an open bot PR is out of date: it's closed with a comment and the
+  branch is deleted (only if it still holds the bot's own commit). PRs and the issue are managed
+  through GitHub's REST API by `scripts/sync-github.mts`.
 - When something needs a person (wording changed, a date moved, an event ended, a status went
   stale, a link broke or redirected), it opens or updates one issue labelled `catalog-review`, and
   closes it when nothing needs review.
 - Each run's full report is on the run's summary page in the Actions tab.
+
+**Hand checks win.** Automated results apply only while they're newer than the hand check in
+`catalog.ts`. A hand-entered date (`"2026-10-21"`) counts until the end of that day in Eastern
+Time, so it always wins over automated evidence from the same day; full timestamps are compared
+exactly. When you change a status by hand, also update its `checkedAt`, or a newer automated
+result may replace it.
 
 **Being a good citizen.** The checker identifies itself as `VolunLocateBot`, reads robots.txt for
 every site and redirect, treats an unreachable robots.txt as "don't crawl", waits at least 2

@@ -3,7 +3,10 @@
 # Visits the official pages listings depend on (only where robots.txt allows),
 # re-confirms facts and availability those pages still state, and:
 # - opens or updates ONE pull request (branch automation/catalog-status) when
-#   src/data/source-status.json changes. Nothing is pushed to main; a person merges.
+#   src/data/source-status.json changes, and closes it as out of date (deleting
+#   the bot branch) when a later run finds no changes. Nothing is pushed to main;
+#   a person merges. PRs and issues are managed through the REST API
+#   (scripts/sync-github.mts).
 # - opens or updates ONE issue labelled "catalog-review" when something needs a
 #   person (changed wording, moved dates, ended events, stale statuses), and
 #   closes it when nothing does.
@@ -77,10 +80,9 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         run: npm run build
 
-      - name: Open or update the pull request
+      - name: Push the results branch
         if: steps.diff.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           git config user.name "github-actions[bot]"
@@ -93,7 +95,7 @@ jobs:
           # time. Skip the push when it already has exactly these results.
           if git fetch --quiet origin "$BRANCH" 2>/dev/null; then
             if git diff --quiet FETCH_HEAD -- "$STATUS_FILE"; then
-              echo "The open pull request already has these results."
+              echo "The bot branch already has these results."
             else
               git push --force-with-lease="$BRANCH:$(git rev-parse FETCH_HEAD)" origin "HEAD:$BRANCH"
             fi
@@ -104,37 +106,39 @@ jobs:
           {
             echo "Automatic catalog check ([run]($RUN_URL)). This moves \"last confirmed\" timestamps forward for listings whose official page still shows the same facts or availability wording, and sets open/full for Meals by Grace from its sign-up calendar. It never changes a date, age, description, link or listing."
             echo
-            echo "Review the report below, then merge to publish the new confirmation dates."
+            echo "Review the report below, then merge to publish the new confirmation dates. If a later run finds no changes compared with main, this pull request is closed automatically as out of date."
             echo
-            head -c 60000 "$RUNNER_TEMP/report.md"
+            cat "$RUNNER_TEMP/report.md"
           } > "$RUNNER_TEMP/pr-body.md"
 
-          pr=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
-          if [ -n "$pr" ]; then
-            gh pr edit "$pr" --body-file "$RUNNER_TEMP/pr-body.md"
+      # Opens or updates the bot pull request when there are changes. When there are
+      # none, an open bot pull request is out of date: it's closed with a comment and
+      # its branch is deleted (only if the branch still holds the bot's commit).
+      - name: Sync the pull request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHANGED: ${{ steps.diff.outputs.changed }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$CHANGED" = "true" ]; then
+            node --import ./tests/register.mjs scripts/sync-github.mts pr --changed true --body-file "$RUNNER_TEMP/pr-body.md"
           else
-            gh pr create --base main --head "$BRANCH" --title "Catalog check: re-confirmed listings" --body-file "$RUNNER_TEMP/pr-body.md"
+            node --import ./tests/register.mjs scripts/sync-github.mts pr --changed false
           fi
 
-      - name: Open, update or close the review issue
+      - name: Sync the review issue
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           actions=$(jq -r '.actions' "$RUNNER_TEMP/summary.json")
-          gh label create catalog-review --color FBCA04 --description "Automatic catalog check needs a person" --force >/dev/null
-          issue=$(gh issue list --label catalog-review --state open --json number --jq '.[0].number // empty')
           if [ "$actions" -gt 0 ]; then
             {
               echo "The automatic catalog check found $actions item(s) for a person to review ([latest run]($RUN_URL)). This issue is updated by every run and closed automatically when nothing needs review."
               echo
-              head -c 60000 "$RUNNER_TEMP/report.md"
+              cat "$RUNNER_TEMP/report.md"
             } > "$RUNNER_TEMP/issue-body.md"
-            if [ -n "$issue" ]; then
-              gh issue edit "$issue" --body-file "$RUNNER_TEMP/issue-body.md"
-            else
-              gh issue create --title "Catalog needs review" --label catalog-review --body-file "$RUNNER_TEMP/issue-body.md"
-            fi
-          elif [ -n "$issue" ]; then
-            gh issue close "$issue" --comment "The latest check ($RUN_URL) found nothing that needs review."
+            node --import ./tests/register.mjs scripts/sync-github.mts issue --summary "$RUNNER_TEMP/summary.json" --body-file "$RUNNER_TEMP/issue-body.md"
+          else
+            node --import ./tests/register.mjs scripts/sync-github.mts issue --summary "$RUNNER_TEMP/summary.json"
           fi

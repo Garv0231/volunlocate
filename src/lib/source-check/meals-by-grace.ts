@@ -1,7 +1,7 @@
 import { MEALS_BY_GRACE_CALENDAR } from "@/data/source-checks";
 import type { FetchOutcome } from "@/lib/source-check/fetcher";
 import { htmlToText } from "@/lib/source-check/text";
-import { dateKey } from "@/lib/time";
+import { addDays, dateKey } from "@/lib/time";
 import type { Opportunity } from "@/lib/types";
 
 // Reads the public Meals by Grace calendar (one page) and decides, per listing,
@@ -27,6 +27,18 @@ const NAME_AND_DATE = /^(.*?)\s+(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/;
 const REGISTER = /<a\b[^>]*href="NewRegister\.aspx\?evtkey=\d+"[^>]*>(?:\s*<[^>]+>)*\s*Register to Serve\s*</i;
 const FULL = /<b>\s*FULL\s*<\/b>/i;
 
+/**
+ * The calendar shows one month at a time, so "every upcoming shift is full" is only
+ * meaningful when enough of the future is visible. Below this, "full" is inconclusive.
+ */
+export const FULL_MIN_VISIBLE_DAYS = 14;
+
+/** Whether year/month/day form a real calendar date (rejects e.g. February 31). */
+function isRealDate(year: number, month: number, day: number): boolean {
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
+}
+
 /** Splits the calendar into shift entries. Fails when the page doesn't have the expected layout. */
 export function parseCalendar(html: string): CalendarParse {
   const start = html.search(/<table\b[^>]*class="calendar"/i);
@@ -45,10 +57,10 @@ export function parseCalendar(html: string): CalendarParse {
     if (!match) return { ok: false, reason: "a shift without a recognizable name and date (layout changed?)" };
     const [, rawName, month, day, year] = match;
     const fullYear = year.length === 2 ? `20${year}` : year;
-    const date = `${fullYear}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-    if (Number.isNaN(Date.parse(`${date}T12:00:00Z`)) || Number(month) > 12 || Number(day) > 31) {
-      return { ok: false, reason: `a shift with an invalid date (${month}/${day}/${year})` };
+    if (!isRealDate(Number(fullYear), Number(month), Number(day))) {
+      return { ok: false, reason: `a shift with an impossible date (${month}/${day}/${year})` };
     }
+    const date = `${fullYear}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
     const register = REGISTER.test(chunk);
     const full = FULL.test(chunk);
     const otherStatus = /<a\b|<b>/i.test(chunk.replace(REGISTER, "").replace(FULL, ""));
@@ -73,8 +85,10 @@ export type CalendarVerdict =
  * The availability one listing's upcoming shifts show. Shifts on or before today
  * (Eastern Time) are ignored: today's registration deadline may already have passed.
  * - open: at least one upcoming shift clearly shows "Register to Serve"
- * - full: every upcoming shift clearly shows "FULL"
- * - anything else (no upcoming shifts, a shift with no or unexpected status): inconclusive
+ * - full: every upcoming shift clearly shows "FULL", and the calendar shows at least
+ *   FULL_MIN_VISIBLE_DAYS beyond today (measured to the last shift date on the page)
+ * - anything else (no upcoming shifts, a shift with no or unexpected status, too
+ *   little of the future visible to call it full): inconclusive
  */
 export function verdictFor(
   listing: (typeof MEALS_BY_GRACE_CALENDAR.listings)[number],
@@ -103,10 +117,17 @@ export function verdictFor(
       full,
     };
   }
+  const lastVisible = shifts.reduce((max, s) => (s.date > max ? s.date : max), today);
+  if (lastVisible < addDays(today, FULL_MIN_VISIBLE_DAYS)) {
+    return {
+      kind: "inconclusive",
+      reason: `all ${full} visible upcoming ${listing.shifts} are FULL, but the calendar only shows shifts through ${lastVisible}, less than ${FULL_MIN_VISIBLE_DAYS} days ahead, so later shifts may be open`,
+    };
+  }
   return {
     kind: "observed",
     status: "full",
-    detail: `Every upcoming ${listing.shifts.replace(/ \(.*\)$/, "")} on the Meals by Grace calendar was marked FULL. Check the calendar in case a spot opens up.`,
+    detail: `All upcoming ${listing.shifts.replace(/ \(.*\)$/, "")} on the Meals by Grace calendar were marked FULL. Check the calendar in case a spot opens up.`,
     open,
     full,
   };

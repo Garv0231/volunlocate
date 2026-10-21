@@ -115,10 +115,17 @@ describe("Meals by Grace availability verdicts", () => {
   test("full: every upcoming matching shift clearly shows FULL", () => {
     const v = verdict(
       SUNDAY,
-      calendar([shift("Sunday Service -", "10/25/2026", "full")], [shift("Sunday Service - Kids in the Kitchen -", "11/01/2026", "full")]),
+      calendar(
+        [shift("Sunday Service -", "10/25/2026", "full")],
+        [shift("Sunday Service - Kids in the Kitchen -", "11/01/2026", "full")],
+        [shift("Sunday Service -", "11/08/2026", "full")],
+      ),
     );
-    assert.ok(v.kind === "observed" && v.status === "full" && v.full === 2);
-    assert.match(v.detail, /Every upcoming Sunday Service shifts? on the Meals by Grace calendar was marked FULL/);
+    assert.ok(v.kind === "observed" && v.status === "full" && v.full === 3);
+    assert.equal(
+      v.detail,
+      "All upcoming Sunday Service shifts on the Meals by Grace calendar were marked FULL. Check the calendar in case a spot opens up.",
+    );
   });
 
   test("mixed: some full, one open, is open", () => {
@@ -160,9 +167,11 @@ describe("Meals by Grace in the full check", () => {
     [shift("Sunday Service -", "10/25/2026", "register")],
     [shift("Pantry Prep", "10/29/2026", "register"), shift("Stock Pantry", "10/27/2026", "full")],
   );
+  // Shows shifts through Nov 8, more than 14 days past "today" (Oct 21).
   const FULL_PAGE = calendar(
     [shift("Sunday Service -", "10/25/2026", "full")],
     [shift("Pantry Prep", "10/29/2026", "full"), shift("Stock Pantry", "10/27/2026", "full")],
+    [shift("Sunday Service -", "11/08/2026", "full"), shift("Pantry Prep", "11/05/2026", "full")],
   );
 
   test("the calendar is fetched once for both listings", async () => {
@@ -293,5 +302,95 @@ describe("Meals by Grace robots.txt exception", () => {
     const without = fetcherWith({ status: 302, headers: { location: "http://" } }, []);
     const out2 = await without.f.get("https://mealsbygrace.org/Calendar.aspx");
     assert.equal(!out2.ok && out2.kind, "robots-disallowed");
+  });
+});
+
+describe("regressions from the PR #5 review", () => {
+  const pantryFullThrough = (lastDay: string) =>
+    calendar([shift("Stock Pantry", "10/27/2026", "full")], [shift("Pantry Prep", lastDay, "full")]);
+
+  test("full needs at least 14 days of the calendar visible beyond today", () => {
+    const parse = (html: string) => {
+      const p = parseCalendar(html);
+      assert.ok(p.ok);
+      return p.shifts;
+    };
+    // Oct 21 + 14 days = Nov 4.
+    const short = verdictFor(PANTRY, parse(pantryFullThrough("11/03/2026")), NOW, "America/New_York");
+    assert.equal(short.kind, "inconclusive");
+    assert.match(short.kind === "inconclusive" ? short.reason : "", /less than 14 days ahead, so later shifts may be open/);
+    const enough = verdictFor(PANTRY, parse(pantryFullThrough("11/04/2026")), NOW, "America/New_York");
+    assert.ok(enough.kind === "observed" && enough.status === "full");
+  });
+
+  test("month-end: one visible full shift isn't called full, but one open shift is still open", () => {
+    const oct28 = new Date("2026-10-28T14:00:00Z");
+    const full = parseCalendar(calendar([shift("Pantry Prep", "10/29/2026", "full")]));
+    assert.ok(full.ok);
+    assert.equal(verdictFor(PANTRY, full.shifts, oct28, "America/New_York").kind, "inconclusive");
+    const open = parseCalendar(calendar([shift("Pantry Prep", "10/29/2026", "register")]));
+    assert.ok(open.ok);
+    const v = verdictFor(PANTRY, open.shifts, oct28, "America/New_York");
+    assert.ok(v.kind === "observed" && v.status === "open", "the open rule is unchanged");
+  });
+
+  test("impossible calendar dates are rejected", () => {
+    for (const date of ["02/31/2026", "04/31/2026", "02/29/2026", "00/10/2026", "10/00/2026"]) {
+      const p = parseCalendar(calendar([shift("Stock Pantry", date, "full")]));
+      assert.equal(p.ok, false, date);
+      assert.match(!p.ok ? p.reason : "", /impossible date/);
+    }
+    assert.equal(parseCalendar(calendar([shift("Stock Pantry", "02/29/2028", "full")])).ok, true, "leap day");
+  });
+
+  test("a bare-date manual check wins over automated evidence from the same Eastern day", () => {
+    const sunday = CATALOG.find((o) => o.id === SUNDAY_ID)!;
+    const manual = { ...sunday, availability: { status: "full" as const, checkedAt: "2026-10-21", detail: "Checked by hand." } };
+    const observe = (confirmedAt: string) => withSourceStatus(manual, { availability: { status: "open", confirmedAt, detail: "obs" } });
+    assert.equal(observe("2026-10-21T14:00:00Z").availability.status, "full", "10 AM Eastern, same day");
+    assert.equal(observe("2026-10-22T03:59:59Z").availability.status, "full", "11:59 PM Eastern, same day");
+    assert.equal(observe("2026-10-22T04:00:00Z").availability.status, "open", "midnight Eastern, next day");
+    // applyChecks drops a same-day observation instead of keeping it around.
+    const catalog = CATALOG.map((o) => (o.id === SUNDAY_ID ? manual : o));
+    const stale = { listings: { [SUNDAY_ID]: { availability: { status: "open" as const, confirmedAt: "2026-10-21T14:00:00Z", detail: "obs" } } } };
+    assert.deepEqual(applyChecks(catalog, stale, [], NOW, withSourceStatus), EMPTY);
+  });
+
+  test("full manual timestamps are compared exactly", () => {
+    const sunday = CATALOG.find((o) => o.id === SUNDAY_ID)!;
+    const manual = { ...sunday, availability: { status: "full" as const, checkedAt: "2026-10-21T15:00:00Z", detail: "Checked by hand." } };
+    const observe = (confirmedAt: string) => withSourceStatus(manual, { availability: { status: "open", confirmedAt, detail: "obs" } });
+    assert.equal(observe("2026-10-21T14:59:59Z").availability.status, "full");
+    assert.equal(observe("2026-10-21T15:00:00Z").availability.status, "full", "a tie goes to the manual check");
+    assert.equal(observe("2026-10-21T15:00:01Z").availability.status, "open");
+  });
+
+  test("invalid hand-edited observations are ignored and then dropped", () => {
+    const sunday = CATALOG.find((o) => o.id === SUNDAY_ID)!;
+    for (const status of ["none-listed", "unverified", "waitlist"] as const) {
+      const entry = { availability: { status, confirmedAt: "2026-12-01T00:00:00Z", detail: "edited by hand" } };
+      assert.equal(withSourceStatus(sunday, entry), sunday, status);
+      assert.deepEqual(applyChecks(CATALOG, { listings: { [SUNDAY_ID]: entry } }, [], NOW, withSourceStatus), EMPTY, status);
+    }
+  });
+
+  test("with the exception active, a calendar redirect to a login or other page is refused", async () => {
+    const routes: Record<string, Response> = {};
+    const calls: string[] = [];
+    const impl: FetchLike = async (url) => {
+      calls.push(url);
+      if (url === "https://mealsbygrace.org/robots.txt") return new Response("", { status: 302, headers: { location: "http://" } });
+      if (url === "https://other.example/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { status: 200 });
+      return routes[url] ?? new Response("<p>x</p>", { status: 200, headers: { "content-type": "text/html" } });
+    };
+    const f = new PoliteFetcher({ fetch: impl, userAgent: "VolunLocateBot/1.0", sleep: async () => {}, robotsExceptions: ROBOTS_EXCEPTIONS });
+    routes["https://mealsbygrace.org/Calendar.aspx"] = new Response("", { status: 302, headers: { location: "/Login.aspx?ReturnUrl=Calendar.aspx" } });
+    const login = await f.get("https://mealsbygrace.org/Calendar.aspx");
+    assert.equal(!login.ok && login.kind, "robots-disallowed");
+    assert.ok(!calls.includes("https://mealsbygrace.org/Login.aspx?ReturnUrl=Calendar.aspx"), "the login page is never requested");
+
+    routes["https://mealsbygrace.org/Calendar.aspx"] = new Response("", { status: 302, headers: { location: "https://other.example/Calendar.aspx" } });
+    const elsewhere = await f.get("https://mealsbygrace.org/Calendar.aspx");
+    assert.equal(!elsewhere.ok && elsewhere.kind, "robots-disallowed", "the other site's robots.txt applies, not the exception");
   });
 });
