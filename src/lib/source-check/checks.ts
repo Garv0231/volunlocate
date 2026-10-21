@@ -1,7 +1,8 @@
-import { manualAvailabilityReason, PHRASE_CHECKS, type PhraseCheck } from "@/data/source-checks";
+import { manualAvailabilityReason, MEALS_BY_GRACE_CALENDAR, PHRASE_CHECKS, type PhraseCheck } from "@/data/source-checks";
 import { AVAILABILITY_FRESH_DAYS, availabilityView, checkedDate } from "@/lib/availability";
 import { eventEnd, isCurrent, REVERIFY_AFTER_DAYS } from "@/lib/opportunities";
 import type { FetchFailureKind, FetchOutcome } from "@/lib/source-check/fetcher";
+import { evaluateCalendar } from "@/lib/source-check/meals-by-grace";
 import { containsPhrase, htmlToText, normalizeText } from "@/lib/source-check/text";
 import type { SourceStatusEntry, SourceStatusFile } from "@/lib/source-status";
 import { zonedParts } from "@/lib/time";
@@ -25,6 +26,10 @@ export type ListingCheck =
       detailsConfirmed: boolean;
       /** The availability status the page proved, or null when it doesn't state one / evidence was missing. */
       availabilityConfirmed: AvailabilityStatus | null;
+      /** Availability read from a sign-up calendar; may differ from the catalog's status. */
+      availabilityObserved?: { status: "open" | "full"; detail: string; summary: string } | null;
+      /** Why a person should look, when the page couldn't be read with certainty. */
+      reviewReason?: string;
       /** Expected evidence that wasn't on the page. Non-empty means a person should look. */
       missing: string[];
       redirectedTo: string | null;
@@ -138,6 +143,38 @@ export async function runChecks(catalog: Opportunity[], getter: PageGetter, now:
   const results: ListingCheck[] = [];
   for (const check of phrase) results.push(...evaluatePhraseCheck(check, await page(check.url), catalog));
   for (const event of trees) results.push(evaluateTreesAtlanta(event, await page(event.sourceUrl)));
+  const calendarListings = catalog.filter(
+    (o) => isCurrent(o, now) && MEALS_BY_GRACE_CALENDAR.listings.some((l) => l.listingId === o.id),
+  );
+  if (calendarListings.length) {
+    const url = MEALS_BY_GRACE_CALENDAR.url;
+    for (const { listingId, verdict } of evaluateCalendar(await page(url), calendarListings, now)) {
+      const base = { listingId, source: "Meals by Grace calendar", url };
+      if (verdict.kind === "failed") {
+        results.push({ ...base, outcome: "failed", kind: verdict.page.kind, message: verdict.page.message });
+        continue;
+      }
+      const fetched = pages.get(url)!;
+      results.push({
+        ...base,
+        outcome: "checked",
+        detailsConfirmed: false,
+        availabilityConfirmed: null,
+        availabilityObserved:
+          verdict.kind === "observed"
+            ? {
+                status: verdict.status,
+                detail: verdict.detail,
+                summary: `${verdict.open} upcoming open, ${verdict.full} full`,
+              }
+            : null,
+        reviewReason:
+          verdict.kind === "inconclusive" ? `${verdict.reason}. The last reliable status is kept.` : undefined,
+        missing: [],
+        redirectedTo: fetched.ok ? redirectedTo(fetched) : null,
+      });
+    }
+  }
   return results;
 }
 
@@ -180,6 +217,17 @@ export function applyChecks(
       if (c.detailsConfirmed && ageDays(effective.lastVerifiedAt, now) >= REVERIFY_AFTER_DAYS * REFRESH_FRACTION) {
         entry.detailsVerifiedAt = stamp;
       }
+      const observed = c.availabilityObserved;
+      if (observed) {
+        // A changed status is written at once; the same status follows the refresh rule.
+        const window = AVAILABILITY_FRESH_DAYS[observed.status][o.kind];
+        if (
+          observed.status !== effective.availability.status ||
+          ageDays(effective.availability.checkedAt, now) >= window * REFRESH_FRACTION
+        ) {
+          entry.availability = { status: observed.status, confirmedAt: stamp, detail: observed.detail };
+        }
+      }
       const status = c.availabilityConfirmed;
       if (status && status !== "unverified" && status === o.availability.status) {
         const window = AVAILABILITY_FRESH_DAYS[status][o.kind];
@@ -188,8 +236,17 @@ export function applyChecks(
         }
       }
     }
-    // Drop a confirmation for a status the catalog no longer has.
-    if (entry.availability && entry.availability.status !== o.availability.status) delete entry.availability;
+    // Drop a confirmation for a status the catalog no longer has, and an observation
+    // that a newer hand check in the catalog has superseded.
+    const kept = entry.availability;
+    if (kept && !kept.detail && kept.status !== o.availability.status) delete entry.availability;
+    if (
+      kept?.detail &&
+      o.availability.checkedAt &&
+      checkedDate(o.availability.checkedAt) >= checkedDate(kept.confirmedAt)
+    ) {
+      delete entry.availability;
+    }
     if (entry.detailsVerifiedAt || entry.availability) {
       listings[o.id] = {
         ...(entry.detailsVerifiedAt ? { detailsVerifiedAt: entry.detailsVerifiedAt } : {}),
@@ -247,6 +304,10 @@ export function buildReport(
   const confirmed: string[] = [];
   const updates: string[] = [];
   const manualOnly: string[] = [];
+  const detailsChecked = new Set([
+    ...PHRASE_CHECKS.flatMap((c) => c.listingIds),
+    ...catalog.filter((o) => TREES_ATLANTA_EVENT.test(o.sourceUrl)).map((o) => o.id),
+  ]);
   const name = (id: string) => {
     const o = catalog.find((x) => x.id === id);
     return o ? `${o.title} (${o.organizer}, \`${id}\`)` : `\`${id}\``;
@@ -259,10 +320,15 @@ export function buildReport(
       continue;
     }
     if (c.redirectedTo) warnings.push(`${name(c.listingId)}: ${c.url} now redirects to ${c.redirectedTo}. Check that the link is still right.`);
+    if (c.reviewReason) actions.push(`${name(c.listingId)}: ${c.source}: ${c.reviewReason} Review by hand.`);
     if (c.missing.length) {
       actions.push(`${name(c.listingId)}: ${c.source} no longer shows: ${c.missing.map((m) => `"${m}"`).join("; ")}. Review the listing by hand.`);
     }
-    const parts = [c.detailsConfirmed ? "details" : null, c.availabilityConfirmed ? `availability (${c.availabilityConfirmed})` : null].filter(Boolean);
+    const parts = [
+      c.detailsConfirmed ? "details" : null,
+      c.availabilityConfirmed ? `availability (${c.availabilityConfirmed})` : null,
+      c.availabilityObserved ? `availability "${c.availabilityObserved.status}" (${c.availabilityObserved.summary})` : null,
+    ].filter(Boolean);
     if (parts.length) confirmed.push(`${name(c.listingId)}: ${parts.join(" and ")} confirmed on ${c.source}`);
   }
 
@@ -273,7 +339,12 @@ export function buildReport(
       updates.push(`${name(o.id)}: details re-verified ${after.detailsVerifiedAt}`);
     }
     if (after?.availability && after.availability.confirmedAt !== before?.availability?.confirmedAt) {
-      updates.push(`${name(o.id)}: "${after.availability.status}" re-confirmed ${after.availability.confirmedAt}`);
+      const shownBefore = withStatus(o, before).availability.status;
+      updates.push(
+        shownBefore !== after.availability.status
+          ? `${name(o.id)}: availability changed from "${shownBefore}" to "${after.availability.status}" (${after.availability.confirmedAt})`
+          : `${name(o.id)}: "${after.availability.status}" re-confirmed ${after.availability.confirmedAt}`,
+      );
     }
     if (o.kind === "event" && eventEnd(o) <= now) {
       actions.push(`${name(o.id)}: ended ${isoTimestamp(eventEnd(o))}. It's hidden on the site; remove it from catalog.ts.`);
@@ -288,12 +359,14 @@ export function buildReport(
     if (view.outdated) {
       actions.push(`${name(o.id)}: "${effective.availability.status}" was last confirmed ${effective.availability.checkedAt} and is now shown as "Openings not confirmed". Re-check the sign-up page.`);
     }
-    const reason = checks.some((c) => c.listingId === o.id && c.outcome === "checked" && c.availabilityConfirmed)
+    const reason = checks.some(
+      (c) => c.listingId === o.id && c.outcome === "checked" && (c.availabilityConfirmed || c.availabilityObserved),
+    )
       ? null
       : manualAvailabilityReason(o.signup.url);
     if (reason) manualOnly.push(`${name(o.id)}: ${reason}`);
-    if (!checks.some((c) => c.listingId === o.id)) {
-      manualOnly.push(`${name(o.id)}: details too. Its official page isn't checked automatically.`);
+    if (!detailsChecked.has(o.id)) {
+      manualOnly.push(`${name(o.id)}: details (ages, descriptions) are checked by hand; its official page isn't checked automatically.`);
     }
   }
 
@@ -317,7 +390,7 @@ export function buildReport(
     section("Warnings: couldn't check or link changed (nothing was changed)", warnings, "No warnings."),
     section("Written to source-status.json", updates, "No changes."),
     section("Confirmed on the official page", confirmed, "Nothing confirmed this run."),
-    "<details><summary>Availability checked by hand only (" + manualOnly.length + ")</summary>\n",
+    "<details><summary>Checked by hand only (" + manualOnly.length + ")</summary>\n",
     manualOnly.map((m) => `- ${m}`).join("\n"),
     "\n</details>\n",
   ].join("\n");

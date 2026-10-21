@@ -102,7 +102,7 @@ jobs:
           fi
 
           {
-            echo "Automatic catalog check ([run]($RUN_URL)). This only moves \"last confirmed\" timestamps forward for listings whose official page still shows the same facts or availability wording. It never changes a status, date, age, link or listing."
+            echo "Automatic catalog check ([run]($RUN_URL)). This moves \"last confirmed\" timestamps forward for listings whose official page still shows the same facts or availability wording, and sets open/full for Meals by Grace from its sign-up calendar. It never changes a date, age, description, link or listing."
             echo
             echo "Review the report below, then merge to publish the new confirmation dates."
             echo

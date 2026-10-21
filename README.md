@@ -116,22 +116,38 @@ Trees Atlanta event pages are checked for the event's title, date and time.
 | Fulton County Library, Forsyth County Library, Sweep the Hooch | Automatic | Automatic (waitlist / not open yet wording) |
 | Trees Atlanta event pages (11) | Automatic (title, date, time, cancellation) | By hand: spots load from a Salesforce site whose robots.txt disallows crawlers |
 | NFCC, ACFB, Furkids, Chattahoochee Nature Center | Automatic (ages, programs) | By hand: VolunteerHub disallows crawlers; Humanitru is a JavaScript app |
-| Meals by Grace | By hand: no reachable robots.txt | By hand |
+| Meals by Grace (2) | By hand | Automatic, from the public sign-up calendar (see the exception below) |
 | LifeLine Animal Project | By hand: the site shows crawlers an anti-bot check | By hand: BetterImpact disallows its application pages |
 
-**What it changes.** Only `src/data/source-status.json`, and only to move a "last confirmed"
-timestamp forward (ISO 8601 UTC) when the page still shows every expected phrase. The site applies
+**What it changes.** Only `src/data/source-status.json`. For most sources it only moves a "last
+confirmed" timestamp forward (ISO 8601 UTC) when the page still shows every expected phrase. The
+one exception is the Meals by Grace sign-up calendar, which shows shift availability directly: it
+can set "open" (an upcoming matching shift clearly shows "Register to Serve") or "full" (every
+upcoming matching shift clearly shows "FULL"), with a one-line explanation in our own words. The site applies
 those timestamps on top of the hand-entered values in `catalog.ts`. A confirmation only counts for
 the status it confirmed, and never moves a newer hand check backwards. To avoid daily churn, a
 timestamp is rewritten only once it's a third of the way to going stale (10 days for waitlists and
 opening dates, 30 days for details). Re-running with the same evidence produces identical output.
 
-**What it never does.** It never changes a status, date, age, link or listing, never removes a
-listing, and never invents a replacement URL. A failed request, robots.txt refusal, anti-bot page,
+**What it never does.** It never changes a date, age, description, link or listing, never removes a
+listing, and never invents a replacement URL. Apart from the Meals by Grace calendar, it never
+changes a status either. A failed request, robots.txt refusal, anti-bot page,
 timeout or unexpected response is reported as a warning and changes nothing. Missing or changed
 wording becomes a review item, even if the page looks like it opened sign-up. When confirmations stop,
 the existing freshness rules take over: the listing shows "Openings not confirmed" with the last
 check date (7 days for events, 14 for ongoing roles, 30 for waitlists and opening dates).
+
+**Meals by Grace exception.** Our general rule treats any robots.txt failure as "don't crawl".
+`mealsbygrace.org` has no robots.txt at all: `/robots.txt` and any made-up path return the same 302
+redirect to the invalid URL `http://` (checked 2026-10-21), the pages have no robots meta tags or
+`X-Robots-Tag` header, and its Terms of Service and Privacy Policy say nothing about automated
+access. RFC 9309 lets crawlers access a site with no robots.txt, so `ROBOTS_EXCEPTIONS` in
+`src/data/source-checks.ts` allows exactly one path, `/Calendar.aspx`, and only while robots.txt
+fails in exactly that way; a readable robots.txt would be obeyed instead. The calendar is fetched
+once per run and only counts of open and full shifts are recorded. Today's shifts are ignored
+(their deadline may have passed). No upcoming matching shifts, a shift with any other wording, a
+changed page layout or a failed request means "review by hand" and the last reliable status is
+kept. "No openings" is never set automatically.
 
 **How results arrive.**
 - When `source-status.json` changes, the workflow runs the tests, typecheck, lint, catalog check

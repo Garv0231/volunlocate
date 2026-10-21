@@ -24,6 +24,22 @@ export type FetchOutcome =
   | { ok: true; url: string; finalUrl: string; status: number; redirects: string[]; text: string }
   | { ok: false; url: string; kind: FetchFailureKind; status: number | null; message: string; redirects: string[] };
 
+/** How a site's robots.txt was obtained. Exceptions can only apply to a specific failure. */
+export type RobotsSource = "file" | "missing" | "unreachable" | "invalid-redirect";
+
+/**
+ * A documented, path-limited exception for one site whose robots.txt can't be read
+ * because of a specific technical fault (see src/data/source-checks.ts). It applies
+ * only while robots.txt fails in exactly that way: if the site publishes a readable
+ * robots.txt, that file is obeyed instead.
+ */
+export interface RobotsException {
+  origin: string;
+  appliesWhen: Extract<RobotsSource, "invalid-redirect">;
+  /** Exact paths that may be fetched; everything else on the site stays disallowed. */
+  allowPaths: string[];
+}
+
 export interface FetcherOptions {
   fetch?: FetchLike;
   /** Full User-Agent header; its first token is matched against robots.txt groups. */
@@ -36,6 +52,7 @@ export interface FetcherOptions {
   maxCrawlDelaySeconds?: number;
   sleep?: (ms: number) => Promise<void>;
   clock?: () => number;
+  robotsExceptions?: RobotsException[];
 }
 
 const MAX_REDIRECTS = 5;
@@ -69,7 +86,7 @@ class FailedFetch extends Error {
 
 export class PoliteFetcher {
   private readonly fetchImpl: FetchLike;
-  private readonly robots = new Map<string, Promise<RobotsRules>>();
+  private readonly robots = new Map<string, Promise<{ rules: RobotsRules; source: RobotsSource }>>();
   private readonly lastRequestAt = new Map<string, number>();
   private readonly options: Required<Omit<FetcherOptions, "fetch">>;
 
@@ -83,6 +100,7 @@ export class PoliteFetcher {
       maxCrawlDelaySeconds: options.maxCrawlDelaySeconds ?? 120,
       sleep: options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))),
       clock: options.clock ?? Date.now,
+      robotsExceptions: options.robotsExceptions ?? [],
     };
   }
 
@@ -90,47 +108,58 @@ export class PoliteFetcher {
     return this.options.userAgent.split(/[\s/]/)[0];
   }
 
-  /** The robots.txt rules for a site, fetched once per run. */
-  rulesFor(origin: string): Promise<RobotsRules> {
-    let rules = this.robots.get(origin);
-    if (!rules) {
-      rules = this.loadRobots(origin);
-      this.robots.set(origin, rules);
+  /** The robots.txt rules for a site, fetched once per run, with any documented exception applied. */
+  async rulesFor(origin: string): Promise<RobotsRules> {
+    let loaded = this.robots.get(origin);
+    if (!loaded) {
+      loaded = this.loadRobots(origin);
+      this.robots.set(origin, loaded);
     }
-    return rules;
+    const { rules, source } = await loaded;
+    const exception = this.options.robotsExceptions.find((e) => e.origin === origin && e.appliesWhen === source);
+    if (!exception) return rules;
+    return {
+      rules: [
+        { allow: false, pattern: "/" },
+        ...exception.allowPaths.map((path) => ({ allow: true, pattern: `${path}$` })),
+      ],
+      crawlDelay: null,
+    };
   }
 
-  private async loadRobots(origin: string): Promise<RobotsRules> {
+  private async loadRobots(origin: string): Promise<{ rules: RobotsRules; source: RobotsSource }> {
+    const unreachable = { rules: DISALLOW_ALL, source: "unreachable" as const };
     let url = `${origin}/robots.txt`;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       let res: Response;
       try {
         res = await this.request(url, false);
       } catch {
-        return DISALLOW_ALL;
+        return unreachable;
       }
       if (res.status >= 300 && res.status < 400) {
         await res.body?.cancel();
         const next = resolveLocation(url, res.headers.get("location"));
-        if (!next) return DISALLOW_ALL;
+        if (!next) return { rules: DISALLOW_ALL, source: "invalid-redirect" };
         url = next;
         continue;
       }
       if (res.status >= 400 && res.status < 500) {
         await res.body?.cancel();
-        return ALLOW_ALL;
+        return { rules: ALLOW_ALL, source: "missing" };
       }
       if (!res.ok) {
         await res.body?.cancel();
-        return DISALLOW_ALL;
+        return unreachable;
       }
       try {
-        return parseRobots(await readText(res, 500_000), this.agentToken);
+        return { rules: parseRobots(await readText(res, 500_000), this.agentToken), source: "file" };
       } catch {
-        return DISALLOW_ALL;
+        return unreachable;
       }
     }
-    return ALLOW_ALL; // RFC 9309: more than five redirects may be treated as unavailable.
+    // RFC 9309: more than five redirects may be treated as unavailable.
+    return { rules: ALLOW_ALL, source: "missing" };
   }
 
   private async waitTurn(origin: string, crawlDelay: number | null): Promise<void> {

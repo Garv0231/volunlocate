@@ -10,6 +10,7 @@
 // Trees Atlanta event pages are checked separately (title, date and time), see
 // src/lib/source-check/checks.ts.
 
+import type { RobotsException } from "@/lib/source-check/fetcher";
 import type { AvailabilityStatus } from "@/lib/types";
 
 export interface PhraseCheck {
@@ -111,11 +112,6 @@ export const MANUAL_AVAILABILITY: { host: string; reason: string }[] = [
       "Open spots load from Trees Atlanta's Salesforce site, whose robots.txt disallows automated visits. The event page itself (title, date, time) is checked.",
   },
   {
-    host: "mealsbygrace.org",
-    reason:
-      "mealsbygrace.org has no reachable robots.txt (every unknown address redirects to an invalid URL), so automated visits aren't assumed to be permitted.",
-  },
-  {
     host: "evergreen.humanitru.com",
     reason: "The application runs in Humanitru's JavaScript app; a page that loads doesn't show whether applications are being accepted.",
   },
@@ -130,3 +126,61 @@ export function manualAvailabilityReason(signupUrl: string): string | null {
   const host = new URL(signupUrl).hostname;
   return MANUAL_AVAILABILITY.find((m) => host === m.host || host.endsWith(`.${m.host}`))?.reason ?? null;
 }
+
+// ---------------------------------------------------------------------------
+// Meals by Grace: source-specific robots.txt exception and calendar check
+// ---------------------------------------------------------------------------
+//
+// Investigation, checked 2026-10-21 (one-off manual requests):
+// - https://mealsbygrace.org/robots.txt and http://mealsbygrace.org/robots.txt both
+//   return HTTP 302 with `Location: http://` (an invalid URL). A made-up path
+//   (/zz-not-a-page-123) returns the identical 302, so this is the site's generic
+//   "page not found" handling: the site has no robots.txt file. RFC 9309 lets
+//   crawlers access a site whose robots.txt doesn't exist; our general policy
+//   treats any robots.txt failure as "don't crawl", which is right for outages
+//   but not for a file that simply doesn't exist.
+// - Calendar.aspx and Volunteer.aspx return 200 with no robots meta tag and no
+//   X-Robots-Tag header. No login is needed to view the calendar.
+// - Terms of Service (Terms.aspx) cover support requests and refunds only and
+//   say nothing about automated access; the Privacy Policy covers cookies and
+//   the site's own logs. The footer says "All Rights Reserved" (about copying
+//   content; we copy none: only counts of open/full shifts are recorded).
+// - https://www.mealsbygrace.org fails its TLS handshake and is never used.
+//
+// So the general policy stays unchanged, and this one exception allows exactly
+// one path, only while robots.txt fails in exactly this way. If Meals by Grace
+// publishes a readable robots.txt, it is obeyed instead. The calendar is
+// requested at most once per daily run. Re-investigate if the behavior changes.
+
+export const ROBOTS_EXCEPTIONS: (RobotsException & { checkedOn: string; evidence: string })[] = [
+  {
+    origin: "https://mealsbygrace.org",
+    appliesWhen: "invalid-redirect",
+    allowPaths: ["/Calendar.aspx"],
+    checkedOn: "2026-10-21",
+    evidence:
+      "robots.txt and any unknown path return the same 302 to the invalid URL http://, so no robots.txt exists; no robots meta tags or X-Robots-Tag; Terms of Service and Privacy Policy say nothing about automated access.",
+  },
+];
+
+/**
+ * Which shifts on the Meals by Grace calendar belong to which listing. Shift names
+ * are matched exactly; shifts that match no listing are ignored.
+ */
+export const MEALS_BY_GRACE_CALENDAR = {
+  url: "https://mealsbygrace.org/Calendar.aspx",
+  listings: [
+    {
+      listingId: "meals-by-grace-sunday-delivery",
+      /** Plural noun used in the availability detail. */
+      shifts: "Sunday Service shifts",
+      // "Sunday Service - 10/25/2026", "Sunday Service - Kids in the Kitchen - 10/04/2026"
+      names: /^sunday service( - .+)?$/,
+    },
+    {
+      listingId: "meals-by-grace-pantry",
+      shifts: "pantry shifts (Pantry Service, Stock Pantry, Pantry Prep)",
+      names: /^(pantry service am|pantry service pm|stock pantry|pantry prep)$/,
+    },
+  ],
+};

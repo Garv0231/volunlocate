@@ -1,0 +1,297 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { CATALOG } from "@/data/catalog";
+import { MEALS_BY_GRACE_CALENDAR, ROBOTS_EXCEPTIONS } from "@/data/source-checks";
+import { availabilityProblems } from "@/lib/catalog-rules";
+import { applyChecks, buildReport, runChecks, serializeStatus } from "@/lib/source-check/checks";
+import { type FetchLike, type FetchOutcome, PoliteFetcher } from "@/lib/source-check/fetcher";
+import { parseCalendar, verdictFor } from "@/lib/source-check/meals-by-grace";
+import { type SourceStatusFile, withSourceStatus } from "@/lib/source-status";
+
+// Calendar pages here are synthetic: they reproduce the structure of the public
+// Meals by Grace calendar (table.calendar > td > div.divent) with made-up shifts,
+// so no content is copied and no test touches the live site.
+
+const NOW = new Date("2026-10-21T14:00:00Z"); // Wed Oct 21, 10 AM Eastern
+const EMPTY: SourceStatusFile = { listings: {} };
+const SUNDAY = MEALS_BY_GRACE_CALENDAR.listings[0];
+const PANTRY = MEALS_BY_GRACE_CALENDAR.listings[1];
+const SUNDAY_ID = "meals-by-grace-sunday-delivery";
+const PANTRY_ID = "meals-by-grace-pantry";
+
+type State = "register" | "full" | "past" | "odd" | "both";
+
+function shift(name: string, date: string, state: State): string {
+  const status =
+    state === "register"
+      ? '<div style="color:DarkGreen;font-weight:bold;"><a style="color:#0070c0" class="ae1" href="NewRegister.aspx?evtkey=1"><div style="border:2px solid">Register to Serve</div></a>'
+      : state === "full"
+        ? '<div style="color:DarkGreen;font-weight:bold;"><ul class="ulcal"><li><b>FULL</b></li></ul>'
+        : state === "odd"
+          ? '<div style="color:DarkGreen;"><ul class="ulcal"><li><b>CANCELLED</b></li></ul>'
+          : state === "both"
+            ? '<a href="NewRegister.aspx?evtkey=2">Register to Serve</a><b>FULL</b>'
+            : "";
+  return `<div class="divent"><div style="color:DarkGreen;font-weight:bold;">${name} ${date}<div style="margin-left:10px;"><small>1:00 pm - 2:30 pm</small></div></div><div style="margin-left:10px"><small>${status}</small></div></div></div>`;
+}
+
+function calendar(...cells: string[][]): string {
+  const tds = cells
+    .map((entries, i) => `<td style="vertical-align:top"><div>${i + 1}</div>${entries.join("")}</td>`)
+    .join("");
+  return `<html><body><h2>October 2026 Service Days</h2><table class="calendar" border="1"><tr><td><b>Sunday</b></td></tr><tr>${tds}</tr></table></body></html>`;
+}
+
+const page = (html: string): Extract<FetchOutcome, { ok: true }> => ({
+  ok: true,
+  url: MEALS_BY_GRACE_CALENDAR.url,
+  finalUrl: MEALS_BY_GRACE_CALENDAR.url,
+  status: 200,
+  redirects: [],
+  text: html,
+});
+
+async function check(html: string | FetchOutcome) {
+  const outcome = typeof html === "string" ? page(html) : html;
+  const getter = {
+    async get(url: string): Promise<FetchOutcome> {
+      if (url === MEALS_BY_GRACE_CALENDAR.url) return outcome;
+      return { ok: false, url, kind: "network", status: null, message: "not mocked", redirects: [] };
+    },
+  };
+  const checks = (await runChecks(CATALOG, getter, NOW)).filter((c) => c.listingId.startsWith("meals-by-grace"));
+  return { checks, by: (id: string) => checks.find((c) => c.listingId === id)! };
+}
+
+describe("Meals by Grace calendar parsing", () => {
+  test("reads shift names, both date formats and states, ignoring the deadline list", () => {
+    const html = calendar(
+      [shift("Sunday Service -", "10/25/2026", "register")],
+      [
+        shift("Volunteer @ Grace Restored Thrift Store", "10/24/26", "full"),
+        '<div style="margin-left:5px"><small><u>Registration Deadline</u></small><ul class="ulcal"><li>6:00 pm for 10/25 Sunday Service - 10/25/2026</li></ul></div>',
+      ],
+      [shift("Stock Pantry", "10/06/2026", "past")],
+    );
+    const parsed = parseCalendar(html);
+    assert.ok(parsed.ok);
+    assert.deepEqual(parsed.shifts, [
+      { name: "sunday service", date: "2026-10-25", state: "register" },
+      { name: "volunteer @ grace restored thrift store", date: "2026-10-24", state: "full" },
+      { name: "stock pantry", date: "2026-10-06", state: "none" },
+    ]);
+  });
+
+  test("malformed markup or a changed layout is reported, not guessed", () => {
+    assert.deepEqual(parseCalendar("<html><p>We moved our calendar!</p></html>").ok, false);
+    assert.equal(parseCalendar('<table class="calendar"><tr><td>1</td></tr>').ok, false, "unclosed table");
+    assert.equal(parseCalendar('<table class="calendar"><tr><td>nothing</td></tr></table>').ok, false, "no shifts");
+    const noDate = parseCalendar('<table class="calendar"><tr><td><div class="divent">Sunday Service</div></td></tr></table>');
+    assert.equal(noDate.ok, false);
+    const badDate = parseCalendar(calendar([shift("Stock Pantry", "13/45/2026", "full")]));
+    assert.equal(badDate.ok, false);
+  });
+
+  test("a shift showing both statuses, or unknown wording, is ambiguous", () => {
+    const parsed = parseCalendar(calendar([shift("Pantry Prep", "10/29/2026", "both")], [shift("Pantry Prep", "10/30/2026", "odd")]));
+    assert.ok(parsed.ok);
+    assert.deepEqual(parsed.shifts.map((s) => s.state), ["ambiguous", "ambiguous"]);
+  });
+});
+
+describe("Meals by Grace availability verdicts", () => {
+  const verdict = (listing: typeof SUNDAY, html: string) => {
+    const parsed = parseCalendar(html);
+    assert.ok(parsed.ok);
+    return verdictFor(listing, parsed.shifts, NOW, "America/New_York");
+  };
+
+  test("open: an upcoming matching shift clearly shows Register to Serve", () => {
+    const v = verdict(SUNDAY, calendar([shift("Sunday Service -", "10/25/2026", "register")]));
+    assert.equal(v.kind, "observed");
+    assert.ok(v.kind === "observed" && v.status === "open");
+  });
+
+  test("full: every upcoming matching shift clearly shows FULL", () => {
+    const v = verdict(
+      SUNDAY,
+      calendar([shift("Sunday Service -", "10/25/2026", "full")], [shift("Sunday Service - Kids in the Kitchen -", "11/01/2026", "full")]),
+    );
+    assert.ok(v.kind === "observed" && v.status === "full" && v.full === 2);
+    assert.match(v.detail, /Every upcoming Sunday Service shifts? on the Meals by Grace calendar was marked FULL/);
+  });
+
+  test("mixed: some full, one open, is open", () => {
+    const v = verdict(
+      PANTRY,
+      calendar(
+        [shift("Stock Pantry", "10/27/2026", "full")],
+        [shift("Pantry Service AM", "10/28/2026", "full"), shift("Pantry Service PM", "10/28/2026", "full")],
+        [shift("Pantry Prep", "10/29/2026", "register")],
+      ),
+    );
+    assert.ok(v.kind === "observed" && v.status === "open" && v.open === 1 && v.full === 3);
+  });
+
+  test("today's and past shifts don't count; other programs are ignored", () => {
+    const html = calendar(
+      [shift("Pantry Service AM", "10/21/2026", "register")], // today: the deadline may have passed
+      [shift("Pantry Service AM", "10/14/2026", "past")],
+      [shift("Amazon Sort Day PM", "10/23/2026", "register")], // not a pantry listing shift
+    );
+    const v = verdict(PANTRY, html);
+    assert.equal(v.kind, "inconclusive");
+    assert.match(v.kind === "inconclusive" ? v.reason : "", /no upcoming pantry shifts/);
+  });
+
+  test("an upcoming matching shift with unexpected wording makes the result inconclusive", () => {
+    const v = verdict(
+      SUNDAY,
+      calendar([shift("Sunday Service -", "10/25/2026", "register")], [shift("Sunday Service -", "11/01/2026", "odd")]),
+    );
+    assert.equal(v.kind, "inconclusive", "never 'open' while any matching shift is unclear");
+    const blank = verdict(SUNDAY, calendar([shift("Sunday Service -", "10/25/2026", "past")]));
+    assert.equal(blank.kind, "inconclusive", "an upcoming shift with no status at all is unclear too");
+  });
+});
+
+describe("Meals by Grace in the full check", () => {
+  const OPEN_PAGE = calendar(
+    [shift("Sunday Service -", "10/25/2026", "register")],
+    [shift("Pantry Prep", "10/29/2026", "register"), shift("Stock Pantry", "10/27/2026", "full")],
+  );
+  const FULL_PAGE = calendar(
+    [shift("Sunday Service -", "10/25/2026", "full")],
+    [shift("Pantry Prep", "10/29/2026", "full"), shift("Stock Pantry", "10/27/2026", "full")],
+  );
+
+  test("the calendar is fetched once for both listings", async () => {
+    const requested: string[] = [];
+    await runChecks(
+      CATALOG,
+      {
+        async get(url) {
+          requested.push(url);
+          return page(OPEN_PAGE);
+        },
+      },
+      NOW,
+    );
+    assert.equal(requested.filter((u) => u === MEALS_BY_GRACE_CALENDAR.url).length, 1);
+  });
+
+  test("open matching the hand check from 2 days ago writes nothing (no churn)", async () => {
+    const { checks } = await check(OPEN_PAGE);
+    assert.deepEqual(applyChecks(CATALOG, EMPTY, checks, NOW, withSourceStatus), EMPTY);
+  });
+
+  test("full replaces open at once, with our own wording, and passes catalog rules", async () => {
+    const { checks } = await check(FULL_PAGE);
+    const next = applyChecks(CATALOG, EMPTY, checks, NOW, withSourceStatus);
+    const entry = next.listings[SUNDAY_ID];
+    assert.equal(entry.availability?.status, "full");
+    assert.equal(entry.availability?.confirmedAt, "2026-10-21T14:00:00Z");
+    const shown = withSourceStatus(CATALOG.find((o) => o.id === SUNDAY_ID)!, entry);
+    assert.equal(shown.availability.status, "full");
+    assert.match(shown.availability.detail, /marked FULL/);
+    assert.deepEqual(availabilityProblems(shown), []);
+    const original = CATALOG.find((o) => o.id === SUNDAY_ID)!;
+    assert.equal(shown.minAge, original.minAge, "no other facts change");
+    assert.equal(shown.description, original.description);
+    assert.equal(shown.signup, original.signup);
+    const report = buildReport(CATALOG, EMPTY, next, checks, NOW, withSourceStatus);
+    assert.ok(report.updates.some((u) => u.includes('changed from "open" to "full"')));
+    // Running again with the same page changes nothing.
+    const again = applyChecks(CATALOG, next, checks, new Date("2026-10-21T20:00:00Z"), withSourceStatus);
+    assert.equal(serializeStatus(again), serializeStatus(next));
+  });
+
+  test("no matching shifts, a changed layout or unexpected wording keep the last reliable status", async () => {
+    const previous: SourceStatusFile = {
+      listings: {
+        [SUNDAY_ID]: { availability: { status: "full", confirmedAt: "2026-10-20T10:00:00Z", detail: "Every upcoming Sunday Service shift on the Meals by Grace calendar was marked FULL." } },
+      },
+    };
+    const pages = [
+      calendar([shift("Stock Pantry", "10/27/2026", "full")]),
+      "<html><p>Calendar coming soon</p></html>",
+      calendar([shift("Sunday Service -", "10/25/2026", "odd")]),
+    ];
+    for (const html of pages) {
+      const { checks, by } = await check(html);
+      const sunday = by(SUNDAY_ID);
+      assert.ok(sunday.outcome === "checked" && sunday.availabilityObserved === null && sunday.reviewReason);
+      assert.deepEqual(applyChecks(CATALOG, previous, checks, NOW, withSourceStatus).listings[SUNDAY_ID], previous.listings[SUNDAY_ID]);
+      const report = buildReport(CATALOG, previous, previous, checks, NOW, withSourceStatus);
+      assert.ok(report.actions.some((a) => a.includes(SUNDAY_ID) && a.includes("last reliable status is kept")));
+    }
+  });
+
+  test("request failures change nothing and are warnings", async () => {
+    for (const kind of ["network", "timeout", "blocked", "robots-disallowed"] as const) {
+      const { checks, by } = await check({ ok: false, url: MEALS_BY_GRACE_CALENDAR.url, kind, status: null, message: kind, redirects: [] });
+      assert.equal(by(PANTRY_ID).outcome, "failed");
+      assert.deepEqual(applyChecks(CATALOG, EMPTY, checks, NOW, withSourceStatus), EMPTY);
+      const report = buildReport(CATALOG, EMPTY, EMPTY, checks, NOW, withSourceStatus);
+      assert.ok(report.warnings.some((w) => w.includes(PANTRY_ID) && w.includes("Nothing was changed")));
+    }
+  });
+
+  test("a newer hand check in the catalog wins over an older observation, which is then dropped", () => {
+    const sunday = CATALOG.find((o) => o.id === SUNDAY_ID)!;
+    const stale = { availability: { status: "full" as const, confirmedAt: "2026-10-01T10:00:00Z", detail: "x" } };
+    assert.equal(withSourceStatus(sunday, stale), sunday);
+    assert.deepEqual(applyChecks(CATALOG, { listings: { [SUNDAY_ID]: stale } }, [], NOW, withSourceStatus), EMPTY);
+  });
+});
+
+describe("Meals by Grace robots.txt exception", () => {
+  const exception = ROBOTS_EXCEPTIONS[0];
+
+  function fetcherWith(robots: { status: number; body?: string; headers?: Record<string, string> }, exceptions = ROBOTS_EXCEPTIONS) {
+    const calls: string[] = [];
+    const impl: FetchLike = async (url) => {
+      calls.push(url);
+      if (url.endsWith("/robots.txt")) return new Response(robots.body ?? "", { status: robots.status, headers: robots.headers });
+      return new Response("<p>calendar</p>", { status: 200, headers: { "content-type": "text/html" } });
+    };
+    return { f: new PoliteFetcher({ fetch: impl, userAgent: "VolunLocateBot/1.0", sleep: async () => {}, robotsExceptions: exceptions }), calls };
+  }
+
+  test("is documented with its evidence and check date", () => {
+    assert.equal(exception.origin, "https://mealsbygrace.org");
+    assert.deepEqual(exception.allowPaths, ["/Calendar.aspx"]);
+    assert.match(exception.checkedOn, /^\d{4}-\d{2}-\d{2}$/);
+    assert.match(exception.evidence, /302/);
+  });
+
+  test("allows only the calendar, only while robots.txt redirects to an invalid URL", async () => {
+    const { f } = fetcherWith({ status: 302, headers: { location: "http://" } });
+    assert.equal((await f.get("https://mealsbygrace.org/Calendar.aspx")).ok, true);
+    for (const path of ["/Volunteer.aspx", "/NewRegister.aspx?evtkey=1", "/Calendar.aspx?month=11"]) {
+      const out = await f.get(`https://mealsbygrace.org${path}`);
+      assert.equal(!out.ok && out.kind, "robots-disallowed", path);
+    }
+  });
+
+  test("a readable robots.txt is obeyed instead of the exception", async () => {
+    const { f } = fetcherWith({ status: 200, body: "User-agent: *\nDisallow: /\n", headers: { "content-type": "text/plain" } });
+    const out = await f.get("https://mealsbygrace.org/Calendar.aspx");
+    assert.equal(!out.ok && out.kind, "robots-disallowed");
+  });
+
+  test("a server error on robots.txt isn't covered by the exception", async () => {
+    const { f } = fetcherWith({ status: 503 });
+    const out = await f.get("https://mealsbygrace.org/Calendar.aspx");
+    assert.equal(!out.ok && out.kind, "robots-disallowed");
+  });
+
+  test("the general policy is unchanged for every other site", async () => {
+    const { f } = fetcherWith({ status: 302, headers: { location: "http://" } });
+    const out = await f.get("https://other.example/Calendar.aspx");
+    assert.equal(!out.ok && out.kind, "robots-disallowed");
+    const without = fetcherWith({ status: 302, headers: { location: "http://" } }, []);
+    const out2 = await without.f.get("https://mealsbygrace.org/Calendar.aspx");
+    assert.equal(!out2.ok && out2.kind, "robots-disallowed");
+  });
+});

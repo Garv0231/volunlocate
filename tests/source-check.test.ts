@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { CATALOG } from "@/data/catalog";
-import { manualAvailabilityReason, PHRASE_CHECKS, type PhraseCheck } from "@/data/source-checks";
+import { manualAvailabilityReason, MEALS_BY_GRACE_CALENDAR, PHRASE_CHECKS, type PhraseCheck } from "@/data/source-checks";
 import { availabilityView, checkedDate } from "@/lib/availability";
 import { availabilityProblems } from "@/lib/catalog-rules";
 import {
@@ -445,7 +445,10 @@ describe("full run with a mocked network", () => {
 
 describe("check coverage", () => {
   test("every listing has an availability check or a documented reason it's checked by hand", () => {
-    const automatic = new Set(PHRASE_CHECKS.filter((c) => c.availability).flatMap((c) => c.listingIds));
+    const automatic = new Set([
+      ...PHRASE_CHECKS.filter((c) => c.availability).flatMap((c) => c.listingIds),
+      ...MEALS_BY_GRACE_CALENDAR.listings.map((l) => l.listingId),
+    ]);
     for (const o of CATALOG) {
       assert.ok(automatic.has(o.id) || manualAvailabilityReason(o.signup.url), `${o.id} has no availability check plan`);
     }

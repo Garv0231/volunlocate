@@ -6,11 +6,13 @@
 //   npm run catalog:update -- --write            # also update src/data/source-status.json
 //   npm run catalog:update -- --write --report out.md --summary out.json
 //
-// It never changes a status, date, age or link, never removes a listing, and never
-// treats a failed request as evidence of anything. See README "Automatic checks".
+// It never changes a date, age, description or link, never removes a listing, and
+// never treats a failed request as evidence of anything. Availability is only set
+// from the Meals by Grace sign-up calendar, and only when it's unambiguous. See README "Automatic checks".
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { CATALOG } from "@/data/catalog";
+import { ROBOTS_EXCEPTIONS } from "@/data/source-checks";
 import { catalogProblems } from "@/lib/catalog-rules";
 import { applyChecks, buildReport, runChecks, serializeStatus } from "@/lib/source-check/checks";
 import { PoliteFetcher } from "@/lib/source-check/fetcher";
@@ -33,7 +35,9 @@ if (problems.length) {
 const before = readFileSync(STATUS_PATH, "utf8");
 const previous = JSON.parse(before) as SourceStatusFile;
 const now = new Date();
-const fetcher = new PoliteFetcher({ userAgent: USER_AGENT });
+// Documented, path-limited exceptions for sites whose robots.txt can't be read
+// because of a specific fault (see src/data/source-checks.ts).
+const fetcher = new PoliteFetcher({ userAgent: USER_AGENT, robotsExceptions: ROBOTS_EXCEPTIONS });
 
 const checks = await runChecks(CATALOG, fetcher, now);
 const next = applyChecks(CATALOG, previous, checks, now, withSourceStatus);
