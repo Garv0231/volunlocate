@@ -1,0 +1,144 @@
+# Daily automatic catalog check. See README "Automatic checks".
+#
+# Visits the official pages listings depend on (only where robots.txt allows),
+# re-confirms facts and availability those pages still state, and:
+# - opens or updates ONE pull request (branch automation/catalog-status) when
+#   src/data/source-status.json changes, and closes it as out of date (deleting
+#   the bot branch) when a later run finds no changes. Nothing is pushed to main;
+#   a person merges. PRs and issues are managed through the REST API
+#   (scripts/sync-github.mts).
+# - opens or updates ONE issue labelled "catalog-review" when something needs a
+#   person (changed wording, moved dates, ended events, stale statuses), and
+#   closes it when nothing does.
+# Failed requests never change anything; they're listed as warnings in the report.
+
+name: Catalog check
+
+on:
+  schedule:
+    # Every day at 10:17 UTC (about 6 AM in Atlanta). GitHub runs scheduled
+    # workflows on a best-effort basis: runs can start late or, under heavy load,
+    # be skipped. Scheduled workflows are also disabled after 60 days without
+    # repository activity.
+    - cron: "17 10 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: catalog-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # push the automation/catalog-status branch
+      pull-requests: write # open or update its pull request
+      issues: write # open, update or close the review issue
+    env:
+      BRANCH: automation/catalog-status
+      STATUS_FILE: src/data/source-status.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check official pages
+        run: npm run catalog:update -- --write --report "$RUNNER_TEMP/report.md" --summary "$RUNNER_TEMP/summary.json"
+
+      - name: Add the report to the run summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/report.md" ]; then cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Validate the catalog
+        run: |
+          npm test
+          npm run typecheck
+          npm run lint
+          npm run catalog:check
+
+      - name: Detect changes
+        id: diff
+        run: |
+          if git diff --quiet -- "$STATUS_FILE"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the site
+        if: steps.diff.outputs.changed == 'true'
+        run: npm run build
+
+      - name: Push the results branch
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add "$STATUS_FILE"
+          git commit --quiet -m "Re-confirm listings from official pages" -m "Automatic catalog check: $RUN_URL"
+
+          # The branch only ever holds this bot's latest results, so it's replaced each
+          # time. Skip the push when it already has exactly these results.
+          if git fetch --quiet origin "$BRANCH" 2>/dev/null; then
+            if git diff --quiet FETCH_HEAD -- "$STATUS_FILE"; then
+              echo "The bot branch already has these results."
+            else
+              git push --force-with-lease="$BRANCH:$(git rev-parse FETCH_HEAD)" origin "HEAD:$BRANCH"
+            fi
+          else
+            git push origin "HEAD:$BRANCH"
+          fi
+
+          {
+            echo "Automatic catalog check ([run]($RUN_URL)). This moves \"last confirmed\" timestamps forward for listings whose official page still shows the same facts or availability wording, and sets open/full for Meals by Grace from its sign-up calendar. It never changes a date, age, description, link or listing."
+            echo
+            echo "Review the report below, then merge to publish the new confirmation dates. If a later run finds no changes compared with main, this pull request is closed automatically as out of date."
+            echo
+            cat "$RUNNER_TEMP/report.md"
+          } > "$RUNNER_TEMP/pr-body.md"
+
+      # Opens or updates the bot pull request when there are changes. When there are
+      # none, an open bot pull request is out of date: it's closed with a comment and
+      # its branch is deleted (only if the branch still holds the bot's commit).
+      - name: Sync the pull request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHANGED: ${{ steps.diff.outputs.changed }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$CHANGED" = "true" ]; then
+            node --import ./tests/register.mjs scripts/sync-github.mts pr --changed true --body-file "$RUNNER_TEMP/pr-body.md"
+          else
+            node --import ./tests/register.mjs scripts/sync-github.mts pr --changed false
+          fi
+
+      - name: Sync the review issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          actions=$(jq -r '.actions' "$RUNNER_TEMP/summary.json")
+          if [ "$actions" -gt 0 ]; then
+            {
+              echo "The automatic catalog check found $actions item(s) for a person to review ([latest run]($RUN_URL)). This issue is updated by every run and closed automatically when nothing needs review."
+              echo
+              cat "$RUNNER_TEMP/report.md"
+            } > "$RUNNER_TEMP/issue-body.md"
+            node --import ./tests/register.mjs scripts/sync-github.mts issue --summary "$RUNNER_TEMP/summary.json" --body-file "$RUNNER_TEMP/issue-body.md"
+          else
+            node --import ./tests/register.mjs scripts/sync-github.mts issue --summary "$RUNNER_TEMP/summary.json"
+          fi

@@ -39,8 +39,12 @@ export interface AvailabilityView {
   outdated: boolean;
 }
 
-function checkedDate(checkedAt: string): Date {
-  return new Date(`${checkedAt.slice(0, 10)}T12:00:00Z`);
+/** Hand-entered check dates ("YYYY-MM-DD") or machine-written ISO 8601 UTC timestamps. */
+export const CHECK_TIMESTAMP = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z)?$/;
+
+/** A check timestamp as a Date. A bare date means midday UTC, which is the same day in Eastern Time. */
+export function checkedDate(checkedAt: string): Date {
+  return checkedAt.length === 10 ? new Date(`${checkedAt}T12:00:00Z`) : new Date(checkedAt);
 }
 
 export function availabilityView(opportunity: Opportunity, now: Date): AvailabilityView {
