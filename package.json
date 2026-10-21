@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "node --import ./tests/register.mjs --test \"tests/**/*.test.ts\"",
     "typecheck": "next typegen && tsc --noEmit",
-    "catalog:check": "node --import ./tests/register.mjs scripts/check-catalog.mts"
+    "catalog:check": "node --import ./tests/register.mjs scripts/check-catalog.mts",
+    "catalog:update": "node --import ./tests/register.mjs scripts/update-catalog.mts"
   },
   "dependencies": {
     "lucide-react": "1.49.0",

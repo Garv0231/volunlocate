@@ -22,7 +22,7 @@ import { FavoriteButton } from "@/components/favorite-button";
 import { site } from "@/config/site";
 import { useNow } from "@/hooks/use-now";
 import { guardianLabel } from "@/lib/age";
-import { availabilityNotice, availabilityView, signupAction } from "@/lib/availability";
+import { availabilityNotice, availabilityView, checkedDate, signupAction } from "@/lib/availability";
 import { categoryLabel } from "@/lib/categories";
 import { locationPrecisionNote } from "@/lib/display";
 import { getEventById } from "@/lib/events";
@@ -213,7 +213,7 @@ export function EventDetail({ id }: { id: string }) {
                 {event.lastVerifiedAt && (
                   <>
                     Details checked against the official source on{" "}
-                    {formatLongDate(new Date(`${event.lastVerifiedAt.slice(0, 10)}T12:00:00Z`), event.timeZone)}.{" "}
+                    {formatLongDate(checkedDate(event.lastVerifiedAt), event.timeZone)}.{" "}
                   </>
                 )}
                 <a

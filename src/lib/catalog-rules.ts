@@ -1,4 +1,5 @@
 import { IMAGE_SOURCES } from "@/config/image-sources";
+import { CHECK_TIMESTAMP, checkedDate } from "@/lib/availability";
 import type { Opportunity } from "@/lib/types";
 
 // Data-quality rules every listing must pass. Used by the tests and by
@@ -79,8 +80,8 @@ export function availabilityProblems(o: Opportunity): string[] {
   if (!detail.trim()) problems.push("availability needs a detail explaining what was seen or why it wasn't checked");
   if (status === "unverified") {
     if (checkedAt !== null) problems.push("unverified availability can't have a checkedAt date");
-  } else if (!checkedAt || !/^\d{4}-\d{2}-\d{2}$/.test(checkedAt) || Number.isNaN(Date.parse(checkedAt))) {
-    problems.push(`"${status}" availability needs the date it was checked (YYYY-MM-DD)`);
+  } else if (!checkedAt || !CHECK_TIMESTAMP.test(checkedAt) || Number.isNaN(checkedDate(checkedAt).getTime())) {
+    problems.push(`"${status}" availability needs the date it was checked (YYYY-MM-DD or ISO 8601 UTC)`);
   }
   return problems;
 }

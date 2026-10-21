@@ -22,6 +22,8 @@ npm run lint
 npm run build
 npm run catalog:check            # catalog report: errors, gaps, stale listings
 npm run catalog:check -- --links # also requests every signup, source and image URL
+npm run catalog:update           # automatic check of official pages (prints a report, changes nothing)
+npm run catalog:update -- --write  # also records re-confirmations in src/data/source-status.json
 ```
 
 ## Project layout
@@ -35,6 +37,10 @@ npm run catalog:check -- --links # also requests every signup, source and image 
 | `src/components/` | UI components. |
 | `src/data/catalog.ts` | The curated catalog of real listings, with editing rules at the top. |
 | `src/data/catalog-exclusions.ts` | Candidates that were researched but left out, and why. |
+| `src/data/source-checks.ts` | What the automatic checker verifies on each official page, and why some listings are checked by hand. |
+| `src/data/source-status.json` | Written by the automatic checker: when each listing was last re-confirmed. |
+| `src/lib/source-check/` | The automatic checker: robots.txt rules, polite fetching, evidence matching and the report. |
+| `.github/workflows/catalog-check.yml` | Runs the automatic checker daily on GitHub Actions. |
 | `src/lib/catalog-rules.ts` | Data-quality rules every listing must pass (tests and `catalog:check`). |
 | `src/data/ga-zip-centroids.json` | Georgia ZIP center points from the U.S. Census 2024 ZCTA Gazetteer. |
 | `src/lib/events.ts` | Data access over the catalog. Swap this for a database later; the UI won't need to change. |
@@ -88,5 +94,60 @@ listed" or "Time not announced yet").
 - **Locations** record their precision: a street address, a named place such as a park, an
   approximate area (neighborhood or ZIP code), or several sites.
 - `npm run catalog:check` lists gaps, approximate data and stale or expired listings, and exits
-  with an error when something must be fixed. With `--links` it requests every URL except
+  with an error when a listing is malformed. Ended events and listings past re-verification are
+  already hidden on the site, so they're listed under "Needs review" (add `--strict` to make them
+  errors). With `--links` it requests every URL except
   VolunteerHub sign-up pages, whose robots.txt disallows automated requests.
+
+## Automatic checks
+
+`.github/workflows/catalog-check.yml` runs `npm run catalog:update` every day at 10:17 UTC
+(about 6 AM in Atlanta) and on demand from the Actions tab ("Run workflow"). GitHub runs scheduled
+workflows on a best-effort basis: they can start late or be skipped under load, and GitHub
+disables them after 60 days without repository activity.
+
+**What it checks.** For each listing it fetches the official page the listing was verified against
+and looks for exact phrases recorded in `src/data/source-checks.ts`: the facts the listing depends
+on (ages, program names, dates) and, where the page states it publicly, the availability status.
+Trees Atlanta event pages are checked for the event's title, date and time.
+
+| Source | Details | Availability |
+| --- | --- | --- |
+| Fulton County Library, Forsyth County Library, Sweep the Hooch | Automatic | Automatic (waitlist / not open yet wording) |
+| Trees Atlanta event pages (11) | Automatic (title, date, time, cancellation) | By hand: spots load from a Salesforce site whose robots.txt disallows crawlers |
+| NFCC, ACFB, Furkids, Chattahoochee Nature Center | Automatic (ages, programs) | By hand: VolunteerHub disallows crawlers; Humanitru is a JavaScript app |
+| Meals by Grace | By hand: no reachable robots.txt | By hand |
+| LifeLine Animal Project | By hand: the site shows crawlers an anti-bot check | By hand: BetterImpact disallows its application pages |
+
+**What it changes.** Only `src/data/source-status.json`, and only to move a "last confirmed"
+timestamp forward (ISO 8601 UTC) when the page still shows every expected phrase. The site applies
+those timestamps on top of the hand-entered values in `catalog.ts`. A confirmation only counts for
+the status it confirmed, and never moves a newer hand check backwards. To avoid daily churn, a
+timestamp is rewritten only once it's a third of the way to going stale (10 days for waitlists and
+opening dates, 30 days for details). Re-running with the same evidence produces identical output.
+
+**What it never does.** It never changes a status, date, age, link or listing, never removes a
+listing, and never invents a replacement URL. A failed request, robots.txt refusal, anti-bot page,
+timeout or unexpected response is reported as a warning and changes nothing. Missing or changed
+wording becomes a review item, even if the page looks like it opened sign-up. When confirmations stop,
+the existing freshness rules take over: the listing shows "Openings not confirmed" with the last
+check date (7 days for events, 14 for ongoing roles, 30 for waitlists and opening dates).
+
+**How results arrive.**
+- When `source-status.json` changes, the workflow runs the tests, typecheck, lint, catalog check
+  and build, then opens or updates one pull request from the `automation/catalog-status` branch.
+  Nothing is pushed to `main`; merging the PR publishes the new dates.
+- When something needs a person (wording changed, a date moved, an event ended, a status went
+  stale, a link broke or redirected), it opens or updates one issue labelled `catalog-review`, and
+  closes it when nothing needs review.
+- Each run's full report is on the run's summary page in the Actions tab.
+
+**Being a good citizen.** The checker identifies itself as `VolunLocateBot`, reads robots.txt for
+every site and redirect, treats an unreachable robots.txt as "don't crawl", waits at least 2
+seconds between requests to the same site (longer if Crawl-delay asks), retries only once, uses
+20-second timeouts, and never logs in, runs JavaScript or tries to get past an anti-bot check.
+
+**One-time setup.** In the repository settings under Actions → General → Workflow permissions,
+enable "Allow GitHub Actions to create and approve pull requests". Without it the workflow can
+check pages but can't open its pull request. No secrets are needed; it uses the built-in
+`GITHUB_TOKEN`, limited to this repository.

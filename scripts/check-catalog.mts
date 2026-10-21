@@ -3,17 +3,24 @@
 //   npm run catalog:check            # data checks only
 //   npm run catalog:check -- --links # also request every signup, source and image URL
 //
-// Exits with status 1 when there are errors (past events, stale or malformed listings,
-// broken links).
+// Exits with status 1 when there are errors (malformed listings, broken links).
+// Ended events and listings past their re-verification date are already hidden on
+// the site, so they're reported under "Needs review" without failing the check
+// (the daily automatic check would otherwise fail every time an event passes).
+// Pass --strict to treat them as errors.
 
-import { CATALOG } from "@/data/catalog";
+import { getEvents } from "@/lib/events";
 import { EXCLUSIONS } from "@/data/catalog-exclusions";
 import { availabilityView } from "@/lib/availability";
 import { catalogProblems } from "@/lib/catalog-rules";
 import { isCurrent, REVERIFY_AFTER_DAYS } from "@/lib/opportunities";
 
+// The catalog as the site shows it, with the automatic checker's confirmations applied.
+const CATALOG = getEvents();
 const now = new Date();
+const strict = process.argv.includes("--strict");
 const errors: string[] = [];
+const review: string[] = [];
 const gaps: string[] = [];
 
 for (const problem of catalogProblems(CATALOG)) errors.push(problem);
@@ -21,7 +28,7 @@ for (const problem of catalogProblems(CATALOG)) errors.push(problem);
 for (const o of CATALOG) {
   const label = `${o.id} (${o.organizer})`;
   if (!isCurrent(o, now)) {
-    errors.push(
+    (strict ? errors : review).push(
       o.kind === "event"
         ? `${label}: event has ended; remove it`
         : `${label}: not re-verified in ${REVERIFY_AFTER_DAYS} days; re-check the source and update lastVerifiedAt`,
@@ -100,6 +107,7 @@ console.log(
     `${CATALOG.filter((o) => availabilityView(o, now).status === "open").length} with sign-up confirmed open. ` +
     `${EXCLUSIONS.length} candidates excluded (see catalog-exclusions.ts).\n`,
 );
+if (review.length) console.log(`Needs review (${review.length}):\n${review.map((r) => `  ! ${r}`).join("\n")}\n`);
 if (gaps.length) console.log(`Gaps (${gaps.length}):\n${gaps.map((g) => `  - ${g}`).join("\n")}\n`);
 if (errors.length) {
   console.log(`Errors (${errors.length}):\n${errors.map((e) => `  ✗ ${e}`).join("\n")}`);
