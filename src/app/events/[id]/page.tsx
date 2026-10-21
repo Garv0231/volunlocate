@@ -23,15 +23,20 @@ export async function generateMetadata({ params }: PageProps<"/events/[id]">): P
   };
 }
 
-export default async function EventPage({ params }: PageProps<"/events/[id]">) {
-  const { id } = await params;
-  if (!getEventInfo(id)) notFound();
-
+// `params` is URL data, so it's read inside <Suspense>: the page container and
+// skeleton form the route's shared shell, which makes navigation instant.
+export default function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
       <Suspense fallback={<DetailSkeleton />}>
-        <EventDetail id={id} />
+        <EventForParams params={params} />
       </Suspense>
     </div>
   );
+}
+
+async function EventForParams({ params }: Pick<PageProps<"/events/[id]">, "params">) {
+  const { id } = await params;
+  if (!getEventInfo(id)) notFound();
+  return <EventDetail id={id} />;
 }
