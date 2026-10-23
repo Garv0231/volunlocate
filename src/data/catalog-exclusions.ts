@@ -1,4 +1,5 @@
-// Candidates researched on 2026-10-18 but left out of the catalog, and why.
+// Candidates researched on 2026-10-18 (and 2026-10-23) but left out of the
+// catalog, and why.
 // Revisit these when the missing information becomes available. This list is
 // documentation only; nothing here is shown on the site.
 
@@ -83,10 +84,54 @@ export const EXCLUSIONS: Exclusion[] = [
     reason: "No upcoming volunteer-specific events were on the public calendar on 2026-10-18.",
   },
   {
-    name: "The Place of Forsyth County, Friendship Circle of Atlanta, The Drake House",
+    name: "The Place of Forsyth County, The Drake House",
     organizer: "Various",
     url: "",
     reason: "Volunteer age rules and sign-up pages couldn't be confirmed on official pages.",
+  },
+  {
+    name: "Teen volunteers",
+    organizer: "Friendship Circle of Atlanta",
+    url: "https://www.fcatlanta.org/teen-volunteers",
+    reason:
+      "Rechecked 2026-10-23: the teen intake form and meeting process are published, but the page states no minimum age and doesn't say where teen programs meet.",
+  },
+  {
+    name: "2026 Eco-Stewardship program",
+    organizer: "City of Sandy Springs",
+    url: "https://www.sandyspringsga.gov/sandy-springs-eco-stewardship-program/",
+    reason: "A full-course commitment from April 25 to December 18, 2026, already under way; no minimum age stated (\"adults and older teens\").",
+  },
+  {
+    name: "Rivers Alive cleanups (Milton, Roswell)",
+    organizer: "City of Milton / City of Roswell",
+    url: "https://www.miltonga.gov",
+    reason:
+      "No 2026 Milton cleanup had been announced on 2026-10-23 (2025's was November 2). Roswell's 2026 cleanup was September 19, already past.",
+  },
+  {
+    name: "City volunteer program (POINT)",
+    organizer: "City of Johns Creek",
+    url: "https://johnscreekga.gov/community/volunteer",
+    reason: "The city's site refused our request (HTTP 403), so events, ages and sign-up details couldn't be verified.",
+  },
+  {
+    name: "Meals on Wheels and other volunteering",
+    organizer: "Senior Services North Fulton",
+    url: "",
+    reason: "Delivery drivers must be over 21; no official page found stating an age policy for other roles.",
+  },
+  {
+    name: "Shelter volunteering",
+    organizer: "Forsyth County Humane Society",
+    url: "",
+    reason: "The only age policy found was a 2018 form, not a current official page.",
+  },
+  {
+    name: "Second Saturday volunteer day, November 14, 2026",
+    organizer: "Dunwoody Nature Center",
+    url: "https://dunwoodynature.app.neoncrm.com/forms/28",
+    reason: "The sign-up form listed only December 12 on 2026-10-23, so November wasn't added.",
   },
   {
     name: "Hands On Atlanta and United Way of Greater Atlanta listings",
