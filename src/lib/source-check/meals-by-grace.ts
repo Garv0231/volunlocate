@@ -79,7 +79,19 @@ export function parseCalendar(html: string): CalendarParse {
 
 export type CalendarVerdict =
   | { kind: "observed"; status: "open" | "full"; detail: string; open: number; full: number }
-  | { kind: "inconclusive"; reason: string };
+  | {
+      kind: "inconclusive";
+      reason: string;
+      /** The same finding in plain words for students. */
+      studentReason: string;
+    };
+
+const STUDENT_REASONS = {
+  none: "the calendar showed no upcoming shifts for this role.",
+  unclear: "the calendar didn't clearly show whether upcoming shifts were open.",
+  shortFull: "every shift on the calendar was full, and later dates weren't posted yet.",
+  layout: "the calendar page didn't show shifts in the expected format.",
+};
 
 /**
  * The availability one listing's upcoming shifts show. Shifts on or before today
@@ -98,12 +110,15 @@ export function verdictFor(
 ): CalendarVerdict {
   const today = dateKey(now, timeZone);
   const upcoming = shifts.filter((s) => listing.names.test(s.name) && s.date > today);
-  if (upcoming.length === 0) return { kind: "inconclusive", reason: `no upcoming ${listing.shifts} on the calendar` };
+  if (upcoming.length === 0) {
+    return { kind: "inconclusive", reason: `no upcoming ${listing.shifts} on the calendar`, studentReason: STUDENT_REASONS.none };
+  }
   const unclear = upcoming.filter((s) => s.state === "ambiguous" || s.state === "none");
   if (unclear.length) {
     return {
       kind: "inconclusive",
       reason: `${unclear.length} upcoming ${listing.shifts} show neither a clear "Register to Serve" link nor "FULL"`,
+      studentReason: STUDENT_REASONS.unclear,
     };
   }
   const open = upcoming.filter((s) => s.state === "register").length;
@@ -122,6 +137,7 @@ export function verdictFor(
     return {
       kind: "inconclusive",
       reason: `all ${full} visible upcoming ${listing.shifts} are FULL, but the calendar only shows shifts through ${lastVisible}, less than ${FULL_MIN_VISIBLE_DAYS} days ahead, so later shifts may be open`,
+      studentReason: STUDENT_REASONS.shortFull,
     };
   }
   return {
@@ -143,7 +159,9 @@ export function evaluateCalendar(
   if (!page.ok) return listings.map((l) => ({ listingId: l.listingId, verdict: { kind: "failed", page } }));
   const parsed = parseCalendar(page.text);
   return listings.map((l) => {
-    if (!parsed.ok) return { listingId: l.listingId, verdict: { kind: "inconclusive", reason: parsed.reason } };
+    if (!parsed.ok) {
+      return { listingId: l.listingId, verdict: { kind: "inconclusive", reason: parsed.reason, studentReason: STUDENT_REASONS.layout } };
+    }
     const timeZone = catalog.find((o) => o.id === l.listingId)!.timeZone;
     return { listingId: l.listingId, verdict: verdictFor(l, parsed.shifts, now, timeZone) };
   });

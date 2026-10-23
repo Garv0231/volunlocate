@@ -20,6 +20,12 @@ export interface SourceStatusEntry {
     /** Present for observations from a sign-up calendar: what it showed, in our own words. */
     detail?: string;
   };
+  /**
+   * A later successful check that couldn't confirm `status` (the status shown at the
+   * time). The site then shows "Openings not confirmed" while keeping the last
+   * reliable status and date as history. Failed requests never set this.
+   */
+  unconfirmed?: { status: AvailabilityStatus; since: string; reason: string };
 }
 
 export interface SourceStatusFile {
@@ -78,6 +84,18 @@ export function withSourceStatus(opportunity: Opportunity, entry: SourceStatusEn
   ) {
     const checkedAt = later(availability.checkedAt, entry.availability.confirmedAt);
     if (checkedAt !== availability.checkedAt) availability = { ...availability, checkedAt };
+  }
+  // Applies only to the status it was about, and only while it's newer than the last
+  // confirmation (hand check or observation) of that status.
+  const unconfirmed = entry.unconfirmed;
+  if (
+    unconfirmed &&
+    availability.status !== "unverified" &&
+    unconfirmed.status === availability.status &&
+    unconfirmed.reason?.trim() &&
+    observationSupersedes(unconfirmed.since, availability.checkedAt, opportunity.timeZone)
+  ) {
+    availability = { ...availability, unconfirmedAt: unconfirmed.since, unconfirmedReason: unconfirmed.reason };
   }
   if (lastVerifiedAt === opportunity.lastVerifiedAt && availability === opportunity.availability) return opportunity;
   return { ...opportunity, lastVerifiedAt, availability };

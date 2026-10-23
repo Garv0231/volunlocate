@@ -173,7 +173,9 @@ export function EventDetail({ id }: { id: string }) {
                   <AvailabilityBadge view={availability} />
                   <span className="mt-2 block text-muted">{availability.detail}</span>
                   <span className="mt-1 block text-xs text-muted">
-                    {availability.checkedOn && !availability.outdated
+                    {availability.unconfirmedOn
+                      ? `Last confirmed ${availability.checkedOn}; a check on ${availability.unconfirmedOn} couldn't confirm it.`
+                      : availability.checkedOn && !availability.outdated
                       ? `Sign-up page checked ${availability.checkedOn}. Openings change, so confirm on the organizer's site.`
                       : availability.checkedOn
                         ? "Not re-checked recently."

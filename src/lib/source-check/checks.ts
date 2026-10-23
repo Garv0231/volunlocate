@@ -35,6 +35,11 @@ export type ListingCheck =
       availabilityObserved?: { status: "open" | "full"; detail: string; summary: string } | null;
       /** Why a person should look, when the page couldn't be read with certainty. */
       reviewReason?: string;
+      /**
+       * The page was read, but its evidence doesn't support the listing's current
+       * availability status (in plain words for students). Never set by a failed request.
+       */
+      availabilityUnsupported?: string;
       /** Expected evidence that wasn't on the page. Non-empty means a person should look. */
       missing: string[];
       redirectedTo: string | null;
@@ -92,11 +97,17 @@ export function evaluatePhraseCheck(check: PhraseCheck, page: FetchOutcome, cata
     const missing = check.details.filter((p) => !containsPhrase(text, p));
     const detailsConfirmed = missing.length === 0;
     let availabilityConfirmed: AvailabilityStatus | null = null;
+    let availabilityUnsupported: string | undefined;
     if (check.availability) {
       const absent = check.availability.phrases.filter((p) => !containsPhrase(text, p));
       const listing = catalog.find((o) => o.id === listingId);
       if (absent.length) {
         missing.push(...absent);
+        // Only about the status this check exists to confirm; a status changed by
+        // hand since isn't undermined by this check's wording.
+        if (listing?.availability.status === check.availability.status) {
+          availabilityUnsupported = "the organization's page no longer showed the wording this status was based on.";
+        }
       } else if (listing && listing.availability.status !== check.availability.status) {
         missing.push(
           `catalog says "${listing.availability.status}" but this check proves "${check.availability.status}"; update one of them`,
@@ -112,6 +123,7 @@ export function evaluatePhraseCheck(check: PhraseCheck, page: FetchOutcome, cata
       outcome: "checked",
       detailsConfirmed,
       availabilityConfirmed,
+      availabilityUnsupported,
       missing,
       redirectedTo: redirectedTo(page),
     };
@@ -174,7 +186,10 @@ export async function runChecks(catalog: Opportunity[], getter: PageGetter, now:
               }
             : null,
         reviewReason:
-          verdict.kind === "inconclusive" ? `${verdict.reason}. The last reliable status is kept.` : undefined,
+          verdict.kind === "inconclusive"
+            ? `${verdict.reason}. The last reliable status is kept as history and shown as "Openings not confirmed".`
+            : undefined,
+        availabilityUnsupported: verdict.kind === "inconclusive" ? verdict.studentReason : undefined,
         missing: [],
         redirectedTo: fetched.ok ? redirectedTo(fetched) : null,
       });
@@ -217,6 +232,8 @@ export function applyChecks(
   for (const o of catalog) {
     const entry: SourceStatusEntry = { ...previous.listings[o.id] };
     const effective = withStatus(o, previous.listings[o.id]);
+    // Shown as "Openings not confirmed" after an earlier check couldn't confirm it.
+    const wasUnconfirmed = Boolean(effective.availability.unconfirmedAt);
     for (const c of checks.filter((x) => x.listingId === o.id && x.outcome === "checked")) {
       if (c.outcome !== "checked") continue;
       if (c.detailsConfirmed && ageDays(effective.lastVerifiedAt, now) >= REVERIFY_AFTER_DAYS * REFRESH_FRACTION) {
@@ -226,19 +243,29 @@ export function applyChecks(
       if (observed) {
         // A changed status is written at once; the same status follows the refresh rule.
         const window = AVAILABILITY_FRESH_DAYS[observed.status][o.kind];
+        // An unconfirmed status that's supported again is re-confirmed at once.
         if (
           observed.status !== effective.availability.status ||
+          wasUnconfirmed ||
           ageDays(effective.availability.checkedAt, now) >= window * REFRESH_FRACTION
         ) {
           entry.availability = { status: observed.status, confirmedAt: stamp, detail: observed.detail };
+          delete entry.unconfirmed;
         }
       }
       const status = c.availabilityConfirmed;
       if (status && status !== "unverified" && status === o.availability.status) {
         const window = AVAILABILITY_FRESH_DAYS[status][o.kind];
-        if (ageDays(effective.availability.checkedAt, now) >= window * REFRESH_FRACTION) {
+        if (wasUnconfirmed || ageDays(effective.availability.checkedAt, now) >= window * REFRESH_FRACTION) {
           entry.availability = { status, confirmedAt: stamp };
+          delete entry.unconfirmed;
         }
+      }
+      // The page was read but doesn't support the current status: stop presenting it
+      // as current. The status and its date are kept; nothing is refreshed or guessed.
+      // The first such check's time is kept, so repeated runs don't churn.
+      if (c.availabilityUnsupported && effective.availability.status !== "unverified" && !wasUnconfirmed) {
+        entry.unconfirmed = { status: effective.availability.status, since: stamp, reason: c.availabilityUnsupported };
       }
     }
     // Drop a confirmation for a status the catalog no longer has, an observation
@@ -253,10 +280,25 @@ export function applyChecks(
     ) {
       delete entry.availability;
     }
-    if (entry.detailsVerifiedAt || entry.availability) {
+    // Drop an "unconfirmed" marker that no longer applies: the status changed, a newer
+    // confirmation or hand check exists, or the marker is malformed.
+    if (entry.unconfirmed) {
+      const shown = withStatus(o, { ...entry, unconfirmed: undefined }).availability;
+      const { status: markedStatus, since, reason } = entry.unconfirmed;
+      if (
+        shown.status === "unverified" ||
+        markedStatus !== shown.status ||
+        !reason?.trim() ||
+        !observationSupersedes(since, shown.checkedAt, o.timeZone)
+      ) {
+        delete entry.unconfirmed;
+      }
+    }
+    if (entry.detailsVerifiedAt || entry.availability || entry.unconfirmed) {
       listings[o.id] = {
         ...(entry.detailsVerifiedAt ? { detailsVerifiedAt: entry.detailsVerifiedAt } : {}),
         ...(entry.availability ? { availability: entry.availability } : {}),
+        ...(entry.unconfirmed ? { unconfirmed: entry.unconfirmed } : {}),
       };
     }
   }
@@ -352,6 +394,13 @@ export function buildReport(
           : `${name(o.id)}: "${after.availability.status}" re-confirmed ${after.availability.confirmedAt}`,
       );
     }
+    if (after?.unconfirmed && after.unconfirmed.since !== before?.unconfirmed?.since) {
+      updates.push(
+        `${name(o.id)}: "${after.unconfirmed.status}" is no longer confirmed (${after.unconfirmed.reason.replace(/\.$/, "")}); the site shows "Openings not confirmed" and keeps the last confirmed date`,
+      );
+    } else if (before?.unconfirmed && !after?.unconfirmed) {
+      updates.push(`${name(o.id)}: no longer marked unconfirmed (confirmed again, or superseded by a hand check)`);
+    }
     if (o.kind === "event" && eventEnd(o) <= now) {
       actions.push(`${name(o.id)}: ended ${isoTimestamp(eventEnd(o))}. It's hidden on the site; remove it from catalog.ts.`);
       continue;
@@ -388,7 +437,7 @@ export function buildReport(
   const markdown = [
     `## Catalog check, ${isoTimestamp(now)}`,
     "",
-    `Checked ${okSources} of ${allSources} official pages successfully. ${updates.length} timestamp update(s); ${actions.length} item(s) need review; ${warnings.length} warning(s).`,
+    `Checked ${okSources} of ${allSources} official pages successfully. ${updates.length} update(s) to source-status.json; ${actions.length} item(s) need review; ${warnings.length} warning(s).`,
     "",
     `Most recent confirmation recorded in source-status.json: ${latest ?? "none yet"}.`,
     "",

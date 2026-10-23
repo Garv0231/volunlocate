@@ -48,6 +48,14 @@ export interface SignupAvailability {
   checkedAt: string | null;
   /** What the page showed, or why it couldn't be checked, in plain words for students. */
   detail: string;
+  /**
+   * Set (from the automatic checker's results) when a later successful check of the
+   * official page couldn't confirm this status. The status, checkedAt and detail stay
+   * as the last reliable result, and the site shows "Openings not confirmed".
+   */
+  unconfirmedAt?: string;
+  /** Why the later check couldn't confirm it, in plain words for students. */
+  unconfirmedReason?: string;
 }
 
 /**

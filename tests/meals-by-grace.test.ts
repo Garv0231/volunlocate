@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { CATALOG } from "@/data/catalog";
 import { MEALS_BY_GRACE_CALENDAR, ROBOTS_EXCEPTIONS } from "@/data/source-checks";
+import { availabilityView, signupAction } from "@/lib/availability";
 import { availabilityProblems } from "@/lib/catalog-rules";
 import { applyChecks, buildReport, runChecks, serializeStatus } from "@/lib/source-check/checks";
 import { type FetchLike, type FetchOutcome, PoliteFetcher } from "@/lib/source-check/fetcher";
@@ -215,7 +216,7 @@ describe("Meals by Grace in the full check", () => {
     assert.equal(serializeStatus(again), serializeStatus(next));
   });
 
-  test("no matching shifts, a changed layout or unexpected wording keep the last reliable status", async () => {
+  test("no matching shifts, a changed layout or unexpected wording keep the last status as history but stop confirming it", async () => {
     const previous: SourceStatusFile = {
       listings: {
         [SUNDAY_ID]: { availability: { status: "full", confirmedAt: "2026-10-20T10:00:00Z", detail: "Every upcoming Sunday Service shift on the Meals by Grace calendar was marked FULL." } },
@@ -230,9 +231,15 @@ describe("Meals by Grace in the full check", () => {
       const { checks, by } = await check(html);
       const sunday = by(SUNDAY_ID);
       assert.ok(sunday.outcome === "checked" && sunday.availabilityObserved === null && sunday.reviewReason);
-      assert.deepEqual(applyChecks(CATALOG, previous, checks, NOW, withSourceStatus).listings[SUNDAY_ID], previous.listings[SUNDAY_ID]);
-      const report = buildReport(CATALOG, previous, previous, checks, NOW, withSourceStatus);
+      const next = applyChecks(CATALOG, previous, checks, NOW, withSourceStatus);
+      // The last reliable observation is kept unchanged (no refreshed timestamp)...
+      assert.deepEqual(next.listings[SUNDAY_ID].availability, previous.listings[SUNDAY_ID].availability);
+      // ...and marked unconfirmed, so it isn't presented as current.
+      assert.equal(next.listings[SUNDAY_ID].unconfirmed?.status, "full");
+      assert.equal(next.listings[SUNDAY_ID].unconfirmed?.since, "2026-10-21T14:00:00Z");
+      const report = buildReport(CATALOG, previous, next, checks, NOW, withSourceStatus);
       assert.ok(report.actions.some((a) => a.includes(SUNDAY_ID) && a.includes("last reliable status is kept")));
+      assert.ok(report.updates.some((u) => u.includes(SUNDAY_ID) && u.includes("no longer confirmed")));
     }
   });
 
@@ -393,4 +400,111 @@ describe("regressions from the PR #5 review", () => {
     const elsewhere = await f.get("https://mealsbygrace.org/Calendar.aspx");
     assert.equal(!elsewhere.ok && elsewhere.kind, "robots-disallowed", "the other site's robots.txt applies, not the exception");
   });
+});
+
+describe("unconfirmed availability (limited calendar, ambiguous evidence)", () => {
+  const OCT_23 = new Date("2026-10-23T14:00:00Z");
+  const sunday = CATALOG.find((o) => o.id === SUNDAY_ID)!;
+  const runAt = async (html: string | FetchOutcome, now: Date, previous: SourceStatusFile = EMPTY) => {
+    const outcome = typeof html === "string" ? page(html) : html;
+    const checks = (
+      await runChecks(CATALOG, { get: async (url) => (url === MEALS_BY_GRACE_CALENDAR.url ? outcome : { ok: false, url, kind: "network", status: null, message: "not mocked", redirects: [] }) }, now)
+    ).filter((c) => c.listingId.startsWith("meals-by-grace"));
+    return { checks, next: applyChecks(CATALOG, previous, checks, now, withSourceStatus) };
+  };
+  // Oct 23: every remaining October Sunday shift is full; nothing later is posted yet.
+  const LIMITED_FULL = calendar([shift("Sunday Service -", "10/25/2026", "full")], [shift("Stock Pantry", "10/27/2026", "full")]);
+
+  test("Meals by Grace with a limited, all-full calendar: open becomes unconfirmed, never full", async () => {
+    assert.equal(sunday.availability.status, "open");
+    assert.equal(sunday.availability.checkedAt, "2026-10-19");
+    const { next } = await runAt(LIMITED_FULL, OCT_23);
+    const entry = next.listings[SUNDAY_ID];
+    assert.equal(entry.availability, undefined, "no new observation: the calendar didn't prove full");
+    assert.deepEqual(entry.unconfirmed, {
+      status: "open",
+      since: "2026-10-23T14:00:00Z",
+      reason: "every shift on the calendar was full, and later dates weren't posted yet.",
+    });
+    const shown = withSourceStatus(sunday, entry);
+    assert.equal(shown.availability.status, "open", "the last reliable status is kept as history");
+    assert.equal(shown.availability.checkedAt, "2026-10-19", "and its date isn't refreshed");
+    assert.deepEqual(availabilityProblems(shown), []);
+    const view = availabilityView(shown, OCT_23);
+    assert.equal(view.status, "unverified");
+    assert.equal(view.label, "Openings not confirmed");
+    assert.match(view.detail, /When last confirmed on Monday, October 19, 2026: sign-up open\. A check on Friday, October 23, 2026 couldn't confirm it: every shift on the calendar was full/);
+    const action = signupAction(shown, OCT_23);
+    assert.equal(action.primary, false);
+    assert.equal(action.label, "See what's open on the Meals by Grace calendar");
+  });
+
+  test("repeated inconclusive runs keep the first unconfirmed time (no churn)", async () => {
+    const first = await runAt(LIMITED_FULL, OCT_23);
+    const second = await runAt(LIMITED_FULL, new Date("2026-10-24T14:00:00Z"), first.next);
+    assert.equal(serializeStatus(second.next), serializeStatus(first.next));
+  });
+
+  test("ambiguous wording also stops confirming open, but isn't called full", async () => {
+    const { next } = await runAt(calendar([shift("Sunday Service -", "10/25/2026", "odd")], [shift("Sunday Service -", "11/22/2026", "full")]), OCT_23);
+    assert.equal(next.listings[SUNDAY_ID].availability, undefined);
+    assert.equal(next.listings[SUNDAY_ID].unconfirmed?.status, "open");
+  });
+
+  test("source failures never mark anything unconfirmed", async () => {
+    for (const kind of ["network", "timeout", "blocked", "robots-disallowed", "http-error"] as const) {
+      const { next } = await runAt({ ok: false, url: MEALS_BY_GRACE_CALENDAR.url, kind, status: null, message: kind, redirects: [] }, OCT_23);
+      assert.deepEqual(next, EMPTY, kind);
+    }
+  });
+
+  test("a genuinely full calendar (14+ days visible) is recorded as full and clears unconfirmed", async () => {
+    const before = (await runAt(LIMITED_FULL, OCT_23)).next;
+    const fullPage = calendar(
+      [shift("Sunday Service -", "10/25/2026", "full")],
+      [shift("Sunday Service -", "11/01/2026", "full"), shift("Sunday Service -", "11/08/2026", "full")],
+    );
+    const { next } = await runAt(fullPage, new Date("2026-10-24T14:00:00Z"), before);
+    const entry = next.listings[SUNDAY_ID];
+    assert.equal(entry.availability?.status, "full");
+    assert.equal(entry.unconfirmed, undefined);
+    assert.equal(availabilityView(withSourceStatus(sunday, entry), new Date("2026-10-24T15:00:00Z")).status, "full");
+  });
+
+  test("a confirmed open shift re-confirms open at once and clears unconfirmed", async () => {
+    const before = (await runAt(LIMITED_FULL, OCT_23)).next;
+    const { next } = await runAt(calendar([shift("Sunday Service -", "11/01/2026", "register")]), new Date("2026-10-24T14:00:00Z"), before);
+    const entry = next.listings[SUNDAY_ID];
+    assert.deepEqual(entry.availability, {
+      status: "open",
+      confirmedAt: "2026-10-24T14:00:00Z",
+      detail: "The Meals by Grace calendar showed upcoming Sunday Service shifts open for registration.",
+    });
+    assert.equal(entry.unconfirmed, undefined);
+    assert.equal(availabilityView(withSourceStatus(sunday, entry), new Date("2026-10-24T15:00:00Z")).status, "open");
+  });
+
+  test("a newer hand check in the catalog supersedes the unconfirmed marker", async () => {
+    const before = (await runAt(LIMITED_FULL, OCT_23)).next;
+    const rechecked = { ...sunday, availability: { ...sunday.availability, checkedAt: "2026-10-23" } };
+    assert.equal(withSourceStatus(rechecked, before.listings[SUNDAY_ID]).availability.unconfirmedAt, undefined, "same-day hand check wins");
+    const catalog = CATALOG.map((o) => (o.id === SUNDAY_ID ? rechecked : o));
+    assert.equal(applyChecks(catalog, before, [], OCT_23, withSourceStatus).listings[SUNDAY_ID], undefined);
+  });
+
+  test("an unconfirmed marker for a different status, or a malformed one, is ignored and dropped", () => {
+    for (const unconfirmed of [
+      { status: "full" as const, since: "2026-10-23T14:00:00Z", reason: "x" },
+      { status: "open" as const, since: "2026-10-23T14:00:00Z", reason: " " },
+    ]) {
+      assert.equal(withSourceStatus(sunday, { unconfirmed }), sunday);
+      assert.deepEqual(applyChecks(CATALOG, { listings: { [SUNDAY_ID]: { unconfirmed } } }, [], OCT_23, withSourceStatus), EMPTY);
+    }
+  });
+});
+
+test("a hand-edited unconfirmed marker without a reason doesn't crash and is ignored", () => {
+  const sunday = CATALOG.find((o) => o.id === SUNDAY_ID)!;
+  const broken = { unconfirmed: { status: "open", since: "2026-10-23T14:00:00Z" } } as unknown as Parameters<typeof withSourceStatus>[1];
+  assert.equal(withSourceStatus(sunday, broken), sunday);
 });
