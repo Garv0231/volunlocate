@@ -10,7 +10,7 @@ import {
   type SourceStatusEntry,
   type SourceStatusFile,
 } from "@/lib/source-status";
-import { zonedParts } from "@/lib/time";
+import { formatLongDate, zonedParts } from "@/lib/time";
 import type { AvailabilityStatus, DatedOpportunity, Opportunity } from "@/lib/types";
 
 // The automatic catalog check: fetch permitted official pages, look for the
@@ -325,7 +325,27 @@ export interface CheckReport {
   updates: string[];
   /** Listings whose availability is only ever checked by hand, with the reason. */
   manualOnly: string[];
+  /** Hand-checked statuses that stop being shown as current within HAND_CHECK_DUE_DAYS. */
+  due: string[];
   markdown: string;
+}
+
+/** How far ahead the report lists hand-checked statuses that are about to go stale. */
+export const HAND_CHECK_DUE_DAYS = 3;
+
+/**
+ * When a hand-checked status stops being shown as current, if that's within
+ * HAND_CHECK_DUE_DAYS. Null when it isn't due: no checked status, already stale or
+ * unconfirmed (reported elsewhere), or a dated event that ends before then. Only
+ * reports; it never changes a status.
+ */
+export function handCheckDue(effective: Opportunity, now: Date): Date | null {
+  const { status, checkedAt, unconfirmedAt } = effective.availability;
+  if (status === "unverified" || checkedAt === null || unconfirmedAt) return null;
+  const expires = new Date(checkedDate(checkedAt).getTime() + AVAILABILITY_FRESH_DAYS[status][effective.kind] * DAY_MS);
+  if (expires <= now || expires.getTime() - now.getTime() > HAND_CHECK_DUE_DAYS * DAY_MS) return null;
+  if (effective.kind === "event" && eventEnd(effective) <= expires) return null;
+  return expires;
 }
 
 const FAILURE_LABEL: Record<FetchFailureKind, string> = {
@@ -352,6 +372,7 @@ export function buildReport(
   const confirmed: string[] = [];
   const updates: string[] = [];
   const manualOnly: string[] = [];
+  const due: string[] = [];
   const detailsChecked = new Set([
     ...PHRASE_CHECKS.flatMap((c) => c.listingIds),
     ...catalog.filter((o) => TREES_ATLANTA_EVENT.test(o.sourceUrl)).map((o) => o.id),
@@ -420,6 +441,13 @@ export function buildReport(
       ? null
       : manualAvailabilityReason(o.signup.url);
     if (reason) manualOnly.push(`${name(o.id)}: ${reason}`);
+    const dueAt = reason ? handCheckDue(effective, now) : null;
+    if (dueAt) {
+      const source = o.sourceUrl !== o.signup.url ? ` (official source: ${o.sourceUrl})` : "";
+      due.push(
+        `${name(o.id)}: "${view.label}", last confirmed ${view.checkedOn}. Shown as "Openings not confirmed" from ${formatLongDate(dueAt, o.timeZone)} unless re-checked. Check the official sign-up page: ${o.signup.url}${source}`,
+      );
+    }
     if (!detailsChecked.has(o.id)) {
       manualOnly.push(`${name(o.id)}: details (ages, descriptions) are checked by hand; its official page isn't checked automatically.`);
     }
@@ -437,11 +465,12 @@ export function buildReport(
   const markdown = [
     `## Catalog check, ${isoTimestamp(now)}`,
     "",
-    `Checked ${okSources} of ${allSources} official pages successfully. ${updates.length} update(s) to source-status.json; ${actions.length} item(s) need review; ${warnings.length} warning(s).`,
+    `Checked ${okSources} of ${allSources} official pages successfully. ${updates.length} update(s) to source-status.json; ${actions.length} item(s) need review; ${due.length} hand check(s) due; ${warnings.length} warning(s).`,
     "",
     `Most recent confirmation recorded in source-status.json: ${latest ?? "none yet"}.`,
     "",
     section("Needs review", actions, "Nothing needs review."),
+    section(`Due for a hand check (within ${HAND_CHECK_DUE_DAYS} days)`, due, "No hand checks due."),
     section("Warnings: couldn't check or link changed (nothing was changed)", warnings, "No warnings."),
     section("Written to source-status.json", updates, "No changes."),
     section("Confirmed on the official page", confirmed, "Nothing confirmed this run."),
@@ -449,5 +478,5 @@ export function buildReport(
     manualOnly.map((m) => `- ${m}`).join("\n"),
     "\n</details>\n",
   ].join("\n");
-  return { actions, warnings, confirmed, updates, manualOnly, markdown };
+  return { actions, warnings, confirmed, updates, manualOnly, due, markdown };
 }

@@ -8,7 +8,7 @@
 // never printed.
 
 import { readFileSync } from "node:fs";
-import { restApi, syncPullRequest, syncReviewIssue } from "@/lib/automation/github-sync";
+import { restApi, reviewItemCount, syncPullRequest, syncReviewIssue } from "@/lib/automation/github-sync";
 
 function arg(flag: string): string | null {
   const i = process.argv.indexOf(flag);
@@ -46,13 +46,13 @@ if (command === "pr") {
 } else if (command === "issue") {
   const summaryFile = arg("--summary");
   if (!summaryFile) throw new Error("--summary is required");
-  const { actions } = JSON.parse(readFileSync(summaryFile, "utf8")) as { actions: number };
+  const summary = JSON.parse(readFileSync(summaryFile, "utf8")) as { actions: number; due?: number };
   console.log(
     await syncReviewIssue(api, {
       repo,
       label: "catalog-review",
       title: "Catalog needs review",
-      actions,
+      actions: reviewItemCount(summary),
       body,
       runUrl,
     }),

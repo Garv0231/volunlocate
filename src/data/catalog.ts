@@ -338,22 +338,6 @@ export const CATALOG: Opportunity[] = [
 
   ongoing({
     ...ACFB_COMMON,
-    id: "acfb-hunger-action-center",
-    title: "Volunteer Shift at the Hunger Action Center",
-    summary: "Volunteer at the Atlanta Community Food Bank's Hunger Action Center warehouse.",
-    description:
-      "The Hunger Action Center is the Atlanta Community Food Bank's warehouse. Choose an open shift there on ACFB's volunteer calendar.",
-    tags: ["Indoors", "Family friendly"],
-    venueName: "ACFB Hunger Action Center",
-    address: "3400 N Desert Dr, Atlanta, GA 30344",
-    city: "Atlanta",
-    zip: "30344",
-    lat: 33.65816,
-    lng: -84.49501,
-    locationPrecision: "address",
-  }),
-  ongoing({
-    ...ACFB_COMMON,
     id: "acfb-marietta-community-food-center",
     title: "Volunteer at the Marietta Community Food Center",
     summary: "Help ACFB's Marietta Community Food Center provide food directly to families.",
@@ -428,6 +412,7 @@ export const CATALOG: Opportunity[] = [
     venueName: "Meals by Grace",
     minAge: null,
     ageNote: "Children as young as middle-school age may volunteer in the pantry if a parent also serves and supervises them.",
+    childrenNeedAdult: true,
     image: {
       url: "https://mealsbygrace.org/images/new/volunteer2.jpg",
       alt: "A young volunteer stocking pantry shelves at Meals by Grace",
@@ -627,6 +612,7 @@ export const CATALOG: Opportunity[] = [
     minAge: 10,
     ageNote:
       "Walkers and waders must be at least 10, solo paddlers at least 15, and tandem paddlers at least 10 with an adult who is 21 or older. Children must be supervised by an adult who stays on site the whole time.",
+    childrenNeedAdult: true,
     availability: {
       status: "not-yet-open",
       checkedAt: CHECKED_OCT_19_2026,
@@ -828,6 +814,7 @@ export const CATALOG: Opportunity[] = [
     minAge: 0,
     ageNote:
       "Dunwoody Nature Center says all ages are welcome, but children must be accompanied by an adult. It doesn't say up to what age, so teens coming alone should check with volunteer@dunwoodynature.org first.",
+    childrenNeedAdult: true,
     signup: {
       url: "https://dunwoodynature.app.neoncrm.com/forms/28",
       label: "Sign up on the Nature Center's form",

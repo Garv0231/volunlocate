@@ -189,8 +189,12 @@ export class PoliteFetcher {
     }
   }
 
-  /** GET a page if robots.txt allows it, following redirects. Never throws. */
-  async get(url: string): Promise<FetchOutcome> {
+  /**
+   * GET a page if robots.txt allows it, following redirects. Never throws.
+   * With `expect: "image"` (the link checker), the response must be an image and
+   * its body isn't read; `text` is then empty.
+   */
+  async get(url: string, { expect = "page" }: { expect?: "page" | "image" } = {}): Promise<FetchOutcome> {
     const redirects: string[] = [];
     const fail = (kind: FetchFailureKind, status: number | null, message: string): FetchOutcome => ({
       ok: false,
@@ -234,6 +238,11 @@ export class PoliteFetcher {
           return fail("http-error", res.status, `HTTP ${res.status}`);
         }
         const type = res.headers.get("content-type") ?? "";
+        if (expect === "image") {
+          await res.body?.cancel();
+          if (!/^image\//i.test(type)) return fail("malformed", res.status, `expected an image, got "${type || "none"}"`);
+          return { ok: true, url, finalUrl: current, status: res.status, redirects, text: "" };
+        }
         if (!TEXT_TYPES.test(type)) {
           await res.body?.cancel();
           return fail("malformed", res.status, `unexpected content type "${type || "none"}"`);

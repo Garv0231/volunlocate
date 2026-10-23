@@ -488,7 +488,7 @@ describe("combined filters over the real catalog", () => {
   test("ZIP + radius + ongoing + age 16 keeps only nearby ongoing roles a 16-year-old can do", () => {
     const results = run({ zip: "30009", radius: 15, type: "ongoing", age: 16 });
     assert.ok(results.some((r) => r.event.id === "nfcc-student-pantry-thrift"));
-    assert.ok(!results.some((r) => r.event.id === "acfb-hunger-action-center"), "29 mi away");
+    assert.ok(!results.some((r) => r.event.id === "acfb-stone-mountain-community-food-center"), "21 mi away");
     for (const { event, distance } of results) {
       assert.equal(event.kind, "ongoing");
       assert.ok(event.locationPrecision === "multiple" || (distance !== null && distance <= 15), event.id);
@@ -617,7 +617,7 @@ describe("sign-up availability", () => {
 
   test("VolunteerHub shift calendars are never marked open without a hand check", () => {
     const hub = CATALOG.filter((o) => o.signup.url.includes(".volunteerhub.com/"));
-    assert.equal(hub.length, 7);
+    assert.equal(hub.length, 6);
     for (const o of hub) {
       assert.ok(o.availability.status === "unverified" || o.availability.checkedAt !== null, o.id);
       assert.notEqual(o.availability.status, "open", `${o.id}: not checkable automatically`);

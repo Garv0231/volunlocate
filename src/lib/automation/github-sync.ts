@@ -123,6 +123,11 @@ export async function syncPullRequest(api: GitHubApi, opts: PullRequestSync): Pr
   return `Closed outdated pull request #${pr.number} and deleted branch ${opts.branch}.`;
 }
 
+/** Items that keep the review issue open: things to review plus hand checks coming due. */
+export function reviewItemCount(summary: { actions: number; due?: number }): number {
+  return summary.actions + (summary.due ?? 0);
+}
+
 export interface IssueSync {
   repo: string;
   label: string;

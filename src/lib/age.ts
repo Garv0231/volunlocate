@@ -24,6 +24,18 @@ export function guardianLabel(guardianRequiredUnder: number | null): string | nu
   return guardianRequiredUnder === null ? null : `Under ${guardianRequiredUnder} needs a parent`;
 }
 
+export const CHILDREN_NEED_ADULT = "Children need an adult (age not stated)";
+
+/**
+ * The adult-supervision label for cards and details: the precise age rule when the
+ * source gives one, otherwise the source's unspecified "children need an adult".
+ */
+export function supervisionLabel(
+  event: Pick<Opportunity, "guardianRequiredUnder" | "childrenNeedAdult">,
+): string | null {
+  return guardianLabel(event.guardianRequiredUnder) ?? (event.childrenNeedAdult ? CHILDREN_NEED_ADULT : null);
+}
+
 // Listings without a minimum age are kept: the student checks the signup page.
 // Recommended ages are guidance only and never exclude anyone.
 export function isAgeEligible({ minAge, maxAge }: AgeFields, age: number): boolean {
