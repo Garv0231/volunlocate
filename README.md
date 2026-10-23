@@ -2,7 +2,7 @@
 
 Student volunteer opportunity finder for Alpharetta and North Atlanta. Students enter a ZIP
 code, browse upcoming opportunities sorted by date and distance, open details with a signup
-link, and save favorites in their browser.
+link, save favorites in their browser, and keep a private log of their volunteer hours.
 
 Listings are real opportunities from local organizations, curated by hand from each
 organization's official website. VolunLocate never registers anyone: every listing links to the
@@ -33,7 +33,7 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
 | `src/config/site.ts` | App name, tagline, region, page size and storage key prefix. Change branding here. |
 | `src/config/image-sources.ts` | Official image hosts and paths that listing photos may load from. |
 | `src/app/globals.css` | Design tokens. Brand colors are the `--brand-*` variables. |
-| `src/app/` | Routes: `/` (search), `/events/[id]` (details), `/saved` (favorites). |
+| `src/app/` | Routes: `/` (search), `/events/[id]` (details), `/saved` (favorites), `/hours` (hour tracker). |
 | `src/components/` | UI components. |
 | `src/data/catalog.ts` | The curated catalog of real listings, with editing rules at the top. |
 | `src/data/catalog-exclusions.ts` | Candidates that were researched but left out, and why. |
@@ -45,6 +45,8 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
 | `src/data/ga-zip-centroids.json` | Georgia ZIP center points from the U.S. Census 2024 ZCTA Gazetteer. |
 | `src/lib/events.ts` | Data access over the catalog. Swap this for a database later; the UI won't need to change. |
 | `src/lib/filters.ts` | Filtering, sorting and URL query handling. |
+| `src/lib/hours.ts` | Hour tracker rules: validation, totals, goal, CSV export, backup and restore. |
+| `src/lib/hour-storage.ts` | The hour tracker's `localStorage` reads and writes, with in-memory fallback. |
 | `src/lib/types.ts` | The listing model shared by curated, collected and submitted opportunities. |
 | `scripts/build-zip-data.mjs` | Regenerates the ZIP file from a Census download. |
 
@@ -73,6 +75,17 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
   no age, `childrenNeedAdult` shows "Children need an adult (age not stated)". Neither affects
   the age filter.
 - **Favorites** are stored in `localStorage` on the student's device. There are no accounts.
+- **Volunteer hours** (`/hours`) are a self-reported log kept only in the student's browser, in
+  `localStorage` under `volunlocate:hours:v1`. Nothing is sent to a server, and VolunLocate doesn't
+  verify hours. Entries hold an organization, an activity, a date, hours in quarter-hour steps
+  and optional notes; the page shows totals for this month, this year and all time, and progress
+  toward an optional goal (all hours, or this year's). Students can download a CSV (oldest first,
+  with spreadsheet-formula characters neutralized) or a JSON backup, and restore a backup. A
+  restore is validated in full before anything changes, and asks for confirmation before it
+  replaces existing data. If stored data can't be read, it's never silently discarded: the page
+  says so, offers the original for download, and copies it to `volunlocate:hours:v1:unreadable`
+  before the next save. If the browser blocks storage, changes are kept in memory for that tab and
+  the page warns that they'll be lost.
 - **Dates and times** always render in Eastern Time. Date-dependent content renders in the
   browser, because pages are prerendered at build time.
 

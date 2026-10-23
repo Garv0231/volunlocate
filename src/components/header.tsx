@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart } from "lucide-react";
+import { Clock, Heart } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/logo";
@@ -17,6 +17,7 @@ export function Header() {
   const savedCount =
     ready && now ? getEvents().filter((e) => ids.includes(e.id) && isCurrent(e, now)).length : 0;
   const onSaved = pathname === "/saved";
+  const onHours = pathname === "/hours";
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-md">
@@ -24,11 +25,21 @@ export function Header() {
         <Link href="/" aria-label="Home" className="rounded-xl">
           <Logo />
         </Link>
-        <nav>
+        <nav className="flex items-center gap-1">
+          <Link
+            href="/hours"
+            aria-current={onHours ? "page" : undefined}
+            className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition-colors sm:px-4 ${
+              onHours ? "bg-brand-soft text-brand-strong" : "text-muted hover:bg-surface-muted hover:text-ink"
+            }`}
+          >
+            <Clock aria-hidden className="size-4" />
+            Hours
+          </Link>
           <Link
             href="/saved"
             aria-current={onSaved ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+            className={`flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition-colors sm:px-4 ${
               onSaved ? "bg-brand-soft text-brand-strong" : "text-muted hover:bg-surface-muted hover:text-ink"
             }`}
           >
