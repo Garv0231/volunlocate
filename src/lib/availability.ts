@@ -37,6 +37,8 @@ export interface AvailabilityView {
   checkedOn: string | null;
   /** True when the check is older than its freshness window. */
   outdated: boolean;
+  /** "October 23, 2026" when a later check couldn't confirm the status, else null. */
+  unconfirmedOn: string | null;
 }
 
 /** Hand-entered check dates ("YYYY-MM-DD") or machine-written ISO 8601 UTC timestamps. */
@@ -48,13 +50,27 @@ export function checkedDate(checkedAt: string): Date {
 }
 
 export function availabilityView(opportunity: Opportunity, now: Date): AvailabilityView {
-  const { status, checkedAt, detail } = opportunity.availability;
+  const { status, checkedAt, detail, unconfirmedAt, unconfirmedReason } = opportunity.availability;
   const checkedOn = checkedAt ? formatLongDate(checkedDate(checkedAt), opportunity.timeZone) : null;
+  const unconfirmedOn =
+    status !== "unverified" && unconfirmedAt ? formatLongDate(checkedDate(unconfirmedAt), opportunity.timeZone) : null;
   const outdated =
     status !== "unverified" &&
     checkedAt !== null &&
     now.getTime() - checkedDate(checkedAt).getTime() > AVAILABILITY_FRESH_DAYS[status][opportunity.kind] * DAY_MS;
 
+  // A later check that couldn't confirm the status: keep the last reliable result as
+  // history, but don't present it as current. Never turns into "full" or "open".
+  if (unconfirmedOn) {
+    return {
+      status: "unverified",
+      label: STATUS_LABELS.unverified,
+      detail: `When last confirmed on ${checkedOn}: ${STATUS_LABELS[status].toLowerCase()}. A check on ${unconfirmedOn} couldn't confirm it: ${unconfirmedReason ?? "the page no longer showed the same evidence."} Check the organizer's page.`,
+      checkedOn,
+      outdated,
+      unconfirmedOn,
+    };
+  }
   if (outdated) {
     return {
       status: "unverified",
@@ -62,9 +78,10 @@ export function availabilityView(opportunity: Opportunity, now: Date): Availabil
       detail: `When last checked on ${checkedOn}: ${STATUS_LABELS[status].toLowerCase()}. ${detail} This may have changed, so check the organizer's page.`,
       checkedOn,
       outdated,
+      unconfirmedOn: null,
     };
   }
-  return { status, label: STATUS_LABELS[status], detail, checkedOn, outdated };
+  return { status, label: STATUS_LABELS[status], detail, checkedOn, outdated, unconfirmedOn: null };
 }
 
 /** Whether the listing can honestly invite students to sign up or apply. */

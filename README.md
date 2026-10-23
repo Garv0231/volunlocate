@@ -151,6 +151,14 @@ is "review by hand" instead. No upcoming matching shifts, a shift with any other
 changed page layout or a failed request means "review by hand" and the last reliable status is
 kept. "No openings" is never set automatically.
 
+**When evidence stops supporting a status.** If a check reads the page successfully but the
+evidence no longer supports the listing's current status (for example, every visible Meals by
+Grace shift is full but fewer than 14 days are posted, or a library page no longer shows its
+waitlist wording), the checker records an "unconfirmed" marker. The site then shows "Openings not
+confirmed", keeping the last confirmed status and date as history. It never upgrades this to
+"full" or refreshes the date. The marker clears when a later check confirms a status again or a
+newer hand check is entered. Failed requests never set it.
+
 **How results arrive.**
 - When `source-status.json` changes, the workflow runs the tests, typecheck, lint, catalog check
   and build, then opens or updates one pull request from the `automation/catalog-status` branch.

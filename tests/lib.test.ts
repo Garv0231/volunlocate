@@ -421,6 +421,9 @@ describe("curated catalog", () => {
       "Forsyth County Public Library": ["forsythpl.org"],
       "Chattahoochee Riverkeeper": ["chattahoochee.org"],
       "Trees Atlanta": ["www.treesatlanta.org"],
+      "Dunwoody Nature Center": ["dunwoodynature.app.neoncrm.com"],
+      "Foster Care Support Foundation": ["www.fostercares.org"],
+      FOCUS: ["focus-ga.my.site.com"],
     };
     for (const o of CATALOG) {
       const url = new URL(o.signup.url);
@@ -714,5 +717,47 @@ describe("corrections from the October 19 sign-up audit", () => {
     ]);
     const forTen = applyFilters(CATALOG, { ...DEFAULT_FILTERS, age: 10 }, null, new Date("2026-10-19T12:00:00Z"));
     assert.ok(!forTen.some((r) => twelveUp.includes(r.event.id)));
+  });
+});
+
+describe("catalog expansion (2026-10-23)", () => {
+  const OCT_23 = new Date("2026-10-23T16:00:00Z");
+  const find = (id: string) => {
+    const o = CATALOG.find((x) => x.id === id);
+    assert.ok(o, id);
+    return o;
+  };
+
+  test("Piedmont Park on Oct 31 is shown as full from the Oct 23 check, without a sign-up promise", () => {
+    const piedmont = find("trees-atlanta-piedmont-park-planting-2026-10-31");
+    assert.equal(piedmont.availability.status, "full");
+    assert.equal(piedmont.availability.checkedAt, "2026-10-23");
+    const view = availabilityView(piedmont, OCT_23);
+    assert.equal(view.status, "full");
+    assert.equal(signupAction(piedmont, OCT_23).label, "Check Trees Atlanta for openings");
+    assert.equal(isCurrent(piedmont, OCT_23), true, "a full event stays listed");
+    // Other Trees Atlanta events keep their own Oct 19 check date.
+    assert.equal(find("trees-atlanta-candler-park-planting-2026-11-21").availability.checkedAt, "2026-10-19");
+  });
+
+  test("new listings carry their stated age and guardian rules", () => {
+    const dunwoody = find("dunwoody-nature-center-second-saturday-2026-12-12");
+    assert.equal(dunwoody.kind, "event");
+    assert.equal(dunwoody.minAge, 0);
+    assert.equal(dunwoody.guardianRequiredUnder, null, "the center doesn't define 'children'");
+    assert.match(dunwoody.ageNote ?? "", /accompanied by an adult/);
+    const foster = find("foster-care-support-foundation-volunteer");
+    assert.equal(foster.minAge, null);
+    assert.equal(foster.guardianRequiredUnder, 16);
+    const focus = find("focus-volunteer");
+    assert.equal(focus.minAge, 14);
+    assert.equal(isAgeEligible(focus, 13), false);
+    assert.equal(isAgeEligible(focus, 14), true);
+  });
+
+  test("only the Dunwoody date is marked open; the ongoing roles don't claim open shifts", () => {
+    assert.equal(find("dunwoody-nature-center-second-saturday-2026-12-12").availability.status, "open");
+    assert.equal(find("foster-care-support-foundation-volunteer").availability.status, "unverified");
+    assert.equal(find("focus-volunteer").availability.status, "unverified");
   });
 });

@@ -270,6 +270,29 @@ describe("page evidence", () => {
     assert.deepEqual(result.missing, ["there is a waitlist for most locations"]);
   });
 
+  test("missing availability wording marks the status unconfirmed (not changed), and only for that status", () => {
+    const changed = FULTON_PAGE.replace("THERE IS A WAITLIST FOR MOST LOCATIONS", "Volunteer slots are open now");
+    const results = evaluatePhraseCheck(FULTON, page(changed), CATALOG);
+    const [result] = results;
+    assert.ok(result.outcome === "checked");
+    assert.match(result.availabilityUnsupported ?? "", /no longer showed the wording/);
+    const at = new Date("2026-10-23T14:00:00Z");
+    const next = applyChecks(CATALOG, EMPTY, results, at, withSourceStatus);
+    const library = listing("fulton-county-library-volunteer");
+    assert.deepEqual(next.listings[library.id], {
+      unconfirmed: { status: "waitlist", since: "2026-10-23T14:00:00Z", reason: result.availabilityUnsupported },
+    });
+    const shown = withSourceStatus(library, next.listings[library.id]);
+    assert.equal(shown.availability.status, "waitlist");
+    assert.equal(availabilityView(shown, at).status, "unverified");
+    // The same wording confirmed again clears the marker at once.
+    const again = applyChecks(CATALOG, next, evaluatePhraseCheck(FULTON, page(FULTON_PAGE), CATALOG), new Date("2026-10-24T14:00:00Z"), withSourceStatus);
+    assert.deepEqual(again.listings[library.id], { availability: { status: "waitlist", confirmedAt: "2026-10-24T14:00:00Z" } });
+    // A failed request leaves the marker alone.
+    const failed = applyChecks(CATALOG, next, evaluatePhraseCheck(FULTON, failure("network"), CATALOG), new Date("2026-10-24T14:00:00Z"), withSourceStatus);
+    assert.deepEqual(failed, next);
+  });
+
   test("a check can't confirm a status the catalog doesn't have", () => {
     const edited = CATALOG.map((o) =>
       o.id === "fulton-county-library-volunteer" ? { ...o, availability: { ...o.availability, status: "open" as const } } : o,
@@ -426,7 +449,7 @@ describe("full run with a mocked network", () => {
     assert.ok(report.warnings.every((w) => w.includes("Nothing was changed")));
     assert.ok(report.actions.some((a) => a.includes("trees-atlanta-memorial-park-restoration-2026-10-24") && a.includes("ended")));
     assert.ok(
-      report.actions.some((a) => a.includes("trees-atlanta-piedmont-park-planting-2026-10-31") && a.includes("Openings not confirmed")),
+      report.actions.some((a) => a.includes("trees-atlanta-candler-park-planting-2026-11-21") && a.includes("Openings not confirmed")),
       "Trees Atlanta spot counts from Oct 19 are stale after 7 days",
     );
     assert.match(report.markdown, /Checked 0 of \d+ official pages successfully/);

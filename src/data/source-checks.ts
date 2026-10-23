@@ -95,6 +95,35 @@ export const PHRASE_CHECKS: PhraseCheck[] = [
     details: ["Saturday, March 20, 2027"],
     availability: { status: "not-yet-open", phrases: ["Volunteer registration opens February 2027"] },
   },
+  {
+    name: "Dunwoody Nature Center volunteer page",
+    url: "https://dunwoodynature.org/volunteer/",
+    listingIds: ["dunwoody-nature-center-second-saturday-2026-12-12"],
+    details: [
+      "second Saturday of each month from 9–11am",
+      "All ages are welcome, though children must be accompanied by an adult",
+      "5343 Roberts Dr",
+    ],
+  },
+  {
+    name: "Foster Care Support Foundation volunteer page",
+    url: "https://www.fostercares.org/volunteer",
+    listingIds: ["foster-care-support-foundation-volunteer"],
+    details: [
+      "Volunteers under age 16 must be accompanied by an adult chaperone",
+      "Volunteers under age 18 must have a waiver form signed by a parent/guardian",
+      "115 Mansell Place",
+    ],
+  },
+  {
+    name: "FOCUS volunteer page",
+    url: "https://focus-ga.org/getinvolved/volunteer/",
+    listingIds: ["focus-volunteer"],
+    details: [
+      "Volunteers must be at least 14 years old",
+      "Age 18 and older will need to complete a background check",
+    ],
+  },
 ];
 
 /**
@@ -114,6 +143,18 @@ export const MANUAL_AVAILABILITY: { host: string; reason: string }[] = [
   {
     host: "evergreen.humanitru.com",
     reason: "The application runs in Humanitru's JavaScript app; a page that loads doesn't show whether applications are being accepted.",
+  },
+  {
+    host: "dunwoodynature.app.neoncrm.com",
+    reason: "Dates and open spots load with JavaScript in Dunwoody Nature Center's sign-up form, which needs a full browser.",
+  },
+  {
+    host: "www.fostercares.org",
+    reason: "Volunteers request a time through a form; the foundation doesn't publish open shifts.",
+  },
+  {
+    host: "focus-ga.my.site.com",
+    reason: "FOCUS lists opportunities only inside its volunteer portal after you log in.",
   },
   {
     host: "app.betterimpact.com",

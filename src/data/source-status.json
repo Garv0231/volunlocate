@@ -1,3 +1,18 @@
 {
-  "listings": {}
+  "listings": {
+    "meals-by-grace-pantry": {
+      "unconfirmed": {
+        "status": "open",
+        "since": "2026-10-23T18:01:31Z",
+        "reason": "every shift on the calendar was full, and later dates weren't posted yet."
+      }
+    },
+    "meals-by-grace-sunday-delivery": {
+      "unconfirmed": {
+        "status": "open",
+        "since": "2026-10-23T18:01:31Z",
+        "reason": "every shift on the calendar was full, and later dates weren't posted yet."
+      }
+    }
+  }
 }

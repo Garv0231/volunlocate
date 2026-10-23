@@ -28,6 +28,7 @@ import { zonedTime } from "@/lib/time";
 const TIME_ZONE = "America/New_York";
 const VERIFIED_OCT_18_2026 = "2026-10-18";
 const CHECKED_OCT_19_2026 = "2026-10-19";
+const CHECKED_OCT_23_2026 = "2026-10-23";
 
 // VolunteerHub's robots.txt disallows automated visits to its shift calendars
 // (/vv2/), and they only render in a browser, so we can't confirm open shifts.
@@ -199,8 +200,10 @@ function treesAtlanta(input: {
   image: string;
   /** Set when the event page says "ages 12 and up" (all restorations, some plantings). */
   ages12Up?: boolean;
-  /** Open spots the event page's sign-up list showed on CHECKED_OCT_19_2026. */
+  /** Open spots the event page's sign-up list showed when checked. */
   spotsLeft: number;
+  /** When spotsLeft was seen; defaults to CHECKED_OCT_19_2026. */
+  spotsCheckedAt?: string;
 }): DatedOpportunity {
   const url = `https://www.treesatlanta.org${input.path}`;
   const planting = input.kind === "planting";
@@ -235,7 +238,7 @@ function treesAtlanta(input: {
     },
     availability: {
       status: spotsLeft > 0 ? "open" : "full",
-      checkedAt: CHECKED_OCT_19_2026,
+      checkedAt: input.spotsCheckedAt ?? CHECKED_OCT_19_2026,
       detail:
         spotsLeft === 0
           ? "Every volunteer spot was taken. Check the event page in case a spot opens up."
@@ -665,7 +668,9 @@ export const CATALOG: Opportunity[] = [
     lng: -84.37189,
     locationPrecision: "place",
     image: `${TA_IMG}/2026/09/2fefb584c6c4c348d2b7ddd01833219b.jpg/v:1-width:720-fit:contain/2fefb584c6c4c348d2b7ddd01833219b.webp?signature=8010128d`,
-    spotsLeft: 10,
+    // 10 open on Oct 19; FULL with 0 available when checked by hand in a browser on Oct 23.
+    spotsLeft: 0,
+    spotsCheckedAt: CHECKED_OCT_23_2026,
   }),
   treesAtlanta({
     id: "trees-atlanta-grant-park-planting-2026-11-07",
@@ -794,5 +799,122 @@ export const CATALOG: Opportunity[] = [
     locationPrecision: "place",
     image: `${TA_IMG}/2026/09/4b3a6dccce9e6ce2e970620687030662.jpg/v:1-width:720-fit:contain/4b3a6dccce9e6ce2e970620687030662.webp?signature=c9a681fb`,
     spotsLeft: 24,
+  }),
+  // -------------------------------------------------------------------------
+  // Added 2026-10-23 (catalog expansion). Verified on each organization's own
+  // pages that day; see the comments on each listing.
+  // -------------------------------------------------------------------------
+
+  // Verified: https://dunwoodynature.org/volunteer/ (schedule, address, ages) and
+  // the Second Saturday sign-up form, which listed this date with 6 of 30 spots open.
+  event({
+    id: "dunwoody-nature-center-second-saturday-2026-12-12",
+    title: "Second Saturday Volunteer Day & Volunteer Appreciation",
+    summary: "Help with trail maintenance, habitat restoration and park upkeep at Dunwoody Nature Center.",
+    description:
+      "Dunwoody Nature Center's monthly community volunteer morning. Tasks depend on the park's needs and can include clearing trails, weeding and removing invasive plants, spreading mulch and planting. December's session doubles as the center's volunteer appreciation day. Arrive 10–15 minutes early to check in at the front of the Main Building.",
+    category: "environment",
+    tags: ["Outdoors", "Family friendly", "Weekends"],
+    date: "2026-12-12",
+    time: ["09:00", "11:00"],
+    organizer: "Dunwoody Nature Center",
+    venueName: "Dunwoody Nature Center",
+    address: "5343 Roberts Dr, Dunwoody, GA 30338",
+    city: "Dunwoody",
+    zip: "30338",
+    lat: 33.95536,
+    lng: -84.33623,
+    locationPrecision: "address",
+    minAge: 0,
+    ageNote:
+      "Dunwoody Nature Center says all ages are welcome, but children must be accompanied by an adult. It doesn't say up to what age, so teens coming alone should check with volunteer@dunwoodynature.org first.",
+    signup: {
+      url: "https://dunwoodynature.app.neoncrm.com/forms/28",
+      label: "Sign up on the Nature Center's form",
+      site: "Dunwoody Nature Center's sign-up form",
+      note: "Pick the December 12 date on the Second Saturday Volunteers form and sign the volunteer waiver.",
+    },
+    availability: {
+      status: "open",
+      checkedAt: CHECKED_OCT_23_2026,
+      detail: "The sign-up form showed 6 of 30 volunteer spots open for December 12.",
+    },
+    sourceUrl: "https://dunwoodynature.org/volunteer/",
+    lastVerifiedAt: CHECKED_OCT_23_2026,
+  }),
+
+  // Verified: https://www.fostercares.org/volunteer (tasks, locations, hours, age
+  // rules) and the Fulton County Library youth volunteer flyer (May 2026), which
+  // states the same age rules for youth volunteers.
+  ongoing({
+    id: "foster-care-support-foundation-volunteer",
+    title: "Distribution Center & Resale Store Volunteer",
+    summary: "Sort, check and pack clothing, toys and baby gear for foster children in Roswell.",
+    description:
+      "Foster Care Support Foundation gives clothing, toys and equipment to children in foster care. Volunteers at its Roswell distribution center sort and size donations, check that toys and infant equipment are safe, pack orders and help foster parents on appointment days. Its Fostering Hope Bargain Resale Store (608 Holcomb Bridge Rd, Suite 210) also needs help organizing, tagging and hanging items for sale.",
+    category: "community",
+    tags: ["Indoors"],
+    schedule: "Distribution center Tue–Sat, 9:30 AM–5 PM; resale store Mon–Sat, 10 AM–5 PM",
+    organizer: "Foster Care Support Foundation",
+    venueName: "Foster Care Support Foundation Distribution Center",
+    address: "115 Mansell Pl, Roswell, GA 30076",
+    city: "Roswell",
+    zip: "30076",
+    lat: 34.05259,
+    lng: -84.32915,
+    locationPrecision: "address",
+    minAge: null,
+    guardianRequiredUnder: 16,
+    ageNote:
+      "Volunteers under 16 must come with an adult chaperone, and volunteers under 18 need a waiver signed by a parent or guardian (request it through the volunteer form). No minimum age is stated.",
+    signup: {
+      url: "https://www.fostercares.org/volunteer",
+      label: "Request a volunteer time",
+      site: "Foster Care Support Foundation's site",
+      note: "Use the volunteer form on the foundation's page to request a time; the foundation schedules volunteers from those requests.",
+    },
+    availability: {
+      status: "unverified",
+      checkedAt: null,
+      detail:
+        "Volunteers request a time through the foundation's form, and it doesn't publish open shifts, so we can't confirm current availability.",
+    },
+    sourceUrl: "https://www.fostercares.org/volunteer",
+    lastVerifiedAt: CHECKED_OCT_23_2026,
+  }),
+
+  // Verified: https://focus-ga.org/getinvolved/volunteer/ (eligibility, roles and
+  // the application link).
+  ongoing({
+    id: "focus-volunteer",
+    title: "Volunteer with Children & Young Adults with Disabilities",
+    summary: "Support FOCUS programs for children and young adults with developmental and physical disabilities.",
+    description:
+      "FOCUS (Families of Children Under Stress) runs camps, respite programs and family events for children and young adults with disabilities. Volunteers 14 and up can help at programs such as Extra Special Saturday (specialized childcare, about 5 hours) and the summer Camp Hollywood day camp, or with office projects. Overnight camps are for volunteers 18 and older.",
+    category: "community",
+    tags: ["Teens", "Kids & families"],
+    schedule: "Opportunities posted year-round in the FOCUS volunteer portal after you apply",
+    organizer: "FOCUS",
+    city: "FOCUS programs around metro Atlanta (office in Atlanta, 30340)",
+    lat: null,
+    lng: null,
+    locationPrecision: "multiple",
+    minAge: 14,
+    ageNote:
+      "Volunteers must be at least 14. Overnight camps require volunteers 18 and older, and volunteers 18 and older complete a background check first. FOCUS expects volunteers to participate independently.",
+    signup: {
+      url: "https://focus-ga.my.site.com/s/volunteer-registration",
+      label: "Apply on the FOCUS volunteer portal",
+      site: "the FOCUS volunteer portal",
+      note: "Create a volunteer account with the application; current opportunities appear after you log in.",
+    },
+    availability: {
+      status: "unverified",
+      checkedAt: null,
+      detail:
+        "FOCUS lists specific opportunities only inside its volunteer portal after you apply and log in, so we can't confirm what's open right now.",
+    },
+    sourceUrl: "https://focus-ga.org/getinvolved/volunteer/",
+    lastVerifiedAt: CHECKED_OCT_23_2026,
   }),
 ];

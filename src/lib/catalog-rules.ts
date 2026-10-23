@@ -75,8 +75,15 @@ export function catalogProblems(listings: Opportunity[]): string[] {
 
 /** Availability must say what was seen and when, or admit it wasn't checked. */
 export function availabilityProblems(o: Opportunity): string[] {
-  const { status, checkedAt, detail } = o.availability;
+  const { status, checkedAt, detail, unconfirmedAt, unconfirmedReason } = o.availability;
   const problems: string[] = [];
+  if (unconfirmedAt !== undefined) {
+    if (status === "unverified") problems.push("an unverified status can't also be marked unconfirmed");
+    if (!CHECK_TIMESTAMP.test(unconfirmedAt) || Number.isNaN(checkedDate(unconfirmedAt).getTime())) {
+      problems.push("unconfirmedAt must be a date or ISO 8601 UTC timestamp");
+    }
+    if (!unconfirmedReason?.trim()) problems.push("unconfirmedAt needs an unconfirmedReason");
+  }
   if (!detail.trim()) problems.push("availability needs a detail explaining what was seen or why it wasn't checked");
   if (status === "unverified") {
     if (checkedAt !== null) problems.push("unverified availability can't have a checkedAt date");
