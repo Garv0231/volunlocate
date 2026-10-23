@@ -21,7 +21,7 @@ npm run typecheck
 npm run lint
 npm run build
 npm run catalog:check            # catalog report: errors, gaps, stale listings
-npm run catalog:check -- --links # also requests every signup, source and image URL
+npm run catalog:check -- --links # also requests signup, source and image URLs (robots.txt permitting)
 npm run catalog:update           # automatic check of official pages (prints a report, changes nothing)
 npm run catalog:update -- --write  # also records re-confirmations in src/data/source-status.json
 ```
@@ -68,7 +68,10 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
   notice. Checks expire (7 days for events, 14 for ongoing roles, 30 for waitlists and opening
   dates), after which the listing says openings aren't confirmed.
 - **Ages:** listings without age information show "Age requirement not listed" and are never
-  hidden by the age filter.
+  hidden by the age filter. When a source requires a parent at a stated age, cards say so ("Under
+  16 needs a parent", from `guardianRequiredUnder`). When it says children need an adult but gives
+  no age, `childrenNeedAdult` shows "Children need an adult (age not stated)". Neither affects
+  the age filter.
 - **Favorites** are stored in `localStorage` on the student's device. There are no accounts.
 - **Dates and times** always render in Eastern Time. Date-dependent content renders in the
   browser, because pages are prerendered at build time.
@@ -96,8 +99,10 @@ listed" or "Time not announced yet").
 - `npm run catalog:check` lists gaps, approximate data and stale or expired listings, and exits
   with an error when a listing is malformed. Ended events and listings past re-verification are
   already hidden on the site, so they're listed under "Needs review" (add `--strict` to make them
-  errors). With `--links` it requests every URL except
-  VolunteerHub sign-up pages, whose robots.txt disallows automated requests.
+  errors). With `--links` it requests every sign-up, source and photo URL through the same polite
+  fetcher as the daily check. URLs that robots.txt (or a documented source exception) doesn't
+  allow are skipped and listed for checking by hand. Pages that block automated visits are
+  warnings, and only real failures (HTTP errors, wrong content, bad redirects) are errors.
 
 ## Automatic checks
 
@@ -169,6 +174,12 @@ newer hand check is entered. Failed requests never set it.
 - When something needs a person (wording changed, a date moved, an event ended, a status went
   stale, a link broke or redirected), it opens or updates one issue labelled `catalog-review`, and
   closes it when nothing needs review.
+- The report and issue also list hand-checked statuses that will stop being shown as current within
+  3 days ("Due for a hand check"), with each listing's sign-up page, current status and last
+  confirmation date. These only report: nothing changes until someone re-checks and updates
+  `catalog.ts`.
+- Separately, `.github/workflows/ci.yml` runs the tests, typecheck, lint, catalog check and build on
+  every pull request (read-only permissions).
 - Each run's full report is on the run's summary page in the Actions tab.
 
 **Hand checks win.** Automated results apply only while they're newer than the hand check in

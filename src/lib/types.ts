@@ -92,6 +92,12 @@ interface OpportunityBase {
   recommendedMinAge: number | null;
   /** Volunteers younger than this must be accompanied by a parent or guardian. */
   guardianRequiredUnder: number | null;
+  /**
+   * The source says children need an adult (accompanying or supervising) but gives
+   * no age cutoff. Shown as a label; never used by the age filter. Use
+   * guardianRequiredUnder instead whenever the source states an age.
+   */
+  childrenNeedAdult?: boolean;
   ageNote: string | null;
 
   signup: Signup;

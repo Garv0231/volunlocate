@@ -47,6 +47,12 @@ export function catalogProblems(listings: Opportunity[]): string[] {
     if (!o.signup.label.trim()) problems.push(`${label}: signup label is empty`);
     if (!o.signup.site.trim()) problems.push(`${label}: signup site is empty`);
     problems.push(...availabilityProblems(o).map((p) => `${label}: ${p}`));
+    if (o.childrenNeedAdult && o.guardianRequiredUnder !== null) {
+      problems.push(`${label}: use guardianRequiredUnder or childrenNeedAdult, not both`);
+    }
+    if (o.childrenNeedAdult && !o.ageNote?.trim()) {
+      problems.push(`${label}: childrenNeedAdult needs an ageNote with the source's wording`);
+    }
     if (!isOfficialHttpsUrl(o.sourceUrl)) problems.push(`${label}: source URL must be an official https link`);
     if (o.collectionMethod === "curated" && !o.lastVerifiedAt) {
       problems.push(`${label}: curated listings need lastVerifiedAt`);

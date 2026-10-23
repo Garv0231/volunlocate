@@ -21,7 +21,7 @@ import { EventCover } from "@/components/event-cover";
 import { FavoriteButton } from "@/components/favorite-button";
 import { site } from "@/config/site";
 import { useNow } from "@/hooks/use-now";
-import { guardianLabel } from "@/lib/age";
+import { supervisionLabel } from "@/lib/age";
 import { availabilityNotice, availabilityView, checkedDate, signupAction } from "@/lib/availability";
 import { categoryLabel } from "@/lib/categories";
 import { locationPrecisionNote } from "@/lib/display";
@@ -53,7 +53,7 @@ export function EventDetail({ id }: { id: string }) {
     event.kind === "event"
       ? { start: new Date(event.startsAt), end: event.endsAt ? new Date(event.endsAt) : null }
       : null;
-  const guardian = guardianLabel(event.guardianRequiredUnder);
+  const guardian = supervisionLabel(event);
   const precisionNote = locationPrecisionNote(event);
   const availability = availabilityView(event, now);
   const notice = availabilityNotice(availability, event.kind);

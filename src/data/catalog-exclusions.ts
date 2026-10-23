@@ -66,10 +66,11 @@ export const EXCLUSIONS: Exclusion[] = [
     reason: "A group commitment (at least six cleanups a year) with no stated age policy or individual sign-up.",
   },
   {
-    name: "Jonesboro and southwest Atlanta Community Food Centers",
+    name: "Hunger Action Center, Jonesboro and southwest Atlanta Community Food Centers",
     organizer: "Atlanta Community Food Bank",
     url: "https://www.acfb.org/volunteer/",
-    reason: "Verified, but left out because they are 29–39 miles from Alpharetta, outside the North Atlanta focus.",
+    reason:
+      "Verified, but left out because they are 29–39 miles from Alpharetta, outside the North Atlanta focus. The Hunger Action Center (3400 N Desert Dr, 30344; 31 miles) was listed until 2026-10-23 and removed for the same reason.",
   },
   {
     name: "Weekday and south-metro Trees Atlanta projects",

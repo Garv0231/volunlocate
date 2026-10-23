@@ -131,10 +131,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          actions=$(jq -r '.actions' "$RUNNER_TEMP/summary.json")
+          # Review items plus hand checks coming due (see reviewItemCount in github-sync.ts).
+          actions=$(jq -r '.actions + (.due // 0)' "$RUNNER_TEMP/summary.json")
           if [ "$actions" -gt 0 ]; then
             {
-              echo "The automatic catalog check found $actions item(s) for a person to review ([latest run]($RUN_URL)). This issue is updated by every run and closed automatically when nothing needs review."
+              echo "The automatic catalog check found $actions item(s) for a person to review or re-check by hand ([latest run]($RUN_URL)). This issue is updated by every run and closed automatically when nothing needs review."
               echo
               cat "$RUNNER_TEMP/report.md"
             } > "$RUNNER_TEMP/issue-body.md"

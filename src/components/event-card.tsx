@@ -4,7 +4,7 @@ import { AgeLabel } from "@/components/age-label";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { EventCover } from "@/components/event-cover";
 import { FavoriteButton } from "@/components/favorite-button";
-import { guardianLabel } from "@/lib/age";
+import { supervisionLabel } from "@/lib/age";
 import { availabilityView } from "@/lib/availability";
 import { categoryLabel } from "@/lib/categories";
 import { eventWhen, locationSummary } from "@/lib/display";
@@ -22,7 +22,7 @@ export function EventCard({
   href: string;
   now: Date;
 }) {
-  const guardian = guardianLabel(event.guardianRequiredUnder);
+  const guardian = supervisionLabel(event);
   const availability = availabilityView(event, now);
 
   return (

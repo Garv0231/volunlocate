@@ -59,6 +59,7 @@ if (summaryPath) {
       changed,
       updates: report.updates.length,
       actions: report.actions.length,
+      due: report.due.length,
       warnings: report.warnings.length,
     }),
   );

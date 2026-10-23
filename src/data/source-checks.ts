@@ -41,7 +41,6 @@ export const PHRASE_CHECKS: PhraseCheck[] = [
     name: "ACFB volunteer page",
     url: "https://www.acfb.org/volunteer/",
     listingIds: [
-      "acfb-hunger-action-center",
       "acfb-marietta-community-food-center",
       "acfb-stone-mountain-community-food-center",
     ],
