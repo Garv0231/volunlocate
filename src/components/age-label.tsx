@@ -11,7 +11,8 @@ export function AgeLabel({
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-        known ? "bg-brand-soft text-brand-strong" : "bg-surface-muted text-muted"
+        // Neutral either way: green is reserved for availability.
+        known ? "bg-surface-muted text-ink" : "bg-surface-muted text-muted"
       }`}
     >
       <UserRound aria-hidden className="size-3.5" />

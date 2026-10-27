@@ -21,7 +21,7 @@ export function FavoriteButton({
         type="button"
         onClick={() => toggle(eventId)}
         aria-pressed={saved}
-        className={`flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition-colors ${
+        className={`press flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium ${
           saved
             ? "border-brand/30 bg-brand-soft text-brand-strong"
             : "border-line bg-surface text-ink hover:bg-surface-muted"
@@ -40,11 +40,12 @@ export function FavoriteButton({
       aria-pressed={saved}
       aria-label={`Save ${title}`}
       title={saved ? "Saved" : "Save"}
-      className="grid size-10 place-items-center rounded-full bg-white/90 text-neutral-800 shadow-sm backdrop-blur transition hover:scale-105 hover:bg-white"
+      // A small target, so it shrinks a little more than larger buttons when pressed.
+      className="grid size-10 place-items-center rounded-full bg-white/90 text-neutral-800 shadow-sm backdrop-blur transition-[background-color,scale] duration-150 ease-(--ease-out-strong) hover:bg-white motion-safe:hover:scale-105 motion-safe:active:scale-90"
     >
       <Heart
         aria-hidden
-        className={`size-[18px] ${saved ? "fill-rose-500 text-rose-500" : ""}`}
+        className={`size-[18px] transition-colors ${saved ? "fill-rose-500 text-rose-500" : ""}`}
       />
     </button>
   );

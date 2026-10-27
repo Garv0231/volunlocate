@@ -30,6 +30,7 @@ import { eventDistance, filtersToQuery, parseFilters } from "@/lib/filters";
 import { formatDistance } from "@/lib/geo";
 import { isCurrent } from "@/lib/opportunities";
 import { formatLongDate, formatLongDateRange, formatTimeRange } from "@/lib/time";
+import type { Opportunity } from "@/lib/types";
 import { lookupZip } from "@/lib/zip";
 
 export function EventDetail({ id }: { id: string }) {
@@ -109,6 +110,12 @@ export function EventDetail({ id }: { id: string }) {
             </Notice>
           )}
 
+          {/* On small screens the sidebar falls below the description, so the
+              actions also appear here; only one copy is ever displayed. */}
+          <div className="mt-6 lg:hidden">
+            <SignupActions event={event} action={action} showSignup={showSignup} />
+          </div>
+
           <p className="mt-8 text-lg text-pretty text-ink">{event.summary}</p>
           <p className="mt-4 leading-relaxed text-pretty text-muted">{event.description}</p>
 
@@ -185,25 +192,8 @@ export function EventDetail({ id }: { id: string }) {
               )}
             </dl>
 
-            <div className="mt-6 space-y-2">
-              {showSignup && (
-                <a
-                  href={event.signup.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-semibold transition-colors ${
-                    action.primary
-                      ? "bg-brand text-on-brand hover:bg-brand-strong"
-                      : "border border-brand/40 text-brand-strong hover:bg-brand-soft"
-                  }`}
-                >
-                  {action.label}
-                  <ExternalLink aria-hidden className="size-4 shrink-0" />
-                  <span className="sr-only">(opens the organizer&apos;s site in a new tab)</span>
-                </a>
-              )}
-              {showSignup && action.note && <p className="text-xs leading-relaxed text-muted">{action.note}</p>}
-              <FavoriteButton eventId={event.id} title={event.title} variant="full" />
+            <div className="mt-6 hidden lg:block">
+              <SignupActions event={event} action={action} showSignup={showSignup} />
             </div>
 
             <div className="mt-4 space-y-2 border-t border-line pt-4 text-xs leading-relaxed text-muted">
@@ -233,6 +223,39 @@ export function EventDetail({ id }: { id: string }) {
         </aside>
       </div>
     </article>
+  );
+}
+
+function SignupActions({
+  event,
+  action,
+  showSignup,
+}: {
+  event: Opportunity;
+  action: ReturnType<typeof signupAction>;
+  showSignup: boolean;
+}) {
+  return (
+    <div className="space-y-2">
+      {showSignup && (
+        <a
+          href={event.signup.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`press flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-semibold ${
+            action.primary
+              ? "bg-brand text-on-brand hover:bg-brand-strong"
+              : "border border-brand/40 text-brand-strong hover:bg-brand-soft"
+          }`}
+        >
+          {action.label}
+          <ExternalLink aria-hidden className="size-4 shrink-0" />
+          <span className="sr-only">(opens the organizer&apos;s site in a new tab)</span>
+        </a>
+      )}
+      {showSignup && action.note && <p className="text-xs leading-relaxed text-muted">{action.note}</p>}
+      <FavoriteButton eventId={event.id} title={event.title} variant="full" />
+    </div>
   );
 }
 

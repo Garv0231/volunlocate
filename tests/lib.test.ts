@@ -18,6 +18,7 @@ import {
   DEFAULT_FILTERS,
   activeFilterCount,
   filtersToQuery,
+  isFilterSet,
   ongoingHiddenByDate,
   parseFilters,
   patchQuery,
@@ -178,6 +179,18 @@ describe("filters", () => {
       sort: "nearest",
     });
     assert.deepEqual(parseFilters(new URLSearchParams(filtersToQuery(parsed))), parsed);
+  });
+
+  test("isFilterSet flags only filters changed from their defaults", () => {
+    const keys = ["radius", "when", "type", "age", "sort"] as const;
+    for (const key of keys) assert.equal(isFilterSet(DEFAULT_FILTERS, key), false, key);
+    assert.equal(isFilterSet(parseFilters(new URLSearchParams("radius=15")), "radius"), false);
+    assert.equal(isFilterSet({ ...DEFAULT_FILTERS, radius: null }, "radius"), true); // "Any distance"
+    assert.equal(isFilterSet({ ...DEFAULT_FILTERS, radius: 10 }, "radius"), true);
+    assert.equal(isFilterSet({ ...DEFAULT_FILTERS, when: "week" }, "when"), true);
+    assert.equal(isFilterSet({ ...DEFAULT_FILTERS, type: "ongoing" }, "type"), true);
+    assert.equal(isFilterSet({ ...DEFAULT_FILTERS, age: 14 }, "age"), true);
+    assert.equal(isFilterSet({ ...DEFAULT_FILTERS, sort: "nearest" }, "sort"), true);
   });
 
   test("past events are hidden", () => {
