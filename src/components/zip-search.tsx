@@ -2,6 +2,7 @@
 
 import { LocateFixed, X } from "lucide-react";
 import { useState } from "react";
+import { button } from "@/components/ui";
 import { site } from "@/config/site";
 import { normalizeZip } from "@/lib/geo";
 import { isCoveredZip, lookupZip } from "@/lib/zip";
@@ -52,7 +53,7 @@ export function ZipSearch({
         Your ZIP code
       </label>
       {/* The input shows the site-wide focus ring, so the box itself doesn't change on focus. */}
-      <div className="flex gap-2 rounded-2xl border border-line bg-surface p-2 shadow-card">
+      <div className="flex gap-2 rounded-2xl border border-line-control bg-surface p-1.5 shadow-card">
         <div className="relative flex flex-1 items-center">
           <LocateFixed aria-hidden className="pointer-events-none absolute left-3 size-5 text-muted" />
           <input
@@ -65,14 +66,14 @@ export function ZipSearch({
             onChange={(e) => setValue(e.target.value)}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "zip-error" : undefined}
-            className="h-12 w-full rounded-xl bg-transparent pr-9 pl-11 text-base text-ink placeholder:text-muted"
+            className="h-12 w-full rounded-xl bg-transparent pr-12 pl-11 text-base text-ink placeholder:text-subtle"
           />
           {zip && (
             <button
               type="button"
               onClick={clear}
               aria-label="Clear ZIP code"
-              className="absolute right-2 grid size-7 place-items-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"
+              className="absolute right-1 grid size-10 place-items-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-ink"
             >
               <X aria-hidden className="size-4" />
             </button>
@@ -80,14 +81,14 @@ export function ZipSearch({
         </div>
         <button
           type="submit"
-          className="press h-12 shrink-0 rounded-xl bg-brand px-5 text-sm font-semibold text-on-brand hover:bg-brand-strong sm:px-7"
+          className={`${button.primary} h-12 shrink-0 px-5 sm:px-7`}
         >
           Search
         </button>
       </div>
       {/* One reserved line for an error or, with no ZIP yet, a hint, so nothing shifts. */}
       <div className="mt-2 min-h-5 text-sm">
-        <p id="zip-error" role="alert" className="text-warn">
+        <p id="zip-error" role="alert" className="text-danger">
           {error}
         </p>
         {!error && !zip && (

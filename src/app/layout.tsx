@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
@@ -22,6 +22,12 @@ export const metadata: Metadata = {
   description: site.description,
   openGraph: { title: defaultTitle, description: site.description, siteName: site.name, type: "website" },
   twitter: { card: "summary", title: defaultTitle, description: site.description },
+};
+
+// The site is dark-only (see globals.css); this matches the browser chrome.
+export const viewport: Viewport = {
+  themeColor: "#0b0d10",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

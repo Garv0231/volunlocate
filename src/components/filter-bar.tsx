@@ -2,6 +2,7 @@
 
 import { KeywordSearch } from "@/components/keyword-search";
 import { Select } from "@/components/select";
+import { chip, textLink } from "@/components/ui";
 import { ZIP_HINT_ID } from "@/components/zip-search";
 import { CATEGORIES } from "@/lib/categories";
 import {
@@ -98,7 +99,7 @@ export function FilterBar({
           <button
             type="button"
             onClick={onReset}
-            className="col-span-2 h-10 rounded-full px-3 text-sm font-medium text-brand hover:underline sm:col-span-1"
+            className={`${textLink} col-span-2 h-10 px-3 text-sm sm:col-span-1`}
           >
             Clear filters
           </button>
@@ -114,11 +115,7 @@ export function FilterBar({
               type="button"
               aria-pressed={active}
               onClick={() => onChange((current) => ({ categories: toggleCategory(current.categories, c.id) }))}
-              className={`h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${
-                active
-                  ? "border-brand bg-brand text-on-brand"
-                  : "border-line bg-surface text-ink hover:border-muted/40"
-              }`}
+              className={chip(active)}
             >
               {c.label}
             </button>

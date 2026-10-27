@@ -1,58 +1,80 @@
 @import "tailwindcss";
 
-/* Design tokens. Change --brand-* to rebrand; everything else is neutral. */
+/* Design tokens. The site is dark-only: deep charcoal surfaces, with electric
+   blue (--brand-*) reserved for things you can act on (buttons, links, focus,
+   selected controls). Availability and other statuses use their own colors
+   (--success, --pending, --warn, --danger), never blue. */
 :root {
-  --bg: #f7f7f4;
-  --surface: #ffffff;
-  --surface-muted: #f0efea;
-  --ink: #1b1c1a;
-  --muted: #676862;
-  --line: #e4e3dd;
-  --brand: #0d6b5b;
-  --brand-strong: #09503f;
-  --brand-soft: #e2f0ec;
-  --on-brand: #ffffff;
-  --warn: #9a3412;
-  --warn-soft: #fdf0e7;
-  --shadow: 0 1px 2px rgb(20 20 15 / 0.04), 0 8px 24px -12px rgb(20 20 15 / 0.12);
+  --bg: #0b0d10;
+  --surface: #13161b;
+  --surface-muted: #1a1e25;
+  --surface-hover: #22272f;
+  --ink: #f2f4f7;
+  --muted: #9ba3af;
+  /* Tertiary text: meta lines and fine print, never essential information. */
+  --subtle: #7d8592;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.14);
+  /* Borders that identify form fields: at least 3:1 against bg and surface. */
+  --line-control: #5d6470;
+
+  /* Electric blue. Primary buttons use dark text: white on this blue is
+     below 4.5:1. */
+  --brand: #3d8bff;
+  --brand-strong: #6aa6ff;
+  --brand-soft: #0f1d36;
+  --on-brand: #06101f;
+  --focus: #7eb0ff;
+  --glow: rgb(61 139 255 / 0.3);
+
+  /* Status colors, each with a tinted background. */
+  --success: #4ade80;
+  --success-soft: #0e2a1b;
+  --pending: #c4b5fd;
+  --pending-soft: #221a3a;
+  --warn: #fdba74;
+  --warn-soft: #33210f;
+  --danger: #f87171;
+  --danger-soft: #3a1517;
+
+  /* On a dark page, elevation comes from a faint top highlight and a deep,
+     soft shadow rather than a visible drop shadow. */
+  --shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4),
+    0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --shadow-glow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 1px rgb(61 139 255 / 0.2),
+    0 18px 40px -18px var(--glow);
+
   /* Starts fast and settles gently, so feedback feels immediate. */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1110;
-    --surface: #171a18;
-    --surface-muted: #1f2320;
-    --ink: #ecede9;
-    --muted: #9c9f99;
-    --line: #2a2e2b;
-    --brand: #5fc7af;
-    --brand-strong: #84d9c5;
-    --brand-soft: #16302a;
-    --on-brand: #06231c;
-    --warn: #fdba8c;
-    --warn-soft: #3a2316;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.6);
-    color-scheme: dark;
-  }
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
+  --color-surface-hover: var(--surface-hover);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-control: var(--line-control);
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);
   --color-on-brand: var(--on-brand);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-pending: var(--pending);
+  --color-pending-soft: var(--pending-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --shadow-card: var(--shadow);
+  --shadow-glow: var(--shadow-glow);
+  --radius-card: 1.25rem;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -62,16 +84,31 @@ body {
   color: var(--ink);
 }
 
+::selection {
+  background: rgb(61 139 255 / 0.35);
+  color: var(--ink);
+}
+
 :focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* Small uppercase mono labels: categories, dates, stat names. */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 /* Press feedback for buttons: a slight, quick shrink while held, so a tap
    feels acknowledged. Colors still transition; the shrink is dropped for
    reduced motion. */
 @utility press {
-  transition-property: color, background-color, border-color, scale;
+  transition-property: color, background-color, border-color, box-shadow, scale;
   transition-duration: 150ms;
   transition-timing-function: var(--ease-out-strong);
 
@@ -83,5 +120,17 @@ body {
     &:active:not(:disabled) {
       scale: none;
     }
+  }
+}
+
+/* Reduced motion: no looping or decorative animation (e.g. skeleton pulses).
+   Movement on hover and press is opted in with motion-safe: variants. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }

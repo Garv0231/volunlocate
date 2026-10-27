@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { button } from "@/components/ui";
 import { pageNumbers, type Page } from "@/lib/pagination";
 
 export function Pagination<T>({
@@ -17,8 +18,7 @@ export function Pagination<T>({
   );
   if (page.pageCount <= 1) return <div className="mt-8 flex justify-center">{range}</div>;
 
-  const navButton =
-    "inline-flex h-10 items-center gap-1 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40";
+  const navButton = `${button.secondary} h-10 px-4`;
 
   return (
     <nav aria-label="Results pages" className="mt-8 flex flex-col items-center gap-4">
@@ -46,8 +46,8 @@ export function Pagination<T>({
                   aria-label={`Page ${n}`}
                   aria-current={n === page.page ? "page" : undefined}
                   onClick={() => onPageChange(n)}
-                  className={`size-10 rounded-full text-sm font-medium transition-colors ${
-                    n === page.page ? "bg-brand text-on-brand" : "text-ink hover:bg-surface-muted"
+                  className={`press size-10 rounded-xl text-sm font-semibold tabular-nums ${
+                    n === page.page ? "bg-brand text-on-brand" : "text-muted hover:bg-surface-hover hover:text-ink"
                   }`}
                 >
                   {n}
