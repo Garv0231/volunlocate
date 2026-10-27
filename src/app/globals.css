@@ -15,6 +15,8 @@
   --warn: #9a3412;
   --warn-soft: #fdf0e7;
   --shadow: 0 1px 2px rgb(20 20 15 / 0.04), 0 8px 24px -12px rgb(20 20 15 / 0.12);
+  /* Starts fast and settles gently, so feedback feels immediate. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: light;
 }
 
@@ -63,4 +65,23 @@ body {
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+
+/* Press feedback for buttons: a slight, quick shrink while held, so a tap
+   feels acknowledged. Colors still transition; the shrink is dropped for
+   reduced motion. */
+@utility press {
+  transition-property: color, background-color, border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-strong);
+
+  &:active:not(:disabled) {
+    scale: 0.97;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled) {
+      scale: none;
+    }
+  }
 }

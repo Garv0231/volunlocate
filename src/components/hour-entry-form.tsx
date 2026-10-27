@@ -208,7 +208,7 @@ export function HourEntryForm({
       <div className="mt-5 flex flex-wrap gap-2">
         <button
           type="submit"
-          className="flex items-center gap-1.5 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand hover:bg-brand-strong"
+          className="press flex items-center gap-1.5 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand hover:bg-brand-strong"
         >
           {!editing && <Plus aria-hidden className="size-4" />}
           {editing ? "Save changes" : "Add entry"}

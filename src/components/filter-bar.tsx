@@ -2,6 +2,7 @@
 
 import { KeywordSearch } from "@/components/keyword-search";
 import { Select } from "@/components/select";
+import { ZIP_HINT_ID } from "@/components/zip-search";
 import { CATEGORIES } from "@/lib/categories";
 import {
   AGE_OPTIONS,
@@ -9,6 +10,7 @@ import {
   TYPE_OPTIONS,
   WHEN_OPTIONS,
   activeFilterCount,
+  isFilterSet,
   toggleCategory,
   type FilterPatch,
   type Filters,
@@ -28,6 +30,9 @@ export function FilterBar({
   onReset: () => void;
 }) {
   const needsZip = hasLocation ? undefined : "Enter a ZIP code to use this";
+  // `title` never shows on touch screens, so the distance controls also point
+  // at the visible hint under the ZIP field, which shows while no ZIP is set.
+  const zipHint = !hasLocation && !filters.zip ? ZIP_HINT_ID : undefined;
 
   return (
     <div className="space-y-4">
@@ -37,7 +42,9 @@ export function FilterBar({
           label="Distance"
           value={filters.radius === null ? "any" : String(filters.radius)}
           disabled={!hasLocation}
+          active={isFilterSet(filters, "radius")}
           title={needsZip}
+          describedBy={zipHint}
           onChange={(v) => onChange({ radius: v === "any" ? null : Number(v) })}
           options={[
             ...RADIUS_OPTIONS.map((r) => ({ value: String(r), label: `Within ${r} mi` })),
@@ -47,6 +54,7 @@ export function FilterBar({
         <Select
           label="Type of opportunity"
           value={filters.type}
+          active={isFilterSet(filters, "type")}
           // Ongoing roles have no date, so a date filter would only linger unseen.
           onChange={(v) =>
             onChange(v === "ongoing" ? { type: "ongoing", when: "any" } : { type: v as OpportunityType })
@@ -57,6 +65,7 @@ export function FilterBar({
           label="Date"
           value={filters.type === "ongoing" ? "any" : filters.when}
           disabled={filters.type === "ongoing"}
+          active={isFilterSet(filters, "when")}
           title={filters.type === "ongoing" ? "Ongoing roles aren't tied to a date" : undefined}
           onChange={(v) => onChange({ when: v as When })}
           options={WHEN_OPTIONS.map((w) => ({ value: w.id, label: w.label }))}
@@ -64,6 +73,7 @@ export function FilterBar({
         <Select
           label="Your age"
           value={filters.age === null ? "" : String(filters.age)}
+          active={isFilterSet(filters, "age")}
           onChange={(v) => onChange({ age: v ? Number(v) : null })}
           options={[
             { value: "", label: "Any age" },
@@ -74,7 +84,9 @@ export function FilterBar({
           label="Sort by"
           value={hasLocation ? filters.sort : "soonest"}
           disabled={!hasLocation}
+          active={isFilterSet(filters, "sort")}
           title={needsZip}
+          describedBy={zipHint}
           className="col-span-2 sm:col-span-1"
           onChange={(v) => onChange({ sort: v === "nearest" ? "nearest" : "soonest" })}
           options={[

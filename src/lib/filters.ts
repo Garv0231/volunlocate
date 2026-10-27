@@ -137,6 +137,11 @@ export function activeFilterCount(f: Filters): number {
   );
 }
 
+/** Whether a single-choice filter differs from its default, so its control can show it's in use. */
+export function isFilterSet(f: Filters, key: "radius" | "when" | "type" | "age" | "sort"): boolean {
+  return f[key] !== DEFAULT_FILTERS[key];
+}
+
 /** Inclusive date-key range for a "when" filter, or null for any date. */
 function dateRange(when: When, todayKey: string): [string, string] | null {
   switch (when) {

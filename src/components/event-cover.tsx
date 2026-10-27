@@ -15,14 +15,14 @@ import { useState } from "react";
 import type { CategoryId } from "@/lib/categories";
 import type { Opportunity } from "@/lib/types";
 
-const ART: Record<CategoryId, { icon: LucideIcon; from: string; to: string }> = {
-  environment: { icon: Leaf, from: "#1f6b4f", to: "#9fd3a4" },
-  hunger: { icon: Utensils, from: "#b3561f", to: "#f4c690" },
-  animals: { icon: PawPrint, from: "#6e4f33", to: "#e2c39a" },
-  education: { icon: BookOpen, from: "#2e4f9a", to: "#a3bdf0" },
-  seniors: { icon: HandHeart, from: "#7d4483", to: "#e4b8e6" },
-  health: { icon: HeartPulse, from: "#a3303f", to: "#f2a9b1" },
-  community: { icon: Users, from: "#25637f", to: "#9fd4e6" },
+const ART: Record<CategoryId, { icon: LucideIcon; color: string }> = {
+  environment: { icon: Leaf, color: "#1f6b4f" },
+  hunger: { icon: Utensils, color: "#b3561f" },
+  animals: { icon: PawPrint, color: "#6e4f33" },
+  education: { icon: BookOpen, color: "#2e4f9a" },
+  seniors: { icon: HandHeart, color: "#7d4483" },
+  health: { icon: HeartPulse, color: "#a3303f" },
+  community: { icon: Users, color: "#25637f" },
 };
 
 // Shows the organization's photo for the listing, or generated category
@@ -73,24 +73,13 @@ export function EventCover({
   return <CategoryArt event={event} />;
 }
 
-function CategoryArt({ event }: { event: Pick<Opportunity, "category" | "id"> }) {
-  const { icon: Icon, from, to } = ART[event.category];
-  // Vary the composition per listing so neighbouring cards don't look identical.
-  const seed = [...event.id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
-  const x = 20 + (seed % 60);
-  const y = 15 + ((seed >> 3) % 50);
+// A flat category color and icon: plainly a stand-in, not a stock graphic.
+function CategoryArt({ event }: { event: Pick<Opportunity, "category"> }) {
+  const { icon: Icon, color } = ART[event.category];
 
   return (
-    <div
-      aria-hidden
-      className="absolute inset-0 overflow-hidden"
-      style={{
-        background: `radial-gradient(circle at ${x}% ${y}%, ${to} 0%, transparent 60%), linear-gradient(135deg, ${from}, ${to})`,
-      }}
-    >
-      <div className="absolute -right-6 -bottom-8 size-40 rounded-full border border-white/25" />
-      <div className="absolute -right-16 -bottom-20 size-64 rounded-full border border-white/15" />
-      <Icon className="absolute right-6 bottom-6 size-16 text-white/85" strokeWidth={1.5} />
+    <div aria-hidden className="absolute inset-0 overflow-hidden" style={{ backgroundColor: color }}>
+      <Icon className="absolute right-6 bottom-6 size-14 text-white/80" strokeWidth={1.5} />
     </div>
   );
 }

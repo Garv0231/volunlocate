@@ -6,6 +6,9 @@ import { site } from "@/config/site";
 import { normalizeZip } from "@/lib/geo";
 import { isCoveredZip, lookupZip } from "@/lib/zip";
 
+/** Visible while no ZIP is set; the distance filters reference it. */
+export const ZIP_HINT_ID = "zip-hint";
+
 export function ZipSearch({
   zip,
   onChange,
@@ -48,7 +51,8 @@ export function ZipSearch({
       <label htmlFor="zip" className="sr-only">
         Your ZIP code
       </label>
-      <div className="flex gap-2 rounded-2xl border border-line bg-surface p-2 shadow-card focus-within:border-brand/50">
+      {/* The input shows the site-wide focus ring, so the box itself doesn't change on focus. */}
+      <div className="flex gap-2 rounded-2xl border border-line bg-surface p-2 shadow-card">
         <div className="relative flex flex-1 items-center">
           <LocateFixed aria-hidden className="pointer-events-none absolute left-3 size-5 text-muted" />
           <input
@@ -61,7 +65,7 @@ export function ZipSearch({
             onChange={(e) => setValue(e.target.value)}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "zip-error" : undefined}
-            className="h-12 w-full rounded-xl bg-transparent pr-9 pl-11 text-base text-ink outline-none placeholder:text-muted"
+            className="h-12 w-full rounded-xl bg-transparent pr-9 pl-11 text-base text-ink placeholder:text-muted"
           />
           {zip && (
             <button
@@ -76,14 +80,22 @@ export function ZipSearch({
         </div>
         <button
           type="submit"
-          className="h-12 shrink-0 rounded-xl bg-brand px-5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-strong sm:px-7"
+          className="press h-12 shrink-0 rounded-xl bg-brand px-5 text-sm font-semibold text-on-brand hover:bg-brand-strong sm:px-7"
         >
           Search
         </button>
       </div>
-      <p id="zip-error" role="alert" className="mt-2 min-h-5 text-sm text-warn">
-        {error}
-      </p>
+      {/* One reserved line for an error or, with no ZIP yet, a hint, so nothing shifts. */}
+      <div className="mt-2 min-h-5 text-sm">
+        <p id="zip-error" role="alert" className="text-warn">
+          {error}
+        </p>
+        {!error && !zip && (
+          <p id={ZIP_HINT_ID} className="text-muted">
+            Add a ZIP to filter and sort by distance.
+          </p>
+        )}
+      </div>
     </form>
   );
 }

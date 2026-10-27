@@ -114,7 +114,7 @@ function GoalCard({
             aria-valuetext={`${formatHours(progress.logged)} of ${formatHours(progress.goal.hours)} hours`}
             className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-muted"
           >
-            <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${progress.percent}%` }} />
+            <div className="h-full rounded-full bg-brand transition-[width] motion-reduce:transition-none" style={{ width: `${progress.percent}%` }} />
           </div>
           <p className="mt-3 text-sm text-muted">
             <span className="font-medium text-ink tabular-nums">
@@ -232,7 +232,7 @@ function GoalForm({
         </p>
       )}
       <div className="mt-4 flex gap-2">
-        <button type="submit" className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-on-brand hover:bg-brand-strong">
+        <button type="submit" className="press rounded-full bg-brand px-4 py-2 text-sm font-semibold text-on-brand hover:bg-brand-strong">
           Save goal
         </button>
         <button type="button" onClick={onCancel} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted">

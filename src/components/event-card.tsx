@@ -27,7 +27,7 @@ export function EventCard({
 
   return (
     <article
-      className={`group relative flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-brand/30 ${
+      className={`group relative flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition duration-200 hover:border-brand/30 motion-safe:hover:-translate-y-0.5 ${
         event.isCancelled ? "opacity-75" : ""
       }`}
     >
