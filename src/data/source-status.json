@@ -1,10 +1,10 @@
 {
   "listings": {
     "meals-by-grace-pantry": {
-      "unconfirmed": {
+      "availability": {
         "status": "open",
-        "since": "2026-10-23T18:01:31Z",
-        "reason": "every shift on the calendar was full, and later dates weren't posted yet."
+        "confirmedAt": "2026-10-26T16:49:18Z",
+        "detail": "The Meals by Grace calendar showed upcoming pantry shifts (Pantry Service, Stock Pantry, Pantry Prep) open for registration."
       }
     },
     "meals-by-grace-sunday-delivery": {
