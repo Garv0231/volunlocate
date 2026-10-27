@@ -64,6 +64,7 @@
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);
   --color-on-brand: var(--on-brand);
+  --color-focus: var(--focus);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-pending: var(--pending);
@@ -120,6 +121,19 @@ body {
     &:active:not(:disabled) {
       scale: none;
     }
+  }
+}
+
+/* A single pop when something is saved. */
+@keyframes heart-pop {
+  0% {
+    scale: 1;
+  }
+  45% {
+    scale: 1.28;
+  }
+  100% {
+    scale: 1;
   }
 }
 

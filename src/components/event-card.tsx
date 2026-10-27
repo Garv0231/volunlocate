@@ -11,6 +11,9 @@ import { eventWhen, locationSummary } from "@/lib/display";
 import { formatMonthDay } from "@/lib/time";
 import type { DatedOpportunity, Opportunity } from "@/lib/types";
 
+// One card, two layouts: compact on phones (a small thumbnail beside the
+// title, so several results fit on screen) and a vertical card with a large
+// cover from `sm` up.
 export function EventCard({
   event,
   distance,
@@ -27,48 +30,56 @@ export function EventCard({
 
   return (
     <article
-      className={`group relative flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition duration-200 hover:border-brand/30 motion-safe:hover:-translate-y-0.5 ${
-        event.isCancelled ? "opacity-75" : ""
-      }`}
+      // Phones: a grid with the thumbnail beside the title and the details
+      // full-width below. From `sm` up: a vertical card with a large cover.
+      // The title link covers the card, so the whole card shows its focus ring.
+      className="group relative grid w-full grid-cols-[5rem_minmax(0,1fr)] gap-x-3.5 overflow-hidden rounded-card border border-line bg-surface p-3 shadow-card transition-[border-color,box-shadow,translate] duration-200 ease-(--ease-out-strong) hover:border-brand/35 hover:shadow-glow has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:outline-offset-2 has-[h3_a:focus-visible]:outline-focus motion-safe:hover:-translate-y-0.5 sm:flex sm:flex-col sm:gap-0 sm:p-0"
     >
-      <div className="relative aspect-[16/10] bg-surface-muted">
-        <EventCover event={event} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" />
-        <div className="absolute top-3 left-3">
-          {event.kind === "event" ? (
-            <DateBadge event={event} />
-          ) : (
-            <span className="flex items-center gap-1.5 rounded-xl bg-white/95 px-2.5 py-2 text-xs font-semibold text-neutral-900 shadow-sm">
-              <Repeat aria-hidden className="size-3.5" />
-              Ongoing
-            </span>
-          )}
-        </div>
-        <div className="absolute top-3 right-3 z-10">
-          <FavoriteButton eventId={event.id} title={event.title} />
+      <div
+        className={`relative size-20 self-start overflow-hidden rounded-xl bg-surface-muted sm:aspect-[16/10] sm:size-auto sm:w-full sm:rounded-none ${
+          event.isCancelled ? "grayscale" : ""
+        } [&_img]:transition-transform [&_img]:duration-500 [&_img]:ease-(--ease-out-strong) motion-safe:group-hover:[&_img]:scale-[1.03]`}
+      >
+        <EventCover event={event} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 80px" />
+        {/* Darkens the top of photos so the badges stay legible. */}
+        <div aria-hidden className="absolute inset-x-0 top-0 hidden h-20 bg-linear-to-b from-bg/50 to-transparent sm:block" />
+        <div className="absolute top-3 left-3 hidden sm:block">
+          {event.kind === "event" ? <DateBadge event={event} /> : <OngoingBadge />}
         </div>
         {event.isCancelled && (
-          <span className="absolute bottom-3 left-3 rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-semibold text-danger sm:bottom-3 sm:left-3 sm:px-2.5 sm:py-1">
             Cancelled
           </span>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <p className="text-xs font-semibold tracking-wide text-brand uppercase">
+      {/* Above the title link's overlay, so it stays clickable. */}
+      <div className="absolute top-2 right-2 z-10 sm:top-3 sm:right-3">
+        <FavoriteButton eventId={event.id} title={event.title} />
+      </div>
+
+      <div className="min-w-0 pr-10 sm:px-5 sm:pt-5">
+        <p className="label-mono text-subtle">
           {categoryLabel(event.category)}
+          {event.kind === "ongoing" && <span className="sm:hidden"> · Ongoing</span>}
         </p>
-        <h3 className="mt-1.5 text-[17px] leading-snug font-semibold text-ink">
-          <Link href={href} className="after:absolute after:inset-0 after:content-['']">
+        <h3 className="mt-1 text-base leading-snug font-semibold tracking-tight text-balance text-ink sm:mt-1.5 sm:text-lg">
+          <Link
+            href={href}
+            className="after:absolute after:inset-0 after:z-[1] after:content-[''] focus-visible:outline-none"
+          >
             {event.title}
           </Link>
         </h3>
-        <p className="mt-1 text-sm text-muted">{event.organizer}</p>
+        <p className="mt-0.5 truncate text-sm text-muted">{event.organizer}</p>
+      </div>
 
-        <dl className="mt-4 space-y-1.5 text-sm text-ink">
+      <div className="col-span-2 mt-3 flex min-w-0 flex-1 flex-col sm:mt-0 sm:px-5 sm:pb-5">
+        <dl className="space-y-1 text-sm text-ink sm:mt-4 sm:space-y-1.5">
           {event.kind === "event" ? (
             <div className="flex items-start gap-2">
               <dt className="sr-only">Date and time</dt>
-              <CalendarDays aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+              <CalendarDays aria-hidden className="mt-0.5 size-4 shrink-0 text-subtle" />
               <dd>
                 <EventWhen event={event} />
               </dd>
@@ -76,25 +87,27 @@ export function EventCard({
           ) : (
             <div className="flex items-start gap-2">
               <dt className="sr-only">Schedule</dt>
-              <Repeat aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+              <Repeat aria-hidden className="mt-0.5 size-4 shrink-0 text-subtle" />
               <dd>{event.schedule}</dd>
             </div>
           )}
           <div className="flex items-start gap-2">
             <dt className="sr-only">Location</dt>
-            <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+            <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-subtle" />
             <dd>{locationSummary(event, distance)}</dd>
           </div>
         </dl>
 
-        <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
-          {!event.isCancelled && <AvailabilityBadge view={availability} />}
-          <AgeLabel event={event} />
+        <div className="mt-auto pt-3 sm:pt-5">
+          <div className="flex flex-wrap gap-1.5">
+            {!event.isCancelled && <AvailabilityBadge view={availability} />}
+            <AgeLabel event={event} />
+          </div>
           {guardian && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted">
-              <Users aria-hidden className="size-3.5" />
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-subtle">
+              <Users aria-hidden className="size-3.5 shrink-0" />
               {guardian}
-            </span>
+            </p>
           )}
         </div>
       </div>
@@ -102,13 +115,24 @@ export function EventCard({
   );
 }
 
+const TILE = "rounded-xl border border-line-strong bg-bg/85 text-ink shadow-card";
+
 function DateBadge({ event }: { event: DatedOpportunity }) {
   const { month, day } = formatMonthDay(new Date(event.startsAt), event.timeZone);
   return (
-    <div className="flex flex-col items-center rounded-xl bg-white/95 px-2.5 py-1.5 leading-none text-neutral-900 shadow-sm">
-      <span className="text-[10px] font-semibold tracking-wider uppercase">{month}</span>
-      <span className="mt-0.5 text-lg font-semibold">{day}</span>
+    <div className={`${TILE} flex min-w-12 flex-col items-center px-2.5 py-1.5 leading-none`}>
+      <span className="label-mono text-[10px] leading-none text-muted">{month}</span>
+      <span className="mt-1 text-lg leading-none font-bold tabular-nums">{day}</span>
     </div>
+  );
+}
+
+function OngoingBadge() {
+  return (
+    <span className={`${TILE} flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold`}>
+      <Repeat aria-hidden className="size-3.5 text-muted" />
+      Ongoing
+    </span>
   );
 }
 
