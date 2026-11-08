@@ -117,7 +117,7 @@ export function Explorer() {
 
             {results.length > 0 ? (
               <>
-                <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
                   {page.items.map(({ event, distance }) => (
                     <li key={event.id} className="flex">
                       <EventCard event={event} distance={distance} href={detailHref(event.id)} now={now} />

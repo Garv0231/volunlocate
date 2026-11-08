@@ -9,7 +9,7 @@ export const button = {
   /** The main action in a view. Dark text on electric blue. */
   primary: `${BUTTON_BASE} bg-brand text-on-brand hover:bg-brand-strong`,
   /** Secondary actions. */
-  secondary: `${BUTTON_BASE} border border-line-strong bg-surface text-ink hover:border-white/20 hover:bg-surface-hover`,
+  secondary: `${BUTTON_BASE} border border-line-strong bg-surface text-ink hover:border-line-control hover:bg-surface-hover`,
   /** Low-emphasis actions next to other buttons. */
   ghost: `${BUTTON_BASE} text-muted hover:bg-surface-hover hover:text-ink`,
 };
@@ -28,7 +28,7 @@ export function chip(selected: boolean): string {
   return `press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium ${
     selected
       ? "border-brand/60 bg-brand-soft text-brand-strong"
-      : "border-line-strong bg-surface text-ink hover:border-white/20 hover:bg-surface-hover"
+      : "border-line-strong bg-surface text-ink hover:border-line-control hover:bg-surface-hover"
   }`;
 }
 
