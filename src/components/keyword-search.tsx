@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { field } from "@/components/ui";
 
 const COMMIT_DELAY_MS = 250;
 
@@ -50,7 +51,7 @@ export function KeywordSearch({
         placeholder="Search by keyword"
         value={value}
         onChange={(e) => handleChange(e.target.value)}
-        className="h-10 w-full rounded-full border border-line bg-surface pr-4 pl-10 text-base text-ink sm:text-sm outline-none placeholder:text-muted focus:border-brand/50"
+        className={`${field} h-11 pr-4 pl-10 sm:h-10`}
       />
     </div>
   );

@@ -32,10 +32,10 @@ export function Select({
         disabled={disabled}
         aria-describedby={describedBy}
         onChange={(e) => onChange(e.target.value)}
-        className={`h-10 w-full cursor-pointer appearance-none rounded-full border pr-9 pl-4 text-base font-medium sm:text-sm transition-colors disabled:cursor-not-allowed ${
+        className={`h-11 w-full cursor-pointer appearance-none rounded-xl border pr-9 pl-3.5 text-base font-medium transition-colors disabled:cursor-not-allowed sm:h-10 sm:text-sm ${
           highlighted
-            ? "border-brand/50 bg-brand-soft text-brand-strong"
-            : "border-line bg-surface text-ink hover:border-muted/40"
+            ? "border-brand/60 bg-brand-soft text-brand-strong"
+            : "border-line-control bg-surface-muted text-ink hover:border-subtle"
         }`}
       >
         {options.map((o) => (

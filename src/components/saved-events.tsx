@@ -4,6 +4,7 @@ import { Heart } from "lucide-react";
 import Link from "next/link";
 import { EventCard } from "@/components/event-card";
 import { ResultsSkeleton } from "@/components/skeletons";
+import { button, size, textLink } from "@/components/ui";
 import { useFavorites } from "@/hooks/use-favorites";
 import { useNow } from "@/hooks/use-now";
 import { getEvents } from "@/lib/events";
@@ -31,7 +32,7 @@ export function SavedEvents() {
         </p>
         <Link
           href="/"
-          className="mt-5 rounded-full bg-brand px-5 py-2 text-sm font-medium text-on-brand hover:bg-brand-strong"
+          className={`${button.primary} ${size.md} mt-6`}
         >
           Browse opportunities
         </Link>
@@ -50,7 +51,7 @@ export function SavedEvents() {
           <button
             type="button"
             onClick={() => unavailable.forEach(toggle)}
-            className="font-medium text-brand hover:underline"
+            className={textLink}
           >
             Clear {unavailable.length === 1 ? "it" : "them"}
           </button>

@@ -7,6 +7,7 @@ import { EventCard } from "@/components/event-card";
 import { FilterBar } from "@/components/filter-bar";
 import { Pagination } from "@/components/pagination";
 import { ResultsSkeleton } from "@/components/skeletons";
+import { button, size, textLink } from "@/components/ui";
 import { ZipSearch } from "@/components/zip-search";
 import { site } from "@/config/site";
 import { useNow } from "@/hooks/use-now";
@@ -107,7 +108,7 @@ export function Explorer() {
                 <button
                   type="button"
                   onClick={() => updateFilters({ type: "ongoing", when: "any" })}
-                  className="font-medium text-brand hover:underline"
+                  className={textLink}
                 >
                   Show ongoing roles
                 </button>
@@ -135,7 +136,7 @@ export function Explorer() {
                     <button
                       type="button"
                       onClick={() => updateFilters({ radius: null })}
-                      className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-muted"
+                      className={`${button.secondary} ${size.sm}`}
                     >
                       Show any distance
                     </button>
@@ -143,7 +144,7 @@ export function Explorer() {
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-on-brand hover:bg-brand-strong"
+                    className={`${button.primary} ${size.sm}`}
                   >
                     Clear filters
                   </button>

@@ -2,10 +2,11 @@ import { CircleCheck, CircleHelp, CircleSlash, Clock } from "lucide-react";
 import type { AvailabilityView } from "@/lib/availability";
 import type { AvailabilityStatus } from "@/lib/types";
 
+// Status colors only: blue is reserved for things you can act on.
 const STYLES: Record<AvailabilityStatus, { icon: typeof CircleCheck; className: string }> = {
-  open: { icon: CircleCheck, className: "bg-brand-soft text-brand-strong" },
-  waitlist: { icon: Clock, className: "bg-surface-muted text-ink" },
-  "not-yet-open": { icon: Clock, className: "bg-surface-muted text-ink" },
+  open: { icon: CircleCheck, className: "bg-success-soft text-success" },
+  waitlist: { icon: Clock, className: "bg-pending-soft text-pending" },
+  "not-yet-open": { icon: Clock, className: "bg-pending-soft text-pending" },
   full: { icon: CircleSlash, className: "bg-warn-soft text-warn" },
   "none-listed": { icon: CircleSlash, className: "bg-warn-soft text-warn" },
   unverified: { icon: CircleHelp, className: "bg-surface-muted text-muted" },

@@ -32,7 +32,8 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
 | --- | --- |
 | `src/config/site.ts` | App name, tagline, region, page size and storage key prefix. Change branding here. |
 | `src/config/image-sources.ts` | Official image hosts and paths that listing photos may load from. |
-| `src/app/globals.css` | Design tokens. Brand colors are the `--brand-*` variables. |
+| `src/app/globals.css` | Design tokens for the dark-only theme. Electric blue (`--brand-*`) is reserved for interactive elements; availability uses the status colors (`--success`, `--pending`, `--warn`, `--danger`). |
+| `src/components/ui.ts` | Shared button, chip and form-field styles. |
 | `src/app/` | Routes: `/` (search), `/events/[id]` (details), `/saved` (favorites), `/hours` (hour tracker). |
 | `src/components/` | UI components. |
 | `src/data/catalog.ts` | The curated catalog of real listings, with editing rules at the top. |
