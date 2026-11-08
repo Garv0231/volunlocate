@@ -51,7 +51,7 @@ export const PHRASE_CHECKS: PhraseCheck[] = [
   },
   {
     name: "Furkids youth opportunities page",
-    url: "https://furkids.org/volunteer/youth-opportunities",
+    url: "https://furkids.org/volunteer/youth-opportunities/",
     listingIds: ["furkids-cat-shelter-caretaker"],
     details: [
       "Cat Shelter Caretaker",
@@ -114,14 +114,20 @@ export const PHRASE_CHECKS: PhraseCheck[] = [
       "115 Mansell Place",
     ],
   },
+];
+
+/**
+ * Listings whose official page can't be checked automatically, so their details
+ * (ages, requirements) are re-checked by hand, and why. Shown in the run report.
+ */
+export const MANUAL_DETAILS: { listingId: string; reason: string }[] = [
   {
-    name: "FOCUS volunteer page",
-    url: "https://focus-ga.org/getinvolved/volunteer/",
-    listingIds: ["focus-volunteer"],
-    details: [
-      "Volunteers must be at least 14 years old",
-      "Age 18 and older will need to complete a background check",
-    ],
+    // Was a phrase check of https://focus-ga.org/getinvolved/volunteer/ for "Volunteers
+    // must be at least 14 years old" and "Age 18 and older will need to complete a
+    // background check". Check those by hand in a browser. Moved here 2026-11-08.
+    listingId: "focus-volunteer",
+    reason:
+      "focus-ga.org refuses the checker's requests (HTTP 403 on every daily run since at least 2026-10-26), so its ages and requirements are checked by hand in a browser.",
   },
 ];
 
@@ -158,7 +164,7 @@ export const MANUAL_AVAILABILITY: { host: string; reason: string }[] = [
   {
     host: "app.betterimpact.com",
     reason:
-      "BetterImpact's robots.txt disallows its application pages, and lifelineanimal.org shows automated visitors an anti-bot check.",
+      "BetterImpact's application form asks automated tools not to index or process it (a noindex, nofollow, noai robots tag), and lifelineanimal.org shows automated visitors an anti-bot check.",
   },
 ];
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { CATALOG } from "@/data/catalog";
-import { manualAvailabilityReason, MEALS_BY_GRACE_CALENDAR, PHRASE_CHECKS, type PhraseCheck } from "@/data/source-checks";
+import { MANUAL_DETAILS, manualAvailabilityReason, MEALS_BY_GRACE_CALENDAR, PHRASE_CHECKS, type PhraseCheck } from "@/data/source-checks";
 import { availabilityView, checkedDate } from "@/lib/availability";
 import { availabilityProblems } from "@/lib/catalog-rules";
 import {
@@ -18,7 +18,8 @@ import { type FetchLike, type FetchOutcome, looksLikeChallenge, PoliteFetcher } 
 import { isPathAllowed, parseRobots } from "@/lib/source-check/robots";
 import { containsPhrase, htmlToText } from "@/lib/source-check/text";
 import { type SourceStatusFile, withSourceStatus } from "@/lib/source-status";
-import type { DatedOpportunity, Opportunity } from "@/lib/types";
+import type { Opportunity } from "@/lib/types";
+import { makeEvent } from "./fixtures/opportunities";
 
 // All network access is mocked: these tests never touch a real website.
 
@@ -310,7 +311,13 @@ describe("page evidence", () => {
     assert.ok(results.every((r) => r.outcome === "failed" && r.kind === "blocked"));
   });
 
-  const grantPark = listing("trees-atlanta-grant-park-planting-2026-11-07") as DatedOpportunity;
+  // 9 AM to noon Eastern on Sat Nov 7.
+  const grantPark = makeEvent({
+    title: "Tree Planting in Grant Park",
+    startsAt: "2026-11-07T14:00:00.000Z",
+    endsAt: "2026-11-07T17:00:00.000Z",
+    sourceUrl: "https://www.treesatlanta.org/get-involved/events/tree-planting-in-grant-park-x",
+  });
   const header = (when: string) => `<h1>Tree Planting in Grant Park</h1><p>Sat ${when} | 9am-12pm | Grant Park</p>`;
 
   test("Trees Atlanta: title and zero-padded date/time on the event page confirm the details", () => {
@@ -436,20 +443,29 @@ describe("full run with a mocked network", () => {
         return url.includes("treesatlanta") ? failure("timeout") : failure("network");
       },
     };
+    const treesAtlantaEvent = (id: string, startsAt: string, endsAt: string) => {
+      const url = `https://www.treesatlanta.org/get-involved/events/${id}`;
+      return makeEvent({ id, startsAt, endsAt, sourceUrl: url, signup: { ...makeEvent().signup, url } });
+    };
+    // Both "open" as of Oct 19 (BASE): one ended Oct 24, the other is on Nov 21.
+    const ended = treesAtlantaEvent("ended-restoration", "2026-10-24T13:00:00.000Z", "2026-10-24T16:00:00.000Z");
+    const upcoming = treesAtlantaEvent("upcoming-planting", "2026-11-21T14:00:00.000Z", "2026-11-21T17:00:00.000Z");
+    const catalog = [...CATALOG, ended, upcoming];
     const afterOct24 = new Date("2026-10-27T13:00:00Z");
-    const checks = await runChecks(CATALOG, getter, afterOct24);
+    const checks = await runChecks(catalog, getter, afterOct24);
     assert.equal(new Set(requested).size, requested.length, "each page fetched once");
-    assert.ok(!requested.some((u) => u.includes("a0VUd00000YAahmMAD")), "the Oct 24 event has ended and isn't fetched");
+    assert.ok(!requested.includes(ended.sourceUrl), "the Oct 24 event has ended and isn't fetched");
+    assert.ok(requested.includes(upcoming.sourceUrl));
     assert.ok(checks.every((c) => c.outcome === "failed"));
 
-    const next = applyChecks(CATALOG, EMPTY, checks, afterOct24, withSourceStatus);
+    const next = applyChecks(catalog, EMPTY, checks, afterOct24, withSourceStatus);
     assert.deepEqual(next, EMPTY);
-    const report = buildReport(CATALOG, EMPTY, next, checks, afterOct24, withSourceStatus);
+    const report = buildReport(catalog, EMPTY, next, checks, afterOct24, withSourceStatus);
     assert.ok(report.warnings.length >= checks.length);
     assert.ok(report.warnings.every((w) => w.includes("Nothing was changed")));
-    assert.ok(report.actions.some((a) => a.includes("trees-atlanta-memorial-park-restoration-2026-10-24") && a.includes("ended")));
+    assert.ok(report.actions.some((a) => a.includes("`ended-restoration`") && a.includes("ended")));
     assert.ok(
-      report.actions.some((a) => a.includes("trees-atlanta-candler-park-planting-2026-11-21") && a.includes("Openings not confirmed")),
+      report.actions.some((a) => a.includes("`upcoming-planting`") && a.includes("Openings not confirmed")),
       "Trees Atlanta spot counts from Oct 19 are stale after 7 days",
     );
     assert.match(report.markdown, /Checked 0 of \d+ official pages successfully/);
@@ -492,5 +508,54 @@ describe("check coverage", () => {
     const { readFileSync } = await import("node:fs");
     const text = readFileSync(new URL("../src/data/source-status.json", import.meta.url), "utf8");
     assert.equal(serializeStatus(JSON.parse(text) as SourceStatusFile), text);
+  });
+});
+
+describe("catalog review cleanup (2026-11-08)", () => {
+  const NOV_8 = new Date("2026-11-08T17:00:00Z");
+
+  test("FOCUS details are checked by hand, with the reason in the report", () => {
+    assert.ok(!PHRASE_CHECKS.some((c) => c.listingIds.includes("focus-volunteer")), "focus-ga.org refuses automated requests");
+    for (const m of MANUAL_DETAILS) {
+      listing(m.listingId);
+      assert.ok(!PHRASE_CHECKS.some((c) => c.listingIds.includes(m.listingId)), `${m.listingId} has a phrase check too`);
+    }
+    const report = buildReport(CATALOG, EMPTY, EMPTY, [], NOV_8, withSourceStatus);
+    const line = report.manualOnly.find((m) => m.includes("`focus-volunteer`") && m.includes("details"));
+    assert.match(line ?? "", /checked by hand; focus-ga\.org refuses the checker's requests \(HTTP 403/);
+    assert.ok(report.manualOnly.some((m) => m.includes("`meals-by-grace-pantry`") && m.includes("isn't checked automatically")), "others keep the general wording");
+  });
+
+  test("a listing whose availability this run flagged for review isn't listed again as stale", () => {
+    // Sunday delivery: "open" hand-checked Oct 19, stale by Nov 8; the calendar check was inconclusive.
+    const inconclusive: ListingCheck = {
+      listingId: "meals-by-grace-sunday-delivery",
+      source: "Meals by Grace calendar",
+      url: MEALS_BY_GRACE_CALENDAR.url,
+      outcome: "checked",
+      detailsConfirmed: false,
+      availabilityConfirmed: null,
+      availabilityObserved: null,
+      reviewReason: 'no upcoming Sunday Service shifts on the calendar. The last reliable status is kept as history and shown as "Openings not confirmed".',
+      availabilityUnsupported: "the calendar showed no upcoming shifts for this role.",
+      missing: [],
+      redirectedTo: null,
+    };
+    const report = buildReport(CATALOG, EMPTY, EMPTY, [inconclusive], NOV_8, withSourceStatus);
+    const sunday = report.actions.filter((a) => a.includes("`meals-by-grace-sunday-delivery`"));
+    assert.equal(sunday.length, 1);
+    assert.match(sunday[0], /Review by hand/);
+    // Without that review item, the stale status is still reported.
+    const alone = buildReport(CATALOG, EMPTY, EMPTY, [], NOV_8, withSourceStatus);
+    assert.ok(alone.actions.some((a) => a.includes("`meals-by-grace-sunday-delivery`") && a.includes('now shown as "Openings not confirmed"')));
+    // Other stale listings are unaffected.
+    assert.ok(report.actions.some((a) => a.includes("`nfcc-student-pantry-thrift`") && a.includes("Re-check the sign-up page")));
+  });
+
+  test("the Furkids page is linked at its final address (no redirect)", () => {
+    const furkids = listing("furkids-cat-shelter-caretaker");
+    assert.equal(furkids.sourceUrl, "https://furkids.org/volunteer/youth-opportunities/");
+    const check = PHRASE_CHECKS.find((c) => c.listingIds.includes(furkids.id))!;
+    assert.equal(check.url, furkids.sourceUrl);
   });
 });

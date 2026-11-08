@@ -37,63 +37,10 @@ import {
   weekday,
   zonedTime,
 } from "@/lib/time";
-import type { DatedOpportunity, OngoingOpportunity } from "@/lib/types";
+import { makeEvent, makeOngoing } from "./fixtures/opportunities";
 
 const NY = "America/New_York";
 const ALPHARETTA_30009 = { lat: 34.0781, lng: -84.3034 };
-
-// Fields shared by both kinds of listing.
-const BASE = {
-  id: "e1",
-  title: "Creek Cleanup",
-  summary: "Pick up litter",
-  description: "",
-  image: null,
-  category: "environment",
-  tags: [],
-  timeZone: NY,
-  organizer: "Trail Friends",
-  venueName: null,
-  address: null,
-  city: "Roswell",
-  zip: "30075",
-  lat: 34.0527,
-  lng: -84.3916,
-  minAge: null,
-  maxAge: null,
-  ageNote: null,
-  locationPrecision: "address",
-  recommendedMinAge: null,
-  guardianRequiredUnder: null,
-  signup: { url: "https://www.treesatlanta.org/get-involved/events/x", label: "Register", site: "Trees Atlanta", note: null },
-  availability: { status: "open", checkedAt: "2026-10-19", detail: "The event page showed open spots." },
-  sourceUrl: "https://www.treesatlanta.org/get-involved/events/x",
-  collectionMethod: "curated",
-  isCancelled: false,
-  lastVerifiedAt: null,
-} satisfies Omit<DatedOpportunity, "kind" | "startsAt" | "endsAt" | "timeConfirmed">;
-
-function makeEvent(overrides: Partial<DatedOpportunity> = {}): DatedOpportunity {
-  return {
-    ...BASE,
-    kind: "event",
-    startsAt: "2026-10-24T13:00:00.000Z",
-    endsAt: "2026-10-24T15:00:00.000Z",
-    timeConfirmed: true,
-    ...overrides,
-  };
-}
-
-function makeOngoing(overrides: Partial<OngoingOpportunity> = {}): OngoingOpportunity {
-  return {
-    ...BASE,
-    kind: "ongoing",
-    id: "o1",
-    title: "Pantry Shelf Stocker",
-    schedule: "Weekly shifts, Tuesday–Saturday mornings",
-    ...overrides,
-  };
-}
 
 describe("geo", () => {
   test("distance between Alpharetta 30009 and Roswell 30075 centers is about 5 miles", () => {
@@ -466,14 +413,14 @@ describe("curated catalog", () => {
 
 describe("expired and announced-date events", () => {
   const sweep = CATALOG.find((o) => o.id === "sweep-the-hooch-2027");
-  const memorialPark = CATALOG.find((o) => o.id === "trees-atlanta-memorial-park-restoration-2026-10-24");
+  // 9 AM to noon Eastern on Oct 24.
+  const restoration = makeEvent({ id: "restoration", startsAt: "2026-10-24T13:00:00.000Z", endsAt: "2026-10-24T16:00:00.000Z" });
 
   test("an event drops off once it ends", () => {
-    assert.ok(memorialPark);
-    assert.equal(isCurrent(memorialPark, new Date("2026-10-24T11:00:00-04:00")), true);
-    assert.equal(isCurrent(memorialPark, new Date("2026-10-24T12:01:00-04:00")), false);
-    const later = applyFilters(CATALOG, DEFAULT_FILTERS, null, new Date("2026-10-25T12:00:00Z"));
-    assert.ok(!later.some((r) => r.event.id === memorialPark.id));
+    assert.equal(isCurrent(restoration, new Date("2026-10-24T11:00:00-04:00")), true);
+    assert.equal(isCurrent(restoration, new Date("2026-10-24T12:01:00-04:00")), false);
+    const later = applyFilters([...CATALOG, restoration], DEFAULT_FILTERS, null, new Date("2026-10-25T12:00:00Z"));
+    assert.ok(!later.some((r) => r.event.id === restoration.id));
   });
 
   test("a date-only event stays listed through its day and says the time isn't announced", () => {
@@ -652,12 +599,17 @@ describe("sign-up availability", () => {
   });
 
   test("a full event stays listed and points to the event page for openings", () => {
-    const grantPark = find("trees-atlanta-grant-park-planting-2026-11-07");
-    const view = availabilityView(grantPark, OCT_19);
+    const planting = makeEvent({
+      id: "full-planting",
+      startsAt: "2026-11-07T14:00:00.000Z",
+      endsAt: "2026-11-07T17:00:00.000Z",
+      availability: { status: "full", checkedAt: "2026-10-19", detail: "Every volunteer spot was taken. Check the event page in case a spot opens up." },
+    });
+    const view = availabilityView(planting, OCT_19);
     assert.equal(view.status, "full");
-    assert.match(availabilityNotice(view, grantPark.kind) ?? "", /full/);
-    assert.equal(signupAction(grantPark, OCT_19).label, "Check Trees Atlanta for openings");
-    assert.equal(applyFilters(CATALOG, DEFAULT_FILTERS, null, OCT_19).some((r) => r.event.id === grantPark.id), true);
+    assert.match(availabilityNotice(view, planting.kind) ?? "", /full/);
+    assert.equal(signupAction(planting, OCT_19).label, "Check Trees Atlanta for openings");
+    assert.equal(applyFilters([...CATALOG, planting], DEFAULT_FILTERS, null, OCT_19).some((r) => r.event.id === planting.id), true);
   });
 
   test("waitlists and not-yet-open programs explain their status", () => {
@@ -722,9 +674,7 @@ describe("corrections from the October 19 sign-up audit", () => {
   test("Trees Atlanta projects marked 12 and up exclude younger volunteers", () => {
     const twelveUp = CATALOG.filter((o) => o.organizer === "Trees Atlanta" && o.minAge === 12).map((o) => o.id);
     assert.deepEqual(twelveUp.sort(), [
-      "trees-atlanta-memorial-park-restoration-2026-10-24",
       "trees-atlanta-memorial-park-restoration-2026-12-12",
-      "trees-atlanta-morningside-planting-2026-11-07",
       "trees-atlanta-morningside-restoration-2026-12-05",
       "trees-atlanta-underwood-hills-restoration-2026-11-21",
     ]);
@@ -741,16 +691,19 @@ describe("catalog expansion (2026-10-23)", () => {
     return o;
   };
 
-  test("Piedmont Park on Oct 31 is shown as full from the Oct 23 check, without a sign-up promise", () => {
-    const piedmont = find("trees-atlanta-piedmont-park-planting-2026-10-31");
-    assert.equal(piedmont.availability.status, "full");
-    assert.equal(piedmont.availability.checkedAt, "2026-10-23");
-    const view = availabilityView(piedmont, OCT_23);
+  test("an event found full by a later hand check is shown as full, without a sign-up promise", () => {
+    // Like Piedmont Park on Oct 31: open on Oct 19, FULL when re-checked in a browser on Oct 23.
+    const planting = makeEvent({
+      id: "rechecked-planting",
+      startsAt: "2026-10-31T13:00:00.000Z",
+      endsAt: "2026-10-31T16:00:00.000Z",
+      availability: { status: "full", checkedAt: "2026-10-23", detail: "Every volunteer spot was taken. Check the event page in case a spot opens up." },
+    });
+    const view = availabilityView(planting, OCT_23);
     assert.equal(view.status, "full");
-    assert.equal(signupAction(piedmont, OCT_23).label, "Check Trees Atlanta for openings");
-    assert.equal(isCurrent(piedmont, OCT_23), true, "a full event stays listed");
-    // Other Trees Atlanta events keep their own Oct 19 check date.
-    assert.equal(find("trees-atlanta-candler-park-planting-2026-11-21").availability.checkedAt, "2026-10-19");
+    assert.equal(view.outdated, false);
+    assert.equal(signupAction(planting, OCT_23).label, "Check Trees Atlanta for openings");
+    assert.equal(isCurrent(planting, OCT_23), true, "a full event stays listed");
   });
 
   test("new listings carry their stated age and guardian rules", () => {
