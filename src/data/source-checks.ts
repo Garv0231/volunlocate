@@ -205,7 +205,9 @@ export const ROBOTS_EXCEPTIONS: (RobotsException & { checkedOn: string; evidence
 
 /**
  * Which shifts on the Meals by Grace calendar belong to which listing. Shift names
- * are matched exactly; shifts that match no listing are ignored.
+ * are matched exactly; shifts that match no listing are ignored. An entry the parser
+ * can't read is skipped unless its text matches `mentions`: then it might be one of
+ * the listing's shifts, and the listing's result is inconclusive.
  */
 export const MEALS_BY_GRACE_CALENDAR = {
   url: "https://mealsbygrace.org/Calendar.aspx",
@@ -216,11 +218,13 @@ export const MEALS_BY_GRACE_CALENDAR = {
       shifts: "Sunday Service shifts",
       // "Sunday Service - 10/25/2026", "Sunday Service - Kids in the Kitchen - 10/04/2026"
       names: /^sunday service( - .+)?$/,
+      mentions: /\bsunday\b/,
     },
     {
       listingId: "meals-by-grace-pantry",
       shifts: "pantry shifts (Pantry Service, Stock Pantry, Pantry Prep)",
       names: /^(pantry service am|pantry service pm|stock pantry|pantry prep)$/,
+      mentions: /\bpantry\b/,
     },
   ],
 };

@@ -6,12 +6,15 @@ import { availabilityView, signupAction } from "@/lib/availability";
 import { availabilityProblems } from "@/lib/catalog-rules";
 import { applyChecks, buildReport, runChecks, serializeStatus } from "@/lib/source-check/checks";
 import { type FetchLike, type FetchOutcome, PoliteFetcher } from "@/lib/source-check/fetcher";
-import { parseCalendar, verdictFor } from "@/lib/source-check/meals-by-grace";
+import { MAX_UNREADABLE_SHARE, parseCalendar, verdictFor } from "@/lib/source-check/meals-by-grace";
 import { type SourceStatusFile, withSourceStatus } from "@/lib/source-status";
+import { calendarPage, entry, NOVEMBER_2026, OCTOBER_2026 } from "./fixtures/meals-by-grace-calendars";
 
 // Calendar pages here are synthetic: they reproduce the structure of the public
 // Meals by Grace calendar (table.calendar > td > div.divent) with made-up shifts,
-// so no content is copied and no test touches the live site.
+// so no content is copied and no test touches the live site. The exception is
+// tests/fixtures/meals-by-grace-calendars.ts, which transcribes the titles and
+// statuses of two real calendars (and nothing else) for regression tests.
 
 const NOW = new Date("2026-10-21T14:00:00Z"); // Wed Oct 21, 10 AM Eastern
 const EMPTY: SourceStatusFile = { listings: {} };
@@ -507,4 +510,119 @@ test("a hand-edited unconfirmed marker without a reason doesn't crash and is ign
   const sunday = CATALOG.find((o) => o.id === SUNDAY_ID)!;
   const broken = { unconfirmed: { status: "open", since: "2026-10-23T14:00:00Z" } } as unknown as Parameters<typeof withSourceStatus>[1];
   assert.equal(withSourceStatus(sunday, broken), sunday);
+});
+
+describe("real calendars: irregular one-off entries and the sponsor link (Nov 2026)", () => {
+  const NOV_8 = new Date("2026-11-08T22:05:24Z"); // when the November page was fetched
+  const OCT_20 = new Date("2026-10-21T00:27:00Z"); // Oct 20, 8:27 PM Eastern
+  const verdicts = (html: string, now: Date) => {
+    const parsed = parseCalendar(html);
+    assert.ok(parsed.ok, !parsed.ok ? parsed.reason : "");
+    return {
+      parsed,
+      sunday: verdictFor(SUNDAY, parsed.shifts, now, "America/New_York", parsed.unreadable),
+      pantry: verdictFor(PANTRY, parsed.shifts, now, "America/New_York", parsed.unreadable),
+    };
+  };
+
+  test("November 8: two irregular 5K titles are skipped, and both listings get a verdict", () => {
+    const { parsed, sunday, pantry } = verdicts(calendarPage(NOVEMBER_2026), NOV_8);
+    assert.equal(parsed.shifts.length, 43);
+    assert.deepEqual(
+      parsed.unreadable.map((u) => u.text.slice(0, 48)),
+      ["gw 5k packet handout @ big peach dawson11/21/26 ", "gobble wobble 5k volunteer @ halycyon 2026/11/26"],
+    );
+    // Nov 15 shows Register to Serve; Nov 22 and 29 also show "Signup to Sponsor".
+    assert.ok(sunday.kind === "observed" && sunday.status === "open" && sunday.open === 3 && sunday.full === 0);
+    // Every pantry shift from Nov 10 to Nov 25 is FULL, and the page runs to Nov 30 (22 days ahead).
+    assert.ok(pantry.kind === "observed" && pantry.status === "full" && pantry.full === 9);
+  });
+
+  test("October 21: the earlier calendar reads exactly as before", () => {
+    const { parsed, sunday, pantry } = verdicts(calendarPage(OCTOBER_2026), OCT_20);
+    assert.equal(parsed.shifts.length, 40);
+    assert.deepEqual(parsed.unreadable, []);
+    assert.ok(sunday.kind === "observed" && sunday.status === "open" && sunday.open === 1);
+    assert.ok(pantry.kind === "observed" && pantry.status === "open" && pantry.open === 3 && pantry.full === 3);
+  });
+
+  test("the full check records the November results and clears the unconfirmed markers", async () => {
+    // source-status.json as merged on Nov 8 (PR #15): both listings unconfirmed.
+    const previous: SourceStatusFile = {
+      listings: {
+        [PANTRY_ID]: {
+          availability: { status: "open", confirmedAt: "2026-10-26T16:49:18Z", detail: "The Meals by Grace calendar showed upcoming pantry shifts open for registration." },
+          unconfirmed: { status: "open", since: "2026-11-08T16:42:44Z", reason: "the calendar page didn't show shifts in the expected format." },
+        },
+        [SUNDAY_ID]: { unconfirmed: { status: "open", since: "2026-10-23T18:01:31Z", reason: "every shift on the calendar was full, and later dates weren't posted yet." } },
+      },
+    };
+    const getter = { get: async (url: string): Promise<FetchOutcome> => (url === MEALS_BY_GRACE_CALENDAR.url ? page(calendarPage(NOVEMBER_2026)) : { ok: false, url, kind: "network", status: null, message: "not mocked", redirects: [] }) };
+    const checks = (await runChecks(CATALOG, getter, NOV_8)).filter((c) => c.listingId.startsWith("meals-by-grace"));
+    assert.ok(checks.every((c) => c.outcome === "checked" && !c.reviewReason));
+    const next = applyChecks(CATALOG, previous, checks, NOV_8, withSourceStatus);
+    assert.equal(next.listings[SUNDAY_ID].availability?.status, "open");
+    assert.equal(next.listings[SUNDAY_ID].unconfirmed, undefined);
+    assert.equal(next.listings[PANTRY_ID].availability?.status, "full");
+    assert.equal(next.listings[PANTRY_ID].availability?.confirmedAt, "2026-11-08T22:05:24Z");
+    assert.equal(next.listings[PANTRY_ID].unconfirmed, undefined);
+    const report = buildReport(CATALOG, previous, next, checks, NOV_8, withSourceStatus);
+    assert.ok(!report.actions.some((a) => a.includes("meals-by-grace") && a.includes("Review by hand")));
+    assert.ok(report.updates.some((u) => u.includes(PANTRY_ID) && u.includes('to "full"')));
+  });
+
+  test("the Signup to Sponsor link isn't a shift status; any other extra link still is", () => {
+    const register = '<a href="NewRegister.aspx?evtkey=7"><div>Register to Serve</div></a>';
+    const sponsor = '<br /><a style="color:#0070c0;" href="Calendar.aspx?evtkey=7"><div style="padding:5px;">Signup to Sponsor</div></a>';
+    const states = (status: string) => {
+      const p = parseCalendar(calendarPage([]).replace("<tr></tr>", `<tr><td>${entry("Sunday Service - 11/22/2026", "register", status)}</td></tr>`));
+      assert.ok(p.ok);
+      return p.shifts[0].state;
+    };
+    assert.equal(states(register + sponsor), "register");
+    assert.equal(states(`<ul class="ulcal"><li><b>FULL</b></li></ul>${sponsor}`), "full");
+    assert.equal(states(register + '<br /><a href="Waitlist.aspx?evtkey=7"><div>Join the waitlist</div></a>'), "ambiguous");
+    assert.equal(states(register + '<br /><a href="Sponsor.aspx?evtkey=7"><div>Signup to Sponsor</div></a>'), "ambiguous", "only the calendar's own sponsor link");
+  });
+
+  test("an unreadable entry that may be a listing's shift makes only that listing inconclusive", () => {
+    const html = calendarPage([
+      ["Sunday Service -11/22/2026", "register"], // no space before the date
+      ["Sunday Service - 11/29/2026", "register"],
+      ["Stock Pantry 11/24/2026", "register"],
+      ["Amazon Sort Day PM 11/23/2026", "full"],
+      ["Amazon Sort Day PM 11/27/2026", "full"],
+    ]);
+    const { sunday, pantry } = verdicts(html, NOV_8);
+    assert.equal(sunday.kind, "inconclusive", "never 'open' while one of its shifts couldn't be read");
+    assert.match(sunday.kind === "inconclusive" ? sunday.reason : "", /1 calendar entry that may be Sunday Service shifts couldn't be read/);
+    assert.ok(pantry.kind === "observed" && pantry.status === "open", "the pantry listing is unaffected");
+  });
+
+  test("an impossible date in an unrelated entry is skipped; in a listing's entry it blocks that listing", () => {
+    const base: [string, "register" | "full"][] = [
+      ["Sunday Service - 11/22/2026", "register"],
+      ["Stock Pantry 11/24/2026", "register"],
+      ["Amazon Sort Day PM 11/23/2026", "full"],
+      ["Amazon Sort Day PM 11/27/2026", "full"],
+    ];
+    const unrelated = verdicts(calendarPage([...base, ["Amazon Sort Day PM 11/31/2026", "full"]]), NOV_8);
+    assert.match(unrelated.parsed.unreadable[0].problem, /impossible date \(11\/31\/2026\)/);
+    assert.ok(unrelated.sunday.kind === "observed" && unrelated.pantry.kind === "observed");
+    const ours = verdicts(calendarPage([...base, ["Pantry Service AM 11/31/2026", "full"]]), NOV_8);
+    assert.equal(ours.pantry.kind, "inconclusive");
+    assert.equal(ours.sunday.kind, "observed");
+  });
+
+  test(`more than ${MAX_UNREADABLE_SHARE * 100}% unreadable entries means the layout changed`, () => {
+    const readable: [string, "full"][] = [
+      ["Stock Pantry 11/24/2026", "full"],
+      ["Amazon Sort Day PM 11/23/2026", "full"],
+      ["Amazon Sort Day PM 11/27/2026", "full"],
+    ];
+    assert.equal(parseCalendar(calendarPage([...readable, ["Fun Run 2026/11/26", "full"]])).ok, true, "1 of 4 is fine");
+    const failed = parseCalendar(calendarPage([...readable, ["Fun Run 2026/11/26", "full"], ["Bake Sale Nov 28", "full"]]));
+    assert.equal(failed.ok, false, "2 of 5 isn't");
+    assert.match(!failed.ok ? failed.reason : "", /^2 of 5 calendar entries couldn't be read, e\.g\. a shift without a recognizable name and date \(layout changed\?\)$/);
+  });
 });
