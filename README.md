@@ -57,7 +57,16 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
   the event, rounded to whole miles. No geocoding request is made when someone searches. A ZIP
   center can be a mile or more from a student's home, and driving distance is usually longer.
 - **Filters** live in the URL (`/?zip=30009&cat=environment&age=14`), so searches can be shared
-  and survive a reload.
+  and survive a reload. Changing a filter replaces the URL; moving between result pages adds a
+  history entry, so Back returns to the previous page. Other query parameters on a shared link
+  (such as a campaign tag) are kept. On phones the filters open in a bottom sheet; from tablet
+  width they sit above the results. Either way, changes apply at once, and the active filters
+  show as removable chips with "Clear all".
+- **Category counts** show how many results each category would have under the other active
+  filters (`categoryFacets` in `src/lib/filters.ts`, which runs the same filtering as the
+  results). Categories with no current listings are hidden from the choices, but stay valid in
+  URLs: a link to `?cat=seniors` still works and shows that category as selected, so it can be
+  removed.
 - **Two kinds of listings:** dated events (one listing per occurrence) and ongoing roles, such as
   weekly pantry shifts, which have a schedule instead of a date (`src/lib/types.ts`). Date filters
   apply to dated events only; the results note how many ongoing roles a date filter is hiding.
