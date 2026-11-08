@@ -7,7 +7,9 @@ import type { Opportunity } from "@/lib/types";
 // Reads the public Meals by Grace calendar (one page) and decides, per listing,
 // whether upcoming shifts are open or full. Deliberately strict: anything it
 // can't classify with certainty makes the result inconclusive, and an
-// inconclusive result never changes a listing.
+// inconclusive result never changes a listing. The one leniency: an entry that
+// can't be read at all is skipped when it can't be one of a listing's shifts, so
+// an unrelated event with an odd title doesn't block every listing.
 
 export type ShiftState = "register" | "full" | "none" | "ambiguous";
 
@@ -19,13 +21,35 @@ export interface CalendarShift {
   state: ShiftState;
 }
 
-export type CalendarParse = { ok: true; shifts: CalendarShift[] } | { ok: false; reason: string };
+/**
+ * A calendar entry without a recognizable name and date. It isn't a shift we can
+ * judge, but it might be one of a listing's shifts, so it's kept (see verdictFor).
+ */
+export interface UnreadableEntry {
+  /** The entry's text, lowercased, e.g. "gobble wobble 5k volunteer @ halycyon 2026/11/26 7:00 am …". */
+  text: string;
+  problem: string;
+}
+
+export type CalendarParse =
+  | { ok: true; shifts: CalendarShift[]; unreadable: UnreadableEntry[] }
+  | { ok: false; reason: string };
 
 const ENTRY = '<div class="divent">';
 // "Sunday Service - 10/25/2026" or "Volunteer @ Grace Restored Thrift Store 10/24/26"
 const NAME_AND_DATE = /^(.*?)\s+(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/;
 const REGISTER = /<a\b[^>]*href="NewRegister\.aspx\?evtkey=\d+"[^>]*>(?:\s*<[^>]+>)*\s*Register to Serve\s*</i;
 const FULL = /<b>\s*FULL\s*<\/b>/i;
+// "Signup to Sponsor" (added November 2026) links back to the calendar for sponsoring
+// a meal; it isn't volunteer registration, so it doesn't change a shift's status.
+const SPONSOR = /<a\b[^>]*href="Calendar\.aspx\?evtkey=\d+"[^>]*>(?:\s*<[^>]+>)*\s*Signup to Sponsor\s*(?:<\/[^>]+>\s*)*<\/a>/i;
+
+/**
+ * One-off events sometimes have irregular titles (a date with no space before it, or
+ * "2026/11/26"). Those entries are skipped unless they could be a listing's shifts.
+ * If more than this share of entries can't be read, the page layout has likely changed.
+ */
+export const MAX_UNREADABLE_SHARE = 0.25;
 
 /**
  * The calendar shows one month at a time, so "every upcoming shift is full" is only
@@ -39,7 +63,11 @@ function isRealDate(year: number, month: number, day: number): boolean {
   return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
 }
 
-/** Splits the calendar into shift entries. Fails when the page doesn't have the expected layout. */
+/**
+ * Splits the calendar into shift entries. Entries without a recognizable name and date
+ * are returned as `unreadable` rather than guessed at. Fails when the page doesn't have
+ * the expected layout.
+ */
 export function parseCalendar(html: string): CalendarParse {
   const start = html.search(/<table\b[^>]*class="calendar"/i);
   if (start < 0) return { ok: false, reason: "calendar table not found (layout changed?)" };
@@ -50,20 +78,27 @@ export function parseCalendar(html: string): CalendarParse {
   if (chunks.length === 0) return { ok: false, reason: "no shifts found on the calendar (layout changed?)" };
 
   const shifts: CalendarShift[] = [];
+  const unreadable: UnreadableEntry[] = [];
   for (const raw of chunks) {
     // Each cell may end with a "Registration Deadline" list that repeats shift names.
     const chunk = raw.split(/<\/td>|Registration Deadline/i)[0];
-    const match = NAME_AND_DATE.exec(htmlToText(chunk));
-    if (!match) return { ok: false, reason: "a shift without a recognizable name and date (layout changed?)" };
+    const text = htmlToText(chunk);
+    const match = NAME_AND_DATE.exec(text);
+    if (!match) {
+      unreadable.push({ text, problem: "a shift without a recognizable name and date" });
+      continue;
+    }
     const [, rawName, month, day, year] = match;
     const fullYear = year.length === 2 ? `20${year}` : year;
     if (!isRealDate(Number(fullYear), Number(month), Number(day))) {
-      return { ok: false, reason: `a shift with an impossible date (${month}/${day}/${year})` };
+      unreadable.push({ text, problem: `a shift with an impossible date (${month}/${day}/${year})` });
+      continue;
     }
     const date = `${fullYear}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-    const register = REGISTER.test(chunk);
-    const full = FULL.test(chunk);
-    const otherStatus = /<a\b|<b>/i.test(chunk.replace(REGISTER, "").replace(FULL, ""));
+    const status = chunk.replace(SPONSOR, "");
+    const register = REGISTER.test(status);
+    const full = FULL.test(status);
+    const otherStatus = /<a\b|<b>/i.test(status.replace(REGISTER, "").replace(FULL, ""));
     const state: ShiftState =
       register && !full && !otherStatus
         ? "register"
@@ -74,7 +109,13 @@ export function parseCalendar(html: string): CalendarParse {
             : "ambiguous";
     shifts.push({ name: rawName.replace(/[\s-]+$/, "").trim(), date, state });
   }
-  return { ok: true, shifts };
+  if (unreadable.length > chunks.length * MAX_UNREADABLE_SHARE) {
+    return {
+      ok: false,
+      reason: `${unreadable.length} of ${chunks.length} calendar entries couldn't be read, e.g. ${unreadable[0].problem} (layout changed?)`,
+    };
+  }
+  return { ok: true, shifts, unreadable };
 }
 
 export type CalendarVerdict =
@@ -100,14 +141,24 @@ const STUDENT_REASONS = {
  * - full: every upcoming shift clearly shows "FULL", and the calendar shows at least
  *   FULL_MIN_VISIBLE_DAYS beyond today (measured to the last shift date on the page)
  * - anything else (no upcoming shifts, a shift with no or unexpected status, too
- *   little of the future visible to call it full): inconclusive
+ *   little of the future visible to call it full, or an unreadable entry that might
+ *   be one of this listing's shifts): inconclusive
  */
 export function verdictFor(
   listing: (typeof MEALS_BY_GRACE_CALENDAR.listings)[number],
   shifts: CalendarShift[],
   now: Date,
   timeZone: string,
+  unreadable: UnreadableEntry[] = [],
 ): CalendarVerdict {
+  const maybeOurs = unreadable.filter((e) => listing.mentions.test(e.text));
+  if (maybeOurs.length) {
+    return {
+      kind: "inconclusive",
+      reason: `${maybeOurs.length} calendar ${maybeOurs.length === 1 ? "entry" : "entries"} that may be ${listing.shifts} couldn't be read (${maybeOurs[0].problem}: "${maybeOurs[0].text.slice(0, 80)}")`,
+      studentReason: STUDENT_REASONS.layout,
+    };
+  }
   const today = dateKey(now, timeZone);
   const upcoming = shifts.filter((s) => listing.names.test(s.name) && s.date > today);
   if (upcoming.length === 0) {
@@ -163,6 +214,6 @@ export function evaluateCalendar(
       return { listingId: l.listingId, verdict: { kind: "inconclusive", reason: parsed.reason, studentReason: STUDENT_REASONS.layout } };
     }
     const timeZone = catalog.find((o) => o.id === l.listingId)!.timeZone;
-    return { listingId: l.listingId, verdict: verdictFor(l, parsed.shifts, now, timeZone) };
+    return { listingId: l.listingId, verdict: verdictFor(l, parsed.shifts, now, timeZone, parsed.unreadable) };
   });
 }

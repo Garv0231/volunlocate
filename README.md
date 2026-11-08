@@ -170,6 +170,15 @@ is "review by hand" instead. No upcoming matching shifts, a shift with any other
 changed page layout or a failed request means "review by hand" and the last reliable status is
 kept. "No openings" is never set automatically.
 
+One-off events on the calendar sometimes have irregular titles (in November 2026, "Big
+Peach Dawson11/21/26" and "Halycyon 2026/11/26"). An entry without a readable name and date is
+skipped, unless its text mentions a listing's shifts ("sunday" or "pantry"): then that listing's
+result is "review by hand". If more than a quarter of the entries can't be read, the layout is
+treated as changed. A "Signup to Sponsor" link (a meal-sponsorship form on the calendar, added
+in November 2026) isn't a shift status and is ignored; any other unexpected link or wording
+still makes a shift ambiguous. Regression tests use the titles and statuses of the real October
+and November 2026 calendars (`tests/fixtures/meals-by-grace-calendars.ts`).
+
 **When evidence stops supporting a status.** If a check reads the page successfully but the
 evidence no longer supports the listing's current status (for example, every visible Meals by
 Grace shift is full but fewer than 14 days are posted, or a library page no longer shows its
