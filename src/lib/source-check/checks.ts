@@ -1,4 +1,4 @@
-import { manualAvailabilityReason, MEALS_BY_GRACE_CALENDAR, PHRASE_CHECKS, type PhraseCheck } from "@/data/source-checks";
+import { MANUAL_DETAILS, manualAvailabilityReason, MEALS_BY_GRACE_CALENDAR, PHRASE_CHECKS, type PhraseCheck } from "@/data/source-checks";
 import { AVAILABILITY_FRESH_DAYS, availabilityView, checkedDate } from "@/lib/availability";
 import { eventEnd, isCurrent, REVERIFY_AFTER_DAYS } from "@/lib/opportunities";
 import type { FetchFailureKind, FetchOutcome } from "@/lib/source-check/fetcher";
@@ -381,6 +381,11 @@ export function buildReport(
     const o = catalog.find((x) => x.id === id);
     return o ? `${o.title} (${o.organizer}, \`${id}\`)` : `\`${id}\``;
   };
+  // Listings whose availability this run already flagged for review; a separate
+  // "last confirmed ... now shown as Openings not confirmed" item would repeat it.
+  const availabilityFlagged = new Set(
+    checks.filter((c) => c.outcome === "checked" && c.reviewReason && c.availabilityUnsupported).map((c) => c.listingId),
+  );
 
   for (const c of checks) {
     if (c.outcome === "failed") {
@@ -432,7 +437,7 @@ export function buildReport(
       continue;
     }
     const view = availabilityView(effective, now);
-    if (view.outdated) {
+    if (view.outdated && !availabilityFlagged.has(o.id)) {
       actions.push(`${name(o.id)}: "${effective.availability.status}" was last confirmed ${effective.availability.checkedAt} and is now shown as "Openings not confirmed". Re-check the sign-up page.`);
     }
     const reason = checks.some(
@@ -449,7 +454,8 @@ export function buildReport(
       );
     }
     if (!detailsChecked.has(o.id)) {
-      manualOnly.push(`${name(o.id)}: details (ages, descriptions) are checked by hand; its official page isn't checked automatically.`);
+      const why = MANUAL_DETAILS.find((m) => m.listingId === o.id)?.reason ?? "its official page isn't checked automatically.";
+      manualOnly.push(`${name(o.id)}: details (ages, descriptions) are checked by hand; ${why}`);
     }
   }
 

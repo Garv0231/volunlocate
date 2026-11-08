@@ -14,13 +14,13 @@ export const EXCLUSIONS: Exclusion[] = [
   {
     name: "Puppy Socialization (ages 13–18 with a parent)",
     organizer: "Furkids",
-    url: "https://furkids.org/volunteer/youth-opportunities",
+    url: "https://furkids.org/volunteer/youth-opportunities/",
     reason: "The youth page doesn't say where puppy socialization takes place.",
   },
   {
     name: "Read to Cats (FurTales)",
     organizer: "Furkids",
-    url: "https://furkids.org/volunteer/youth-opportunities",
+    url: "https://furkids.org/volunteer/youth-opportunities/",
     reason: "Held at Clancey's Cat Café, but the page gives no address.",
   },
   {

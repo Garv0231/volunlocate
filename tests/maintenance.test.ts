@@ -13,6 +13,7 @@ import { type FetchLike, type FetchOutcome, PoliteFetcher } from "@/lib/source-c
 import { checkLinks, collectLinks } from "@/lib/source-check/links";
 import { type SourceStatusFile, withSourceStatus } from "@/lib/source-status";
 import type { Opportunity } from "@/lib/types";
+import { makeEvent } from "./fixtures/opportunities";
 
 // Catalog maintenance milestone. All network access is mocked.
 
@@ -50,8 +51,10 @@ describe("due for a hand check", () => {
   test("not due yet, already stale, or ending before the status expires: not listed", () => {
     assert.equal(handCheckDue(candler, new Date("2026-10-22T11:00:00Z")), null, "more than 3 days ahead");
     assert.equal(handCheckDue(candler, new Date("2026-10-27T12:00:00Z")), null, "already stale (reported under Needs review)");
-    const memorial = find("trees-atlanta-memorial-park-restoration-2026-10-24");
-    assert.equal(handCheckDue(memorial, new Date("2026-10-23T16:00:00Z")), null, "ends Oct 24, before Oct 26");
+    // Open as of Oct 19 (stale after 7 days, on Oct 26), but the event ends at noon on Oct 24.
+    const restoration = makeEvent({ id: "restoration", startsAt: "2026-10-24T13:00:00.000Z", endsAt: "2026-10-24T16:00:00.000Z" });
+    assert.equal(restoration.availability.checkedAt, "2026-10-19");
+    assert.equal(handCheckDue(restoration, new Date("2026-10-23T16:00:00Z")), null, "ends Oct 24, before Oct 26");
   });
 
   test("unverified, unconfirmed and automatically checked statuses are never due", () => {

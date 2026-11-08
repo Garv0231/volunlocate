@@ -133,10 +133,12 @@ Trees Atlanta event pages are checked for the event's title, date and time.
 | Source | Details | Availability |
 | --- | --- | --- |
 | Fulton County Library, Forsyth County Library, Sweep the Hooch | Automatic | Automatic (waitlist / not open yet wording) |
-| Trees Atlanta event pages (11) | Automatic (title, date, time, cancellation) | By hand: spots load from a Salesforce site whose robots.txt disallows crawlers |
+| Trees Atlanta event pages | Automatic (title, date, time, cancellation) | By hand: spots load from a Salesforce site whose robots.txt disallows crawlers |
 | NFCC, ACFB, Furkids, Chattahoochee Nature Center | Automatic (ages, programs) | By hand: VolunteerHub disallows crawlers; Humanitru is a JavaScript app |
 | Meals by Grace (2) | By hand | Automatic, from the public sign-up calendar (see the exception below) |
-| LifeLine Animal Project | By hand: the site shows crawlers an anti-bot check | By hand: BetterImpact disallows its application pages |
+| LifeLine Animal Project | By hand: the site shows crawlers an anti-bot check | By hand: BetterImpact's application form has a `noindex, nofollow, noai` robots tag |
+| Dunwoody Nature Center, Foster Care Support Foundation | Automatic (ages, schedule, address) | By hand: Dunwoody's sign-up form loads with JavaScript; the foundation doesn't publish open shifts |
+| FOCUS | By hand: focus-ga.org refuses the checker's requests (HTTP 403) | By hand: opportunities are listed only inside its volunteer portal after you log in |
 
 **What it changes.** Only `src/data/source-status.json`. For most sources it only moves a "last
 confirmed" timestamp forward (ISO 8601 UTC) when the page still shows every expected phrase. The
@@ -196,7 +198,8 @@ newer hand check is entered. Failed requests never set it.
   through GitHub's REST API by `scripts/sync-github.mts`.
 - When something needs a person (wording changed, a date moved, an event ended, a status went
   stale, a link broke or redirected), it opens or updates one issue labelled `catalog-review`, and
-  closes it when nothing needs review.
+  closes it when nothing needs review. When a check already flagged a listing's availability for
+  review, the listing isn't listed a second time for its stale status.
 - The report and issue also list hand-checked statuses that will stop being shown as current within
   3 days ("Due for a hand check"), with each listing's sign-up page, current status and last
   confirmation date. These only report: nothing changes until someone re-checks and updates
