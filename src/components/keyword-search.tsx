@@ -12,9 +12,12 @@ const COMMIT_DELAY_MS = 250;
 export function KeywordSearch({
   query,
   onCommit,
+  className = "",
 }: {
   query: string;
   onCommit: (value: string) => void;
+  /** Sizes the field: its height and width come from the layout it's placed in. */
+  className?: string;
 }) {
   const [value, setValue] = useState(query);
   const [committed, setCommitted] = useState(query);
@@ -40,7 +43,7 @@ export function KeywordSearch({
   }
 
   return (
-    <div className="relative col-span-2 sm:w-64">
+    <div className="relative min-w-0">
       <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" />
       <label htmlFor="keyword" className="sr-only">
         Search by keyword
@@ -51,7 +54,7 @@ export function KeywordSearch({
         placeholder="Search by keyword"
         value={value}
         onChange={(e) => handleChange(e.target.value)}
-        className={`${field} h-11 pr-4 pl-10 sm:h-10`}
+        className={`${field} pr-4 pl-10 ${className}`}
       />
     </div>
   );

@@ -4,17 +4,21 @@ import { SearchX } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { EventCard } from "@/components/event-card";
-import { FilterBar } from "@/components/filter-bar";
+import { ActiveFilters, CategoryChips, FilterSelects } from "@/components/filter-bar";
+import { FilterSheet } from "@/components/filter-sheet";
+import { KeywordSearch } from "@/components/keyword-search";
 import { Pagination } from "@/components/pagination";
 import { ResultsSkeleton } from "@/components/skeletons";
 import { button, size, textLink } from "@/components/ui";
-import { ZipSearch } from "@/components/zip-search";
+import { ZIP_HINT_ID, ZipSearch } from "@/components/zip-search";
 import { site } from "@/config/site";
 import { useNow } from "@/hooks/use-now";
 import { getEvents } from "@/lib/events";
 import {
   DEFAULT_FILTERS,
+  activeFilters,
   applyFilters,
+  categoryFacets,
   filtersToQuery,
   ongoingHiddenByDate,
   parseFilters,
@@ -31,6 +35,10 @@ export function Explorer() {
   const origin = useMemo(() => (filters.zip ? lookupZip(filters.zip) : null), [filters.zip]);
   const results = useMemo(
     () => (now ? applyFilters(getEvents(), filters, origin, now) : null),
+    [now, filters, origin],
+  );
+  const facets = useMemo(
+    () => (now ? categoryFacets(getEvents(), filters, origin, now) : null),
     [now, filters, origin],
   );
   const hiddenOngoing = useMemo(
@@ -50,6 +58,10 @@ export function Explorer() {
   }
 
   const resetFilters = () => updateFilters((current) => ({ ...DEFAULT_FILTERS, zip: current.zip }));
+  // The sheet's "Clear all" leaves the ZIP code and keyword, which live outside it.
+  const resetSheetFilters = () =>
+    updateFilters((current) => ({ ...DEFAULT_FILTERS, zip: current.zip, query: current.query }));
+  const sheetActiveCount = activeFilters(filters).filter((a) => a.key !== "query").length;
 
   // Page changes add a history entry so the back button returns to the previous page.
   function goToPage(pageNumber: number) {
@@ -62,24 +74,56 @@ export function Explorer() {
   const detailHref = (id: string) => `/events/${id}${query ? `?${query}` : ""}`;
 
   return (
-    <div className="space-y-6">
-      <div className="max-w-xl">
-        <ZipSearch key={filters.zip} zip={filters.zip} onChange={(zip) => updateFilters({ zip })} />
-        {filters.zip && !origin && (
-          <p className="text-sm text-warn">
-            We couldn&apos;t find ZIP {filters.zip}, so distances aren&apos;t shown.
-          </p>
-        )}
+    <div>
+      {/* Search: ZIP code and keyword side by side from tablet width; on phones the
+          keyword shares a row with the button that opens the filter sheet. */}
+      <div className="grid gap-x-3 gap-y-1 md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+        <div>
+          <ZipSearch key={filters.zip} zip={filters.zip} onChange={(zip) => updateFilters({ zip })} />
+          {filters.zip && !origin && (
+            <p className="-mt-1 mb-1 text-sm text-warn">
+              We couldn&apos;t find ZIP {filters.zip}, so distances aren&apos;t shown.
+            </p>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <div className="min-w-0 flex-1">
+            {/* Matches the ZIP box's height from tablet width, where they share a row. */}
+            <KeywordSearch
+              query={filters.query}
+              onCommit={(query) => updateFilters({ query })}
+              className="h-12 md:h-[3.875rem] md:rounded-2xl"
+            />
+          </div>
+          <FilterSheet
+            filters={filters}
+            hasLocation={origin !== null}
+            facets={facets}
+            resultCount={results?.length ?? null}
+            activeCount={sheetActiveCount}
+            onChange={updateFilters}
+            onReset={resetSheetFilters}
+            className="md:hidden"
+          />
+        </div>
       </div>
 
-      <FilterBar
+      {/* From tablet width the filters stay on the page; phones use the sheet. */}
+      <FilterSelects
         filters={filters}
         hasLocation={origin !== null}
         onChange={updateFilters}
-        onReset={resetFilters}
+        zipHintId={filters.zip ? undefined : ZIP_HINT_ID}
+        className="mt-2 hidden gap-2 md:flex md:flex-wrap lg:grid lg:grid-cols-5"
       />
+      <CategoryChips
+        facets={facets}
+        onChange={updateFilters}
+        className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:mt-4 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
+      />
+      <ActiveFilters filters={filters} onChange={updateFilters} onReset={resetFilters} className="mt-3" />
 
-      <section aria-labelledby="results-heading" className="pt-4">
+      <section aria-labelledby="results-heading" className="mt-6 border-t border-line pt-5 md:mt-8 md:pt-6">
         {results === null || page === null || now === null ? (
           <ResultsSkeleton />
         ) : (

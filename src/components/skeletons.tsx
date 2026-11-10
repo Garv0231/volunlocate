@@ -22,10 +22,28 @@ export function ResultsSkeleton({ count = 6 }: { count?: number }) {
 
 export function ExplorerSkeleton() {
   return (
-    <div className="space-y-10" aria-hidden>
-      <div className="h-16 max-w-xl animate-pulse rounded-2xl bg-surface-muted" />
-      <div className="h-10 animate-pulse rounded-full bg-surface-muted" />
-      <ResultsSkeleton />
+    // Mirrors Explorer's layout (search row, filters, categories, results) so nothing jumps.
+    <div aria-hidden>
+      <div className="grid gap-x-3 gap-y-8 md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+        <div className="h-[3.875rem] animate-pulse rounded-2xl bg-surface-muted" />
+        <div className="flex gap-2">
+          <div className="h-12 flex-1 animate-pulse rounded-xl bg-surface-muted md:h-[3.875rem] md:rounded-2xl" />
+          <div className="h-12 w-28 animate-pulse rounded-xl bg-surface-muted md:hidden" />
+        </div>
+      </div>
+      <div className="mt-2 hidden gap-2 md:flex md:flex-wrap lg:grid lg:grid-cols-5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-10 w-36 animate-pulse rounded-xl bg-surface-muted lg:w-auto" />
+        ))}
+      </div>
+      <div className="mt-3 flex gap-2 overflow-hidden md:mt-4">
+        {[112, 136, 96, 104].map((w) => (
+          <div key={w} className="h-9 shrink-0 animate-pulse rounded-full bg-surface-muted" style={{ width: w }} />
+        ))}
+      </div>
+      <div className="mt-6 border-t border-line pt-5 md:mt-8 md:pt-6">
+        <ResultsSkeleton />
+      </div>
     </div>
   );
 }

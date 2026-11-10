@@ -1,6 +1,6 @@
 import { site } from "@/config/site";
 import { isAgeEligible } from "@/lib/age";
-import { isCategoryId, type CategoryId } from "@/lib/categories";
+import { CATEGORIES, isCategoryId, type CategoryId } from "@/lib/categories";
 import { distanceMiles, normalizeZip, type LatLng } from "@/lib/geo";
 import { compareByDate, eventEnd, isCurrent } from "@/lib/opportunities";
 import { addDays, dateKey, weekday } from "@/lib/time";
@@ -109,17 +109,26 @@ export function filtersToQuery(f: Filters): string {
 
 export type FilterPatch = Partial<Filters> | ((current: Filters) => Partial<Filters>);
 
+/** Query parameters the filters own. Any other parameter in a URL is left alone. */
+const FILTER_PARAMS = new Set(["zip", "radius", "when", "type", "cat", "age", "q", "sort", "page"]);
+
 /**
  * Applies a patch to the filters in `search` (the current URL query) and returns
  * the new query string. Patches are always applied to the latest URL rather than
  * to filters captured at render time, so rapid successive updates don't overwrite
  * each other. A patch that doesn't set `page` returns to page 1, since the
- * matching results changed.
+ * matching results changed. Parameters that aren't filters (such as a campaign
+ * tag on a shared link) are kept, after the filters.
  */
 export function patchQuery(search: string, patch: FilterPatch): string {
-  const current = parseFilters(new URLSearchParams(search));
+  const original = new URLSearchParams(search);
+  const current = parseFilters(original);
   const changes = typeof patch === "function" ? patch(current) : patch;
-  return filtersToQuery({ ...current, page: 1, ...changes });
+  const next = new URLSearchParams(filtersToQuery({ ...current, page: 1, ...changes }));
+  for (const [key, value] of original) {
+    if (!FILTER_PARAMS.has(key)) next.append(key, value);
+  }
+  return next.toString();
 }
 
 export function toggleCategory(categories: CategoryId[], id: CategoryId): CategoryId[] {
@@ -135,6 +144,47 @@ export function activeFilterCount(f: Filters): number {
     (f.query.trim() ? 1 : 0) +
     (f.zip && f.radius !== DEFAULT_FILTERS.radius ? 1 : 0)
   );
+}
+
+export interface ActiveFilter {
+  /** Stable key for rendering, e.g. "age" or "cat:animals". */
+  key: string;
+  /** Short label for a removable chip, e.g. "Ongoing roles". */
+  label: string;
+  /** Removes just this filter. */
+  remove: FilterPatch;
+}
+
+/**
+ * The filters a student has set, one entry per removable chip, matching
+ * activeFilterCount. Sorting isn't a filter, and the ZIP code has its own field.
+ */
+export function activeFilters(f: Filters): ActiveFilter[] {
+  const chips: ActiveFilter[] = [];
+  if (f.query.trim()) chips.push({ key: "query", label: `“${f.query.trim()}”`, remove: { query: "" } });
+  if (f.zip && f.radius !== DEFAULT_FILTERS.radius) {
+    chips.push({
+      key: "radius",
+      label: f.radius === null ? "Any distance" : `Within ${f.radius} mi`,
+      remove: { radius: DEFAULT_FILTERS.radius },
+    });
+  }
+  if (f.type !== "all") {
+    chips.push({ key: "type", label: TYPE_OPTIONS.find((t) => t.id === f.type)!.label, remove: { type: "all" } });
+  }
+  if (f.when !== "any") {
+    chips.push({ key: "when", label: WHEN_OPTIONS.find((w) => w.id === f.when)!.label, remove: { when: "any" } });
+  }
+  if (f.age !== null) chips.push({ key: "age", label: f.age === 18 ? "Age 18+" : `Age ${f.age}`, remove: { age: null } });
+  for (const id of f.categories) {
+    chips.push({
+      key: `cat:${id}`,
+      label: CATEGORIES.find((c) => c.id === id)!.label,
+      // Applied to the latest URL, so removing two categories quickly removes both.
+      remove: (current) => ({ categories: current.categories.filter((c) => c !== id) }),
+    });
+  }
+  return chips;
 }
 
 /** Whether a single-choice filter differs from its default, so its control can show it's in use. */
@@ -229,4 +279,42 @@ export function ongoingHiddenByDate(
 ): number {
   if (filters.when === "any" || filters.type !== "all") return 0;
   return applyFilters(events, { ...filters, when: "any", type: "ongoing" }, origin, now).length;
+}
+
+export interface CategoryFacet {
+  id: CategoryId;
+  label: string;
+  /** Results with only this category selected, under the other active filters. */
+  count: number;
+  selected: boolean;
+  /**
+   * Shown as a filter choice: the catalog has a current listing in this category,
+   * or it's selected (for example from a shared link), so it can be removed.
+   */
+  visible: boolean;
+}
+
+/**
+ * Category choices with counts. Each count runs the same filtering as the results
+ * (current listings only, plus distance, type, date, age and keyword), so a count
+ * always equals what selecting only that category would show. Categories with no
+ * current listings at all are hidden unless selected; they stay valid in URLs.
+ */
+export function categoryFacets(
+  events: Opportunity[],
+  filters: Filters,
+  origin: LatLng | null,
+  now: Date,
+): CategoryFacet[] {
+  const current = events.filter((e) => isCurrent(e, now));
+  return CATEGORIES.map(({ id, label }) => {
+    const selected = filters.categories.includes(id);
+    return {
+      id,
+      label,
+      count: applyFilters(current, { ...filters, categories: [id] }, origin, now).length,
+      selected,
+      visible: selected || current.some((e) => e.category === id),
+    };
+  });
 }

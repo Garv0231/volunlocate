@@ -5,20 +5,30 @@ import { site } from "@/config/site";
 
 export default function Home() {
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6">
-      <section className="pt-14 pb-10 sm:pt-20">
-        <p className="text-sm font-semibold text-brand">{site.region}</p>
-        <h1 className="mt-3 max-w-2xl text-4xl font-semibold tracking-tight text-balance text-ink sm:text-5xl">
-          Find ways to give back, close to home.
-        </h1>
-        <p className="mt-4 max-w-xl text-lg text-pretty text-muted">
-          Browse upcoming volunteer opportunities for students, sorted by date and distance from
-          your ZIP code.
-        </p>
-      </section>
-      <Suspense fallback={<ExplorerSkeleton />}>
-        <Explorer />
-      </Suspense>
+    <div className="relative isolate">
+      {/* One faint blue glow behind the introduction; nothing else is decorative. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(55%_100%_at_12%_0%,rgb(61_139_255/0.12),transparent_72%)]"
+      />
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        {/* On wide screens the subtitle sits beside the headline, so results start sooner. */}
+        <section className="pt-8 pb-6 sm:pt-12 md:pb-8 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end lg:gap-12">
+          <div>
+            <p className="label-mono text-subtle">{site.region}</p>
+            <h1 className="mt-3 max-w-3xl text-[2rem] leading-[1.08] font-bold tracking-[-0.03em] text-balance text-ink sm:text-5xl lg:text-[3.5rem]">
+              Find ways to give back, close to home.
+            </h1>
+          </div>
+          <p className="mt-3 max-w-xl text-base text-pretty text-muted sm:mt-4 sm:text-lg lg:mt-0 lg:pb-1.5">
+            Browse upcoming volunteer opportunities for students, sorted by date and distance from
+            your ZIP code.
+          </p>
+        </section>
+        <Suspense fallback={<ExplorerSkeleton />}>
+          <Explorer />
+        </Suspense>
+      </div>
     </div>
   );
 }
