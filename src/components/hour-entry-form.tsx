@@ -3,6 +3,7 @@
 import { AlertTriangle, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { INPUT } from "@/components/hour-summary";
+import { button, size } from "@/components/ui";
 import {
   type EntryErrors,
   type EntryFields,
@@ -89,8 +90,8 @@ export function HourEntryForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate aria-labelledby={`${id}-title`} className="rounded-2xl border border-line bg-surface p-5 shadow-card">
-      <h2 id={`${id}-title`} className="text-lg font-semibold text-ink">
+    <form onSubmit={submit} noValidate aria-labelledby={`${id}-title`} className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
+      <h2 id={`${id}-title`} className="text-lg font-semibold tracking-tight text-ink">
         {editing ? "Edit entry" : "Log volunteer hours"}
       </h2>
 
@@ -155,7 +156,7 @@ export function HourEntryForm({
               placeholder="2.5"
               className={INPUT}
             />
-            <p id={`${id}-hours-hint`} className="mt-1 text-xs text-muted">
+            <p id={`${id}-hours-hint`} className="mt-1 text-xs text-subtle">
               Quarter hours, up to 24
             </p>
             <FieldError id={`${id}-hours-error`} message={errors.hours} />
@@ -173,32 +174,24 @@ export function HourEntryForm({
             value={values.notes}
             onChange={(e) => set("notes", e.target.value)}
             placeholder="e.g. Supervisor's name, or where the confirmation email is"
-            className={`${INPUT} h-auto resize-y py-2`}
+            className={`${INPUT} h-auto min-h-20 resize-y py-2`}
           />
           <FieldError id={`${id}-notes-error`} message={errors.notes} />
         </div>
       </div>
 
       {duplicate && (
-        <div role="alert" className="mt-4 rounded-xl bg-warn-soft p-3 text-sm text-warn">
+        <div role="alert" className="mt-4 rounded-xl border border-warn/30 bg-warn-soft p-3 text-sm text-warn">
           <p className="flex items-start gap-2 font-medium">
             <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
             You already logged {formatHours(duplicate.existing.hours)} hours with {duplicate.existing.organization} on{" "}
             {formatEntryDate(duplicate.existing.date)}. Save this one too?
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => onSave(duplicate.fields)}
-              className="rounded-full bg-warn px-3 py-1.5 font-medium text-bg hover:opacity-90"
-            >
+            <button type="button" onClick={() => onSave(duplicate.fields)} className={`${button.primary} ${size.sm}`}>
               Save anyway
             </button>
-            <button
-              type="button"
-              onClick={() => setDuplicate(null)}
-              className="rounded-full border border-current/30 px-3 py-1.5 font-medium hover:bg-surface"
-            >
+            <button type="button" onClick={() => setDuplicate(null)} className={`${button.secondary} ${size.sm}`}>
               Don&apos;t save
             </button>
           </div>
@@ -206,19 +199,12 @@ export function HourEntryForm({
       )}
 
       <div className="mt-5 flex flex-wrap gap-2">
-        <button
-          type="submit"
-          className="press flex items-center gap-1.5 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-on-brand hover:bg-brand-strong"
-        >
+        <button type="submit" className={`${button.primary} ${size.md} flex-1 sm:flex-none`}>
           {!editing && <Plus aria-hidden className="size-4" />}
           {editing ? "Save changes" : "Add entry"}
         </button>
         {editing && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-full border border-line px-5 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted"
-          >
+          <button type="button" onClick={onCancel} className={`${button.secondary} ${size.md}`}>
             Cancel
           </button>
         )}
@@ -238,7 +224,7 @@ function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNo
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="mt-1 text-sm text-warn">
+    <p id={id} className="mt-1 text-sm text-danger">
       {message}
     </p>
   );

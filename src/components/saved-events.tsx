@@ -1,14 +1,15 @@
 "use client";
 
-import { Heart } from "lucide-react";
+import { Heart, History } from "lucide-react";
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { EventCard } from "@/components/event-card";
 import { ResultsSkeleton } from "@/components/skeletons";
 import { button, size, textLink } from "@/components/ui";
 import { useFavorites } from "@/hooks/use-favorites";
 import { useNow } from "@/hooks/use-now";
 import { getEvents } from "@/lib/events";
-import { compareByDate, isCurrent } from "@/lib/opportunities";
+import { hiddenSummary, savedView } from "@/lib/saved";
 
 export function SavedEvents() {
   const now = useNow();
@@ -16,49 +17,79 @@ export function SavedEvents() {
 
   if (!now || !ready) return <ResultsSkeleton count={3} />;
 
-  const events = getEvents()
-    .filter((e) => ids.includes(e.id))
-    .sort((a, b) => compareByDate(a, b) || a.title.localeCompare(b.title));
-  const upcoming = events.filter((e) => isCurrent(e, now));
-  const unavailable = ids.filter((id) => !upcoming.some((e) => e.id === id));
-
   if (ids.length === 0) {
     return (
-      <div className="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-16 text-center">
-        <Heart aria-hidden className="size-8 text-muted" />
-        <p className="mt-3 font-medium text-ink">No saved opportunities yet</p>
-        <p className="mt-1 max-w-sm text-sm text-muted">
-          Tap the heart on any opportunity to keep it here for later.
-        </p>
-        <Link
-          href="/"
-          className={`${button.primary} ${size.md} mt-6`}
-        >
-          Browse opportunities
-        </Link>
-      </div>
+      <EmptyState
+        icon={<Heart aria-hidden />}
+        title="No saved opportunities yet"
+        actions={
+          <Link href="/" className={`${button.primary} ${size.md}`}>
+            Browse opportunities
+          </Link>
+        }
+      >
+        Tap the heart on any opportunity to keep it here for later. No account needed.
+      </EmptyState>
+    );
+  }
+
+  const view = savedView(ids, getEvents(), now);
+  const hidden = hiddenSummary(view);
+  const shown = view.events.length + view.ongoing.length;
+  const clearHidden = () => view.hiddenIds.forEach(toggle);
+
+  // Everything saved has ended or been removed: say so instead of an empty grid.
+  if (shown === 0) {
+    return (
+      <EmptyState
+        icon={<History aria-hidden />}
+        title="Nothing you saved is coming up"
+        actions={
+          <>
+            <Link href="/" className={`${button.primary} ${size.md}`}>
+              Browse opportunities
+            </Link>
+            <button type="button" onClick={clearHidden} className={`${button.secondary} ${size.md}`}>
+              Clear {view.hiddenIds.length === 1 ? "it" : "them"}
+            </button>
+          </>
+        }
+      >
+        {hidden}
+      </EmptyState>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {unavailable.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-muted px-4 py-3 text-sm text-muted">
-          <span>
-            {unavailable.length} saved {unavailable.length === 1 ? "opportunity is" : "opportunities are"} no
-            longer listed.
+    <div className="border-t border-line pt-5 md:pt-6">
+      <p aria-live="polite" aria-atomic="true" className="text-sm text-muted">
+        <span className="font-semibold text-ink">
+          {shown} saved {shown === 1 ? "opportunity" : "opportunities"}
+        </span>
+        {view.events.length > 0 && view.ongoing.length > 0 && (
+          <>
+            {" "}
+            · {view.events.length} {view.events.length === 1 ? "dated event" : "dated events"}, {view.ongoing.length}{" "}
+            ongoing {view.ongoing.length === 1 ? "role" : "roles"}
+          </>
+        )}
+      </p>
+
+      {hidden && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-line bg-surface-muted px-4 py-3 text-sm text-muted">
+          <span className="flex items-start gap-2">
+            <History aria-hidden className="mt-0.5 size-4 shrink-0 text-subtle" />
+            {hidden}
           </span>
-          <button
-            type="button"
-            onClick={() => unavailable.forEach(toggle)}
-            className={textLink}
-          >
-            Clear {unavailable.length === 1 ? "it" : "them"}
+          <button type="button" onClick={clearHidden} className={`${textLink} -my-2 py-2`}>
+            Clear {view.hiddenIds.length === 1 ? "it" : "them"}
           </button>
         </div>
       )}
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-        {upcoming.map((event) => (
+
+      {/* One grid, events soonest first and then ongoing roles, as on the homepage. */}
+      <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        {[...view.events, ...view.ongoing].map((event) => (
           <li key={event.id} className="flex">
             <EventCard event={event} distance={null} href={`/events/${event.id}`} now={now} />
           </li>

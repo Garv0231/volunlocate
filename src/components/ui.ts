@@ -12,6 +12,8 @@ export const button = {
   secondary: `${BUTTON_BASE} border border-line-strong bg-surface text-ink hover:border-line-control hover:bg-surface-hover`,
   /** Low-emphasis actions next to other buttons. */
   ghost: `${BUTTON_BASE} text-muted hover:bg-surface-hover hover:text-ink`,
+  /** Confirms something that can't be undone, like deleting an entry. */
+  danger: `${BUTTON_BASE} border border-danger/50 bg-danger-soft text-danger hover:border-danger hover:bg-danger/20`,
 };
 
 export const size = {
