@@ -5,12 +5,12 @@ import {
   ArrowLeft,
   CalendarDays,
   CircleDot,
-  Clock,
   ExternalLink,
   Info,
   MapPin,
   Repeat,
   UserRound,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -19,19 +19,25 @@ import { AgeLabel } from "@/components/age-label";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { EventCover } from "@/components/event-cover";
 import { FavoriteButton } from "@/components/favorite-button";
+import { button } from "@/components/ui";
 import { site } from "@/config/site";
 import { useNow } from "@/hooks/use-now";
 import { supervisionLabel } from "@/lib/age";
-import { availabilityNotice, availabilityView, checkedDate, signupAction } from "@/lib/availability";
+import { checkedDate } from "@/lib/availability";
 import { categoryLabel } from "@/lib/categories";
 import { locationPrecisionNote } from "@/lib/display";
+import { eventDetailModel, type EventDetailModel } from "@/lib/event-detail";
 import { getEventById } from "@/lib/events";
-import { eventDistance, filtersToQuery, parseFilters } from "@/lib/filters";
-import { formatDistance } from "@/lib/geo";
-import { isCurrent } from "@/lib/opportunities";
+import { filtersToQuery, parseFilters } from "@/lib/filters";
 import { formatLongDate, formatLongDateRange, formatTimeRange } from "@/lib/time";
 import type { Opportunity } from "@/lib/types";
 import { lookupZip } from "@/lib/zip";
+
+// Layout: the cover and title first, then the facts as tiles, then the
+// description. The sign-up action appears once per screen size: beside the title
+// on wide screens, and in a bar that sticks to the bottom of the screen on
+// phones and tablets. The bar is `sticky` at the end of the article, so once the
+// article ends it rests in its own space and never covers the footer.
 
 export function EventDetail({ id }: { id: string }) {
   const searchParams = useSearchParams();
@@ -46,236 +52,254 @@ export function EventDetail({ id }: { id: string }) {
     return <p className="py-20 text-center text-muted">This opportunity is no longer listed.</p>;
   }
 
-  const distance = eventDistance(event, origin);
-  const current = isCurrent(event, now);
-  // A stale ongoing listing may still be valid, so its signup link stays.
-  const showSignup = !event.isCancelled && (current || event.kind === "ongoing");
-  const dates =
-    event.kind === "event"
-      ? { start: new Date(event.startsAt), end: event.endsAt ? new Date(event.endsAt) : null }
-      : null;
-  const guardian = supervisionLabel(event);
-  const precisionNote = locationPrecisionNote(event);
-  const availability = availabilityView(event, now);
-  const notice = availabilityNotice(availability, event.kind);
-  const action = signupAction(event, now);
+  const model = eventDetailModel(event, now, origin, filters.zip);
 
   return (
-    <article className="pt-8">
+    <article className="pt-4 sm:pt-6">
       <Link
         href={query ? `/?${query}` : "/"}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"
+        className="inline-flex h-10 items-center gap-1.5 rounded-lg text-sm font-medium text-muted transition-colors hover:text-ink"
       >
         <ArrowLeft aria-hidden className="size-4" />
         All opportunities
       </Link>
 
-      <div className="relative mt-6 aspect-[16/9] overflow-hidden rounded-3xl bg-surface-muted sm:aspect-[21/8]">
-        <EventCover event={event} sizes="(min-width: 1152px) 1104px, 100vw" priority showCredit />
-      </div>
-
-      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_360px]">
-        <div>
-          <p className="text-sm font-semibold tracking-wide text-brand uppercase">
-            {categoryLabel(event.category)}
-            <span className="font-medium text-muted normal-case">
-              {" "}
-              · {event.kind === "event" ? "Dated event" : "Ongoing opportunity"}
-            </span>
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance text-ink sm:text-4xl">
-            {event.title}
-          </h1>
-          <p className="mt-2 text-lg text-muted">Hosted by {event.organizer}</p>
-
-          {event.isCancelled && (
-            <Notice tone="warn">
-              {event.kind === "event"
-                ? "This event has been cancelled by the organizer. Check their site for future dates."
-                : "The organizer has paused or ended this opportunity. Check their site for updates."}
-            </Notice>
-          )}
-          {!current &&
-            (event.kind === "event" ? (
-              <Notice tone="warn">This event has already happened.</Notice>
-            ) : (
-              <Notice tone="warn">
-                These details haven&apos;t been confirmed in a while and may be out of date. Check with the
-                organizer before signing up.
-              </Notice>
-            ))}
-          {showSignup && notice && (
-            <Notice tone={availability.status === "full" || availability.status === "none-listed" ? "warn" : "info"}>
-              {notice}
-            </Notice>
-          )}
-
-          {/* On small screens the sidebar falls below the description, so the
-              actions also appear here; only one copy is ever displayed. */}
-          <div className="mt-6 lg:hidden">
-            <SignupActions event={event} action={action} showSignup={showSignup} />
-          </div>
-
-          <p className="mt-8 text-lg text-pretty text-ink">{event.summary}</p>
-          <p className="mt-4 leading-relaxed text-pretty text-muted">{event.description}</p>
-
-          {event.tags.length > 0 && (
-            <ul className="mt-8 flex flex-wrap gap-2" aria-label="Tags">
-              {event.tags.map((tag) => (
-                <li key={tag} className="rounded-full border border-line px-3 py-1 text-sm text-muted">
-                  {tag}
-                </li>
-              ))}
-            </ul>
-          )}
+      <header className="mt-2 grid gap-6 sm:mt-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
+        {/* Full width on phones; a rounded frame from `sm` up. Desaturated when
+            cancelled, like the event cards. */}
+        <div
+          className={`relative -mx-4 aspect-[16/10] overflow-hidden bg-surface-muted sm:mx-0 sm:aspect-[21/9] sm:rounded-3xl lg:aspect-[4/3] ${
+            event.isCancelled ? "grayscale" : ""
+          }`}
+        >
+          <EventCover event={event} sizes="(min-width: 1024px) 600px, 100vw" priority showCredit />
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-2xl border border-line bg-surface p-6 shadow-card">
-            <dl className="space-y-5 text-sm">
-              {event.kind === "ongoing" ? (
-                <DetailRow icon={Repeat} label="Schedule">
-                  {event.schedule}
-                  <span className="block text-muted">Ongoing program</span>
-                </DetailRow>
-              ) : (
-                dates && (
-                  <>
-                    <DetailRow icon={CalendarDays} label="Date">
-                      {formatLongDateRange(dates.start, event.timeConfirmed ? dates.end : null, event.timeZone)}
-                    </DetailRow>
-                    <DetailRow icon={Clock} label="Time">
-                      {event.timeConfirmed ? (
-                        <>
-                          {formatTimeRange(dates.start, dates.end, event.timeZone)}
-                          <span className="block text-muted">Eastern Time</span>
-                        </>
-                      ) : (
-                        "Not announced yet"
-                      )}
-                    </DetailRow>
-                  </>
-                )
-              )}
-              <DetailRow icon={MapPin} label="Location">
-                {event.venueName && <span className="block">{event.venueName}</span>}
-                <span className="block text-muted">{event.address ?? event.city}</span>
-                {distance !== null && event.locationPrecision !== "multiple" && (
-                  <span className="mt-1 block font-medium" title="Straight-line distance from the center of your ZIP code">
-                    {distance < 1 ? "" : "About "}
-                    {formatDistance(distance)} from {filters.zip}
-                  </span>
-                )}
-                {precisionNote && <span className="mt-1 block text-xs text-muted">{precisionNote}</span>}
-              </DetailRow>
-              <DetailRow icon={UserRound} label="Age requirement">
-                <span className="flex flex-wrap gap-1.5">
-                  <AgeLabel event={event} />
-                </span>
-                {guardian && <span className="mt-2 block font-medium">{guardian}</span>}
-                {event.ageNote && <span className="mt-2 block text-muted">{event.ageNote}</span>}
-              </DetailRow>
-              {showSignup && (
-                <DetailRow icon={CircleDot} label="Openings">
-                  <AvailabilityBadge view={availability} />
-                  <span className="mt-2 block text-muted">{availability.detail}</span>
-                  <span className="mt-1 block text-xs text-muted">
-                    {availability.unconfirmedOn
-                      ? `Last confirmed ${availability.checkedOn}; a check on ${availability.unconfirmedOn} couldn't confirm it.`
-                      : availability.checkedOn && !availability.outdated
-                      ? `Sign-up page checked ${availability.checkedOn}. Openings change, so confirm on the organizer's site.`
-                      : availability.checkedOn
-                        ? "Not re-checked recently."
-                        : `Not checked by ${site.name}.`}
-                  </span>
-                </DetailRow>
-              )}
-            </dl>
+        <div>
+          <p className="label-mono text-subtle">
+            {categoryLabel(event.category)} · {event.kind === "event" ? "Dated event" : "Ongoing opportunity"}
+          </p>
+          <h1 className="mt-2 text-[1.75rem] leading-tight font-bold tracking-[-0.02em] text-balance text-ink sm:text-4xl lg:text-[2.5rem]">
+            {event.title}
+          </h1>
+          <p className="mt-2 text-base text-muted sm:text-lg">Hosted by {event.organizer}</p>
 
-            <div className="mt-6 hidden lg:block">
-              <SignupActions event={event} action={action} showSignup={showSignup} />
+          {model.notices.length > 0 && (
+            <div className="mt-5 space-y-2">
+              {model.notices.map((n) => (
+                <Notice key={n.text} tone={n.tone}>
+                  {n.text}
+                </Notice>
+              ))}
             </div>
+          )}
 
-            <div className="mt-4 space-y-2 border-t border-line pt-4 text-xs leading-relaxed text-muted">
-              <p>
-                {site.name} doesn&apos;t register you. Sign-up happens on the organizer&apos;s website, so
-                confirm details and age requirements there.
-              </p>
-              <p>
-                {event.lastVerifiedAt && (
-                  <>
-                    Details checked against the official source on{" "}
-                    {formatLongDate(checkedDate(event.lastVerifiedAt), event.timeZone)}.{" "}
-                  </>
-                )}
-                <a
-                  href={event.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-brand hover:underline"
-                >
-                  View source
-                  <span className="sr-only"> on the organizer&apos;s site (opens in a new tab)</span>
-                </a>
-              </p>
-            </div>
+          {/* Wide screens: the one sign-up action, beside the title. */}
+          <div className="mt-6 hidden lg:block">
+            <ActionPanel event={event} model={model} />
           </div>
-        </aside>
-      </div>
+          {/* Narrow screens without a sign-up bar still need a way to save. */}
+          {!model.showSignup && (
+            <div className="mt-6 lg:hidden">
+              <FavoriteButton eventId={event.id} title={event.title} variant="full" />
+            </div>
+          )}
+        </div>
+      </header>
+
+      <section aria-labelledby="facts-heading" className="mt-10 lg:mt-14">
+        <h2 id="facts-heading" className="sr-only">
+          Details
+        </h2>
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <WhenTile event={event} />
+          <WhereTile event={event} distanceLabel={model.distanceLabel} />
+          <AgesTile event={event} />
+          {model.showSignup && <OpeningsTile model={model} />}
+        </dl>
+      </section>
+
+      <section aria-labelledby="about-heading" className="mt-10 max-w-3xl lg:mt-14">
+        <h2 id="about-heading" className="label-mono text-subtle">
+          About this opportunity
+        </h2>
+        <p className="mt-3 text-lg text-pretty text-ink">{event.summary}</p>
+        <p className="mt-4 leading-relaxed text-pretty text-muted">{event.description}</p>
+        {event.tags.length > 0 && (
+          <ul className="mt-6 flex flex-wrap gap-2" aria-label="Tags">
+            {event.tags.map((tag) => (
+              <li key={tag} className="rounded-full border border-line px-3 py-1 text-sm text-muted">
+                {tag}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-8 space-y-2 border-t border-line pt-5 text-sm leading-relaxed text-subtle">
+          <p>
+            {site.name} doesn&apos;t register you. Sign-up happens on the organizer&apos;s website, so confirm
+            details and age requirements there.
+          </p>
+          <p>
+            {event.lastVerifiedAt && (
+              <>
+                Details checked against the official source on{" "}
+                {formatLongDate(checkedDate(event.lastVerifiedAt), event.timeZone)}.{" "}
+              </>
+            )}
+            <a
+              href={event.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-brand-strong underline-offset-4 hover:underline"
+            >
+              View source
+              <span className="sr-only"> on the organizer&apos;s site (opens in a new tab)</span>
+            </a>
+          </p>
+        </div>
+      </section>
+
+      {/* Phones and tablets: the sign-up action stays in reach while reading. */}
+      {model.showSignup && (
+        <div className="sticky bottom-0 z-20 -mx-4 mt-10 border-t border-line bg-bg/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:-mx-6 sm:px-6 lg:hidden">
+          <div className="flex items-center gap-2">
+            <SignupLink event={event} model={model} className="min-w-0 flex-1" />
+            <FavoriteButton eventId={event.id} title={event.title} />
+          </div>
+        </div>
+      )}
     </article>
   );
 }
 
-function SignupActions({
+/** The organizer's sign-up link: solid when sign-up is open, outlined otherwise. */
+function SignupLink({
   event,
-  action,
-  showSignup,
+  model,
+  className = "",
 }: {
   event: Opportunity;
-  action: ReturnType<typeof signupAction>;
-  showSignup: boolean;
+  model: EventDetailModel;
+  className?: string;
 }) {
   return (
-    <div className="space-y-2">
-      {showSignup && (
-        <a
-          href={event.signup.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`press flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-semibold ${
-            action.primary
-              ? "bg-brand text-on-brand hover:bg-brand-strong"
-              : "border border-brand/40 text-brand-strong hover:bg-brand-soft"
-          }`}
-        >
-          {action.label}
-          <ExternalLink aria-hidden className="size-4 shrink-0" />
-          <span className="sr-only">(opens the organizer&apos;s site in a new tab)</span>
-        </a>
+    <a
+      href={model.signupHref!}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`${model.action.primary ? button.primary : `${button.secondary} border-brand/50 text-brand-strong`} h-12 px-5 text-center ${className}`}
+    >
+      <span className="truncate">{model.action.label}</span>
+      <ExternalLink aria-hidden className="size-4 shrink-0" />
+      <span className="sr-only">(opens {event.signup.site} in a new tab)</span>
+    </a>
+  );
+}
+
+function ActionPanel({ event, model }: { event: Opportunity; model: EventDetailModel }) {
+  return (
+    <div className="space-y-3">
+      {model.showSignup && (
+        <>
+          <div className="flex items-center gap-2 text-sm text-muted">
+            <AvailabilityBadge view={model.availability} />
+            {model.availability.checkedOn && !model.availability.outdated && !model.availability.unconfirmedOn && (
+              <span>Checked {model.availability.checkedOn}</span>
+            )}
+          </div>
+          <SignupLink event={event} model={model} className="w-full" />
+          {model.action.note && <p className="text-sm leading-relaxed text-muted">{model.action.note}</p>}
+        </>
       )}
-      {showSignup && action.note && <p className="text-xs leading-relaxed text-muted">{action.note}</p>}
       <FavoriteButton eventId={event.id} title={event.title} variant="full" />
     </div>
   );
 }
 
-function DetailRow({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  label: string;
-  children: React.ReactNode;
-}) {
+function Tile({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-3">
-      <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-      <div className="min-w-0">
-        <dt className="text-xs font-medium tracking-wide text-muted uppercase">{label}</dt>
-        <dd className="mt-1 text-ink">{children}</dd>
-      </div>
+    <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <dt className="label-mono flex items-center gap-2 text-subtle">
+        <Icon aria-hidden className="size-4" />
+        {label}
+      </dt>
+      <dd className="mt-2.5 text-sm leading-relaxed text-ink">{children}</dd>
     </div>
+  );
+}
+
+function WhenTile({ event }: { event: Opportunity }) {
+  if (event.kind === "ongoing") {
+    return (
+      <Tile icon={Repeat} label="Schedule">
+        {event.schedule}
+        <span className="mt-1 block text-muted">Ongoing program</span>
+      </Tile>
+    );
+  }
+  const start = new Date(event.startsAt);
+  const end = event.endsAt ? new Date(event.endsAt) : null;
+  return (
+    <Tile icon={CalendarDays} label="When">
+      <span className="block font-medium">
+        {formatLongDateRange(start, event.timeConfirmed ? end : null, event.timeZone)}
+      </span>
+      {event.timeConfirmed ? (
+        <span className="block text-muted">{formatTimeRange(start, end, event.timeZone)} · Eastern Time</span>
+      ) : (
+        <span className="block text-muted">Time not announced yet</span>
+      )}
+    </Tile>
+  );
+}
+
+function WhereTile({ event, distanceLabel }: { event: Opportunity; distanceLabel: string | null }) {
+  const precisionNote = locationPrecisionNote(event);
+  return (
+    <Tile icon={MapPin} label="Where">
+      {event.venueName && <span className="block font-medium">{event.venueName}</span>}
+      <span className="block text-muted">{event.address ?? event.city}</span>
+      {distanceLabel && (
+        <span className="mt-1 block font-medium" title="Straight-line distance from the center of your ZIP code">
+          {distanceLabel}
+        </span>
+      )}
+      {precisionNote && <span className="mt-1 block text-xs text-subtle">{precisionNote}</span>}
+    </Tile>
+  );
+}
+
+function AgesTile({ event }: { event: Opportunity }) {
+  const guardian = supervisionLabel(event);
+  return (
+    <Tile icon={UserRound} label="Ages">
+      <span className="flex flex-wrap gap-1.5">
+        <AgeLabel event={event} />
+      </span>
+      {guardian && <span className="mt-2 block font-medium">{guardian}</span>}
+      {event.ageNote && <span className="mt-2 block text-muted">{event.ageNote}</span>}
+    </Tile>
+  );
+}
+
+function OpeningsTile({ model }: { model: EventDetailModel }) {
+  const { availability, action } = model;
+  return (
+    <Tile icon={CircleDot} label="Openings">
+      <AvailabilityBadge view={availability} />
+      <span className="mt-2 block text-muted">{availability.detail}</span>
+      <span className="mt-1 block text-xs text-subtle">
+        {availability.unconfirmedOn
+          ? `Last confirmed ${availability.checkedOn}; a check on ${availability.unconfirmedOn} couldn't confirm it.`
+          : availability.checkedOn && !availability.outdated
+            ? `Sign-up page checked ${availability.checkedOn}. Openings change, so confirm on the organizer's site.`
+            : availability.checkedOn
+              ? "Not re-checked recently."
+              : `Not checked by ${site.name}.`}
+      </span>
+      {/* On wide screens this note sits under the sign-up button instead. */}
+      {action.note && <span className="mt-2 block text-muted lg:hidden">{action.note}</span>}
+    </Tile>
   );
 }
 
@@ -284,11 +308,11 @@ function Notice({ tone, children }: { tone: "warn" | "info"; children: React.Rea
   return (
     <p
       role="status"
-      className={`mt-6 flex items-start gap-2 rounded-xl px-4 py-3 text-sm font-medium ${
-        tone === "warn" ? "bg-warn-soft text-warn" : "bg-brand-soft text-brand-strong"
+      className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm font-medium ${
+        tone === "warn" ? "bg-warn-soft text-warn" : "bg-surface-muted text-ink"
       }`}
     >
-      <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${tone === "info" ? "text-muted" : ""}`} />
       {children}
     </p>
   );
@@ -296,16 +320,21 @@ function Notice({ tone, children }: { tone: "warn" | "info"; children: React.Rea
 
 export function DetailSkeleton() {
   return (
-    <div className="pt-8" aria-hidden>
-      <div className="h-4 w-36 animate-pulse rounded-full bg-surface-muted" />
-      <div className="mt-6 aspect-[16/9] animate-pulse rounded-3xl bg-surface-muted sm:aspect-[21/8]" />
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_360px]">
+    <div className="pt-4 sm:pt-6" aria-hidden>
+      <div className="h-10 w-36 animate-pulse rounded-full bg-surface-muted" />
+      <div className="mt-2 grid gap-6 sm:mt-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
+        <div className="-mx-4 aspect-[16/10] animate-pulse bg-surface-muted sm:mx-0 sm:aspect-[21/9] sm:rounded-3xl lg:aspect-[4/3]" />
         <div className="space-y-4">
-          <div className="h-4 w-24 animate-pulse rounded-full bg-surface-muted" />
-          <div className="h-9 w-3/4 animate-pulse rounded-full bg-surface-muted" />
+          <div className="h-3 w-40 animate-pulse rounded-full bg-surface-muted" />
+          <div className="h-9 w-4/5 animate-pulse rounded-full bg-surface-muted" />
           <div className="h-5 w-1/2 animate-pulse rounded-full bg-surface-muted" />
+          <div className="hidden h-12 animate-pulse rounded-xl bg-surface-muted lg:block" />
         </div>
-        <div className="h-80 animate-pulse rounded-2xl bg-surface-muted" />
+      </div>
+      <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-32 animate-pulse rounded-2xl bg-surface-muted" />
+        ))}
       </div>
     </div>
   );

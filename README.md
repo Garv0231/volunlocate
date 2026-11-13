@@ -46,6 +46,7 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
 | `src/data/ga-zip-centroids.json` | Georgia ZIP center points from the U.S. Census 2024 ZCTA Gazetteer. |
 | `src/lib/events.ts` | Data access over the catalog. Swap this for a database later; the UI won't need to change. |
 | `src/lib/filters.ts` | Filtering, sorting and URL query handling. |
+| `src/lib/event-detail.ts` | What an event page shows and offers: when sign-up is linked, its wording, and notices. |
 | `src/lib/hours.ts` | Hour tracker rules: validation, totals, goal, CSV export, backup and restore. |
 | `src/lib/hour-storage.ts` | The hour tracker's `localStorage` reads and writes, with in-memory fallback. |
 | `src/lib/types.ts` | The listing model shared by curated, collected and submitted opportunities. |
