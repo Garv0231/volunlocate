@@ -2,6 +2,9 @@
 
 import { Clock, Pencil, Trash } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { Select } from "@/components/select";
+import { button, size, textLink } from "@/components/ui";
 import { formatEntryDate, formatHours, type HourEntry, type SortOrder, sortEntries } from "@/lib/hours";
 
 const MONTHS = [
@@ -28,13 +31,9 @@ export function HourEntryList({
 
   if (entries.length === 0) {
     return (
-      <div className="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-14 text-center">
-        <Clock aria-hidden className="size-8 text-muted" />
-        <p className="mt-3 font-medium text-ink">No hours logged yet</p>
-        <p className="mt-1 max-w-sm text-sm text-muted">
-          Add your first entry with the form. Your entries, totals and goal will show up here.
-        </p>
-      </div>
+      <EmptyState icon={<Clock aria-hidden />} title="No hours logged yet">
+        Log your first entry with the form. Your entries and month-by-month totals will show up here.
+      </EmptyState>
     );
   }
 
@@ -53,28 +52,31 @@ export function HourEntryList({
   return (
     <section aria-labelledby="entries-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="entries-heading" tabIndex={-1} className="text-lg font-semibold text-ink outline-none">
-          Your entries <span className="text-sm font-normal text-muted">({entries.length})</span>
+        <h2 id="entries-heading" tabIndex={-1} className="text-lg font-semibold tracking-tight text-ink outline-none">
+          Your entries <span className="text-sm font-normal text-muted tabular-nums">({entries.length})</span>
         </h2>
-        <label className="flex items-center gap-2 text-sm text-muted">
-          Sort
-          <select
-            value={order}
-            onChange={(e) => setOrder(e.target.value as SortOrder)}
-            className="h-9 rounded-full border border-line bg-surface px-3 text-sm font-medium text-ink"
-          >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-          </select>
-        </label>
+        <Select
+          label="Sort"
+          value={order}
+          onChange={(value) => setOrder(value as SortOrder)}
+          options={[
+            { value: "newest", label: "Newest first" },
+            { value: "oldest", label: "Oldest first" },
+          ]}
+          className="w-40"
+        />
       </div>
 
-      <div className="mt-4 space-y-6">
+      <div className="mt-4 space-y-4">
         {groups.map((group) => (
-          <div key={group.key}>
-            <h3 className="flex items-baseline justify-between border-b border-line pb-2 text-sm font-semibold text-ink">
-              {MONTHS[Number(group.key.slice(5, 7)) - 1]} {group.key.slice(0, 4)}
-              <span className="font-normal text-muted tabular-nums">{formatHours(monthTotal(group.key))} hours</span>
+          <div key={group.key} className="rounded-card border border-line bg-surface shadow-card">
+            <h3 className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+              <span className="label-mono text-subtle">
+                {MONTHS[Number(group.key.slice(5, 7)) - 1]} {group.key.slice(0, 4)}
+              </span>
+              <span className="text-sm text-muted tabular-nums">
+                <span className="font-semibold text-ink">{formatHours(monthTotal(group.key))}</span> hours
+              </span>
             </h3>
             <ul className="divide-y divide-line">
               {group.entries.map((entry) => (
@@ -104,7 +106,7 @@ export function HourEntryList({
         <button
           type="button"
           onClick={() => setShown((n) => n + PAGE)}
-          className="mt-6 w-full rounded-full border border-line px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted"
+          className={`${button.secondary} ${size.md} mt-4 w-full`}
         >
           Show more ({sorted.length - shown} more)
         </button>
@@ -138,10 +140,10 @@ function EntryRow({
   const label = `${entry.organization}, ${formatEntryDate(entry.date)}`;
 
   return (
-    <li className={`py-4 ${editing ? "-mx-3 rounded-xl bg-brand-soft/60 px-3" : ""}`}>
+    <li className={`px-4 py-4 sm:px-5 ${editing ? "bg-brand-soft/50 shadow-[inset_2px_0_0_var(--brand)]" : ""}`}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-muted">
+          <p className="text-xs font-medium text-subtle">
             <time dateTime={entry.date}>{formatEntryDate(entry.date)}</time>
             {editing && <span className="ml-2 font-semibold text-brand-strong">Editing</span>}
           </p>
@@ -151,33 +153,28 @@ function EntryRow({
             <p className="mt-1.5 text-sm break-words whitespace-pre-line text-muted/90">{entry.notes}</p>
           )}
         </div>
-        <p className="shrink-0 rounded-full bg-brand-soft px-2.5 py-1 text-sm font-semibold text-brand-strong tabular-nums">
+        <p className="shrink-0 rounded-lg border border-line-strong bg-surface-muted px-2.5 py-1 font-mono text-sm font-medium text-ink tabular-nums">
           {formatHours(entry.hours)} h
         </p>
       </div>
 
       {confirming ? (
-        <div role="group" aria-label={`Delete ${label}?`} className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-surface-muted p-3 text-sm">
+        <div role="group" aria-label={`Delete ${label}?`} className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-muted p-3 text-sm">
           <span className="mr-auto text-ink">Delete this entry? This can&apos;t be undone.</span>
-          <button type="button" onClick={onDelete} className="rounded-full bg-warn px-3 py-1.5 font-medium text-bg hover:opacity-90">
+          <button type="button" onClick={onDelete} className={`${button.danger} ${size.sm}`}>
             Delete
           </button>
-          <button
-            ref={cancelRef}
-            type="button"
-            onClick={onCancelDelete}
-            className="rounded-full border border-line px-3 py-1.5 font-medium text-ink hover:bg-surface"
-          >
+          <button ref={cancelRef} type="button" onClick={onCancelDelete} className={`${button.secondary} ${size.sm}`}>
             Cancel
           </button>
         </div>
       ) : (
-        <div className="mt-2 flex gap-4 text-sm">
+        <div className="-my-1 mt-1 flex gap-2 text-sm">
           <button
             type="button"
             onClick={onEdit}
             aria-label={`Edit entry: ${label}`}
-            className="flex items-center gap-1.5 font-medium text-brand hover:underline"
+            className={`${textLink} flex items-center gap-1.5 py-2 pr-2`}
           >
             <Pencil aria-hidden className="size-3.5" />
             Edit
@@ -186,7 +183,7 @@ function EntryRow({
             type="button"
             onClick={onAskDelete}
             aria-label={`Delete entry: ${label}`}
-            className="flex items-center gap-1.5 font-medium text-muted hover:text-warn"
+            className="flex items-center gap-1.5 px-2 py-2 font-medium text-muted transition-colors hover:text-danger"
           >
             <Trash aria-hidden className="size-3.5" />
             Delete

@@ -205,8 +205,10 @@ function Status({ message }: { message: Message }) {
     <div role="status" aria-live="polite">
       {message && (
         <p
-          className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm ${
-            message.tone === "error" ? "bg-warn-soft text-warn" : "bg-brand-soft text-brand-strong"
+          className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${
+            message.tone === "error"
+              ? "border-danger/30 bg-danger-soft text-danger"
+              : "border-success/25 bg-success-soft text-success"
           }`}
         >
           {message.tone === "error" ? (
@@ -223,7 +225,7 @@ function Status({ message }: { message: Message }) {
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+    <div className="flex items-start gap-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn">
       <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
       <div>{children}</div>
     </div>
@@ -236,14 +238,14 @@ function TrackerSkeleton() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl bg-surface-muted" />
+            <div key={i} className="h-[5.5rem] animate-pulse rounded-card bg-surface-muted sm:h-[7.25rem]" />
           ))}
         </div>
-        <div className="h-28 animate-pulse rounded-2xl bg-surface-muted" />
+        <div className="h-28 animate-pulse rounded-card bg-surface-muted" />
       </div>
       <div className="grid gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <div className="h-96 animate-pulse rounded-2xl bg-surface-muted" />
-        <div className="h-64 animate-pulse rounded-2xl bg-surface-muted" />
+        <div className="h-[30rem] animate-pulse rounded-card bg-surface-muted" />
+        <div className="h-64 animate-pulse rounded-card bg-surface-muted" />
       </div>
     </div>
   );

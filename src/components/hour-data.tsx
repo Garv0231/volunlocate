@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Download, FileSpreadsheet, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { button as buttonStyle, size } from "@/components/ui";
 import { site } from "@/config/site";
 import {
   createBackup,
@@ -99,15 +100,14 @@ export function HourData({
     onRestore(plan.next, `Restored ${describe(plan.incoming, plan.next.goal !== null)} from the backup.`);
   }
 
-  const button =
-    "flex items-center justify-center gap-2 rounded-full border border-line px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent";
+  const button = `${buttonStyle.secondary} ${size.md}`;
 
   return (
-    <section aria-labelledby="data-heading" className="rounded-2xl border border-line bg-surface p-5 shadow-card">
-      <h2 id="data-heading" className="text-lg font-semibold text-ink">
+    <section aria-labelledby="data-heading" className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
+      <h2 id="data-heading" className="text-lg font-semibold tracking-tight text-ink">
         Export and backup
       </h2>
-      <p className="mt-1 text-sm text-muted">
+      <p className="mt-1 max-w-3xl text-sm text-muted">
         Download a CSV for a spreadsheet or to share with a coordinator. Download a backup now and then, so you
         can restore your hours if this browser&apos;s data is cleared or you switch devices.
       </p>
@@ -135,10 +135,10 @@ export function HourData({
           className="hidden"
         />
       </div>
-      {!hasData && <p className="mt-2 text-xs text-muted">Downloads become available once you add an entry.</p>}
+      {!hasData && <p className="mt-2 text-xs text-subtle">Downloads become available once you add an entry.</p>}
 
       {pending && (
-        <div role="alertdialog" aria-labelledby="restore-title" aria-describedby="restore-detail" className="mt-4 rounded-xl bg-warn-soft p-4 text-sm">
+        <div role="alertdialog" aria-labelledby="restore-title" aria-describedby="restore-detail" className="mt-4 rounded-xl border border-warn/30 bg-warn-soft p-4 text-sm">
           <p id="restore-title" className="flex items-start gap-2 font-semibold text-warn">
             <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
             Replace the hours in this browser?
@@ -152,18 +152,10 @@ export function HourData({
             <p>Restoring replaces everything here. It doesn&apos;t merge, and it can&apos;t be undone.</p>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => apply(pending)}
-              className="rounded-full bg-warn px-4 py-2 font-medium text-bg hover:opacity-90"
-            >
+            <button type="button" onClick={() => apply(pending)} className={`${buttonStyle.danger} ${size.sm}`}>
               Replace with backup
             </button>
-            <button
-              type="button"
-              onClick={downloadBackup}
-              className="rounded-full border border-line bg-surface px-4 py-2 font-medium text-ink hover:bg-surface-muted"
-            >
+            <button type="button" onClick={downloadBackup} className={`${buttonStyle.secondary} ${size.sm}`}>
               Download current data first
             </button>
             <button
@@ -173,7 +165,7 @@ export function HourData({
                 setPending(null);
                 onMessage("success", "Restore canceled. Nothing was changed.");
               }}
-              className="rounded-full border border-line bg-surface px-4 py-2 font-medium text-ink hover:bg-surface-muted"
+              className={`${buttonStyle.secondary} ${size.sm}`}
             >
               Cancel
             </button>

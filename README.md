@@ -47,6 +47,7 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
 | `src/lib/events.ts` | Data access over the catalog. Swap this for a database later; the UI won't need to change. |
 | `src/lib/filters.ts` | Filtering, sorting and URL query handling. |
 | `src/lib/event-detail.ts` | What an event page shows and offers: when sign-up is linked, its wording, and notices. |
+| `src/lib/saved.ts` | What the Saved page shows: current saved listings in date order, and which saved ones ended or were removed. |
 | `src/lib/hours.ts` | Hour tracker rules: validation, totals, goal, CSV export, backup and restore. |
 | `src/lib/hour-storage.ts` | The hour tracker's `localStorage` reads and writes, with in-memory fallback. |
 | `src/lib/types.ts` | The listing model shared by curated, collected and submitted opportunities. |
@@ -85,7 +86,11 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
   16 needs a parent", from `guardianRequiredUnder`). When it says children need an adult but gives
   no age, `childrenNeedAdult` shows "Children need an adult (age not stated)". Neither affects
   the age filter.
-- **Favorites** are stored in `localStorage` on the student's device. There are no accounts.
+- **Favorites** are stored in `localStorage` on the student's device. There are no accounts. The
+  Saved page lists dated events (soonest first) and ongoing roles separately, showing a listing only
+  while the homepage would. Saved events that have ended, and listings removed from the catalog or
+  not re-verified for 90 days, are counted in a note with a button to clear them
+  (`src/lib/saved.ts`); they're never removed without that click.
 - **Volunteer hours** (`/hours`) are a self-reported log kept only in the student's browser, in
   `localStorage` under `volunlocate:hours:v1`. Nothing is sent to a server, and VolunLocate doesn't
   verify hours. Entries hold an organization, an activity, a date, hours in quarter-hour steps
@@ -99,6 +104,13 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
   the page warns that they'll be lost.
 - **Dates and times** always render in Eastern Time. Date-dependent content renders in the
   browser, because pages are prerendered at build time.
+- **Not found:** URLs that match no route return HTTP 404 with the not-found page. An event URL
+  whose ID isn't in the catalog (for example, an event that ended and was removed) shows the same
+  page, but its first request returns HTTP 200: the event route streams its shell before it reads
+  the ID, and Next.js can't change the status once streaming has started. Next.js adds
+  `<meta name="robots" content="noindex">` so search engines don't index it, and later requests
+  for that URL return 404. Checking the ID before the stream starts would give up the instant
+  shared shell on event pages, so this is a deliberate trade-off.
 
 ## Maintaining the catalog
 

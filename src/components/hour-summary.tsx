@@ -2,6 +2,7 @@
 
 import { Target } from "lucide-react";
 import { useId, useState } from "react";
+import { button, field, size, textLink } from "@/components/ui";
 import {
   formatHours,
   type GoalPeriod,
@@ -47,10 +48,11 @@ export function HourSummary({
 
 function Stat({ label, hours }: { label: string; hours: number }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-line bg-surface p-3 shadow-card sm:p-5">
-      <dt className="truncate text-xs font-medium tracking-wide text-muted uppercase">{label}</dt>
-      <dd className="mt-2 flex flex-wrap items-baseline gap-x-1">
-        <span className="text-xl font-semibold tracking-tight break-all text-ink tabular-nums sm:text-3xl">
+    <div className="min-w-0 rounded-card border border-line bg-surface p-3.5 shadow-card sm:p-5">
+      <dt className="label-mono truncate text-subtle">{label}</dt>
+      {/* On phones the unit sits under the number, so all three cards line up. */}
+      <dd className="mt-2 flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-1">
+        <span className="text-2xl font-bold tracking-[-0.02em] break-all text-ink tabular-nums sm:text-4xl">
           {formatHours(hours)}
         </span>
         <span className="text-sm text-muted">{hours === 1 ? "hour" : "hours"}</span>
@@ -86,18 +88,22 @@ function GoalCard({
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
+    <div className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Target aria-hidden className="size-4 text-brand" />
+          <Target aria-hidden className={`size-4 shrink-0 ${progress?.reached ? "text-success" : "text-muted"}`} />
           {progress ? `Goal: ${formatHours(progress.goal.hours)} hours ${progress.goal.period === "year" ? "this year" : "in total"}` : "Your goal"}
         </h3>
         {progress && !confirmRemove && (
-          <div className="flex shrink-0 gap-3 text-sm">
-            <button type="button" onClick={() => setEditing(true)} className="font-medium text-brand hover:underline">
+          <div className="-my-2 flex shrink-0 gap-1 text-sm">
+            <button type="button" onClick={() => setEditing(true)} className={`${textLink} px-1.5 py-2`}>
               Edit
             </button>
-            <button type="button" onClick={() => setConfirmRemove(true)} className="font-medium text-muted hover:text-ink">
+            <button
+              type="button"
+              onClick={() => setConfirmRemove(true)}
+              className="px-1.5 py-2 font-medium text-muted transition-colors hover:text-ink"
+            >
               Remove
             </button>
           </div>
@@ -114,17 +120,26 @@ function GoalCard({
             aria-valuetext={`${formatHours(progress.logged)} of ${formatHours(progress.goal.hours)} hours`}
             className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-muted"
           >
-            <div className="h-full rounded-full bg-brand transition-[width] motion-reduce:transition-none" style={{ width: `${progress.percent}%` }} />
+            <div
+              className={`h-full rounded-full transition-[width] duration-500 ease-(--ease-out-strong) motion-reduce:transition-none ${
+                progress.reached ? "bg-success" : "bg-brand"
+              }`}
+              style={{ width: `${progress.percent}%` }}
+            />
           </div>
           <p className="mt-3 text-sm text-muted">
             <span className="font-medium text-ink tabular-nums">
               {formatHours(progress.logged)} of {formatHours(progress.goal.hours)} hours
             </span>{" "}
             ({progress.percent}%){" · "}
-            {progress.reached ? "Goal reached. Nice work!" : `${formatHours(progress.remaining)} to go`}
+            {progress.reached ? (
+              <span className="font-medium text-success">Goal reached. Nice work!</span>
+            ) : (
+              `${formatHours(progress.remaining)} to go`
+            )}
           </p>
           {confirmRemove && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-surface-muted p-3 text-sm">
+            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-muted p-3 text-sm">
               <span className="mr-auto text-ink">Remove your goal? Your entries stay.</span>
               <button
                 type="button"
@@ -132,15 +147,11 @@ function GoalCard({
                   onSave(null);
                   setConfirmRemove(false);
                 }}
-                className="rounded-full bg-warn px-3 py-1.5 font-medium text-bg hover:opacity-90"
+                className={`${button.danger} ${size.sm}`}
               >
                 Remove goal
               </button>
-              <button
-                type="button"
-                onClick={() => setConfirmRemove(false)}
-                className="rounded-full border border-line px-3 py-1.5 font-medium text-ink hover:bg-surface"
-              >
+              <button type="button" onClick={() => setConfirmRemove(false)} className={`${button.secondary} ${size.sm}`}>
                 Keep it
               </button>
             </div>
@@ -151,11 +162,8 @@ function GoalCard({
           <p className="mt-2 text-sm text-muted">
             Set a target, like your school&apos;s or club&apos;s service-hour requirement, to see your progress.
           </p>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="mt-4 rounded-full border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted"
-          >
+          <button type="button" onClick={() => setEditing(true)} className={`${button.secondary} ${size.sm} mt-4`}>
+            <Target aria-hidden className="size-4" />
             Set a goal
           </button>
         </>
@@ -189,14 +197,14 @@ function GoalForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-2xl border border-line bg-surface p-5 shadow-card">
+    <form onSubmit={submit} noValidate className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <Target aria-hidden className="size-4 text-brand" />
+        <Target aria-hidden className="size-4 text-muted" />
         {goal ? "Edit your goal" : "Set a goal"}
       </h3>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
         <div>
-          <label htmlFor={`${id}-hours`} className="text-xs font-medium text-muted">
+          <label htmlFor={`${id}-hours`} className="text-sm font-medium text-ink">
             Hours
           </label>
           <input
@@ -212,7 +220,7 @@ function GoalForm({
           />
         </div>
         <div>
-          <label htmlFor={`${id}-period`} className="text-xs font-medium text-muted">
+          <label htmlFor={`${id}-period`} className="text-sm font-medium text-ink">
             Counts
           </label>
           <select
@@ -227,15 +235,15 @@ function GoalForm({
         </div>
       </div>
       {error && (
-        <p id={`${id}-error`} className="mt-2 text-sm text-warn">
+        <p id={`${id}-error`} className="mt-2 text-sm text-danger">
           {error}
         </p>
       )}
       <div className="mt-4 flex gap-2">
-        <button type="submit" className="press rounded-full bg-brand px-4 py-2 text-sm font-semibold text-on-brand hover:bg-brand-strong">
+        <button type="submit" className={`${button.primary} ${size.sm}`}>
           Save goal
         </button>
-        <button type="button" onClick={onCancel} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted">
+        <button type="button" onClick={onCancel} className={`${button.secondary} ${size.sm}`}>
           Cancel
         </button>
       </div>
@@ -243,5 +251,5 @@ function GoalForm({
   );
 }
 
-export const INPUT =
-  "mt-1 h-11 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink outline-none placeholder:text-muted focus:border-brand/60 aria-[invalid=true]:border-warn sm:text-sm";
+/** Hour-tracker text fields: the shared field style at full height. */
+export const INPUT = `${field} mt-1.5 h-11 px-3`;

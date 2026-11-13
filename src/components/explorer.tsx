@@ -3,6 +3,7 @@
 import { SearchX } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { EventCard } from "@/components/event-card";
 import { ActiveFilters, CategoryChips, FilterSelects } from "@/components/filter-bar";
 import { FilterSheet } from "@/components/filter-sheet";
@@ -171,29 +172,29 @@ export function Explorer() {
                 <Pagination page={page} onPageChange={goToPage} />
               </>
             ) : (
-              <div className="mt-5 flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-16 text-center">
-                <SearchX aria-hidden className="size-8 text-muted" />
-                <p className="mt-3 font-medium text-ink">No opportunities match these filters</p>
-                <p className="mt-1 text-sm text-muted">Try a wider distance or fewer filters.</p>
-                <div className="mt-5 flex gap-2">
-                  {origin && filters.radius !== null && (
-                    <button
-                      type="button"
-                      onClick={() => updateFilters({ radius: null })}
-                      className={`${button.secondary} ${size.sm}`}
-                    >
-                      Show any distance
+              <EmptyState
+                icon={<SearchX aria-hidden />}
+                title="No opportunities match these filters"
+                className="mt-5"
+                actions={
+                  <>
+                    <button type="button" onClick={resetFilters} className={`${button.primary} ${size.md}`}>
+                      Clear filters
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className={`${button.primary} ${size.sm}`}
-                  >
-                    Clear filters
-                  </button>
-                </div>
-              </div>
+                    {origin && filters.radius !== null && (
+                      <button
+                        type="button"
+                        onClick={() => updateFilters({ radius: null })}
+                        className={`${button.secondary} ${size.md}`}
+                      >
+                        Show any distance
+                      </button>
+                    )}
+                  </>
+                }
+              >
+                Try a wider distance or fewer filters.
+              </EmptyState>
             )}
           </>
         )}
