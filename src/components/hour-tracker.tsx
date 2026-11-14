@@ -6,6 +6,7 @@ import { HourData, downloadText } from "@/components/hour-data";
 import { HourEntryForm } from "@/components/hour-entry-form";
 import { HourEntryList } from "@/components/hour-entry-list";
 import { HourSummary } from "@/components/hour-summary";
+import { Notice } from "@/components/notice";
 import { site } from "@/config/site";
 import { type UpdateResult, useHourLog } from "@/hooks/use-hour-log";
 import { useNow } from "@/hooks/use-now";
@@ -146,7 +147,7 @@ export function HourTracker() {
             </Notice>
           )}
           {!persisted && (
-            <Notice>
+            <Notice role="status">
               <p>
                 This browser isn&apos;t letting VolunLocate store data, so your hours are kept only until this tab
                 is closed or reloaded. Download a backup below to keep them.
@@ -219,15 +220,6 @@ function Status({ message }: { message: Message }) {
           {message.text}
         </p>
       )}
-    </div>
-  );
-}
-
-function Notice({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-start gap-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn">
-      <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <div>{children}</div>
     </div>
   );
 }

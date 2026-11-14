@@ -15,15 +15,15 @@
     "meals-by-grace-pantry": {
       "availability": {
         "status": "open",
-        "confirmedAt": "2026-11-13T17:47:58Z",
-        "detail": "The Meals by Grace calendar showed upcoming pantry shifts (Pantry Service, Stock Pantry, Pantry Prep) open for registration."
+        "confirmedAt": "2026-11-14T23:15:33Z",
+        "detail": "The Meals by Grace calendar showed at least one upcoming pantry shift open for registration."
       }
     },
     "meals-by-grace-sunday-delivery": {
       "availability": {
         "status": "open",
-        "confirmedAt": "2026-11-13T17:47:58Z",
-        "detail": "The Meals by Grace calendar showed upcoming Sunday Service shifts open for registration."
+        "confirmedAt": "2026-11-14T23:15:33Z",
+        "detail": "The Meals by Grace calendar showed at least one upcoming Sunday Service shift open for registration."
       }
     },
     "sweep-the-hooch-2027": {

@@ -481,10 +481,51 @@ describe("unconfirmed availability (limited calendar, ambiguous evidence)", () =
     assert.deepEqual(entry.availability, {
       status: "open",
       confirmedAt: "2026-10-24T14:00:00Z",
-      detail: "The Meals by Grace calendar showed upcoming Sunday Service shifts open for registration.",
+      detail: "The Meals by Grace calendar showed at least one upcoming Sunday Service shift open for registration.",
     });
     assert.equal(entry.unconfirmed, undefined);
     assert.equal(availabilityView(withSourceStatus(sunday, entry), new Date("2026-10-24T15:00:00Z")).status, "open");
+  });
+
+  test("the student-facing wording claims only what was seen: at least one open shift", () => {
+    // One open shift among full ones, as on the real calendar on 2026-11-13.
+    const parsed = parseCalendar(
+      calendar(
+        [shift("Stock Pantry", "10/27/2026", "full"), shift("Pantry Service AM", "10/28/2026", "register")],
+        [shift("Pantry Service PM", "10/28/2026", "full"), shift("Pantry Prep", "10/29/2026", "full")],
+      ),
+    );
+    assert.ok(parsed.ok);
+    const v = verdictFor(PANTRY, parsed.shifts, NOW, "America/New_York");
+    assert.ok(v.kind === "observed" && v.status === "open" && v.open === 1 && v.full === 3);
+    assert.equal(v.detail, "The Meals by Grace calendar showed at least one upcoming pantry shift open for registration.");
+    // It mustn't suggest every kind of pantry shift was open.
+    assert.doesNotMatch(v.detail, /Stock Pantry|Pantry Prep|Pantry Service|shifts/);
+  });
+
+  test("a stored observation with outdated wording is rewritten once, then left alone", async () => {
+    const open = calendar([shift("Pantry Service AM", "10/28/2026", "register")], [shift("Sunday Service -", "10/25/2026", "register")]);
+    // Confirmed yesterday, so the refresh rule alone wouldn't rewrite it.
+    const previous: SourceStatusFile = {
+      listings: {
+        [PANTRY_ID]: {
+          availability: {
+            status: "open",
+            confirmedAt: "2026-10-20T14:00:00Z",
+            detail: "The Meals by Grace calendar showed upcoming pantry shifts (Pantry Service, Stock Pantry, Pantry Prep) open for registration.",
+          },
+        },
+      },
+    };
+    const first = (await runAt(open, NOW, previous)).next;
+    assert.deepEqual(first.listings[PANTRY_ID].availability, {
+      status: "open",
+      confirmedAt: "2026-10-21T14:00:00Z",
+      detail: "The Meals by Grace calendar showed at least one upcoming pantry shift open for registration.",
+    });
+    // The next day's run sees the same status and wording: nothing to write, so no new pull request.
+    const second = (await runAt(open, new Date("2026-10-22T14:00:00Z"), first)).next;
+    assert.deepEqual(second, first);
   });
 
   test("a newer hand check in the catalog supersedes the unconfirmed marker", async () => {

@@ -36,8 +36,10 @@ export function Footer() {
               service requirement on the organizer&apos;s signup page.
             </p>
             <p>
-              Listings are checked by hand against each organization&apos;s official website
-              {verified && <> (last checked {formatLongDate(new Date(`${verified}T12:00:00Z`), site.timeZone)})</>}.{" "}
+              Listings are checked against each organization&apos;s official website, by hand and by a
+              daily automatic check
+              {verified && <> (details last confirmed {formatLongDate(new Date(`${verified}T12:00:00Z`), site.timeZone)})</>}
+              . Openings can change at any time.{" "}
               {site.name} doesn&apos;t register you for anything: you sign up directly with the
               organization.
             </p>

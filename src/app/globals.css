@@ -137,6 +137,14 @@ body {
   }
 }
 
+/* A message sliding in under the header. */
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+}
+
 /* Reduced motion: no looping or decorative animation (e.g. skeleton pulses).
    Movement on hover and press is opted in with motion-safe: variants. */
 @media (prefers-reduced-motion: reduce) {

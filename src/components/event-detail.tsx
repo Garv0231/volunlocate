@@ -1,12 +1,10 @@
 "use client";
 
 import {
-  AlertTriangle,
   ArrowLeft,
   CalendarDays,
   CircleDot,
   ExternalLink,
-  Info,
   MapPin,
   Repeat,
   UserRound,
@@ -18,6 +16,7 @@ import { useMemo } from "react";
 import { AgeLabel } from "@/components/age-label";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { EventCover } from "@/components/event-cover";
+import { Notice } from "@/components/notice";
 import { FavoriteButton } from "@/components/favorite-button";
 import { button } from "@/components/ui";
 import { site } from "@/config/site";
@@ -87,7 +86,7 @@ export function EventDetail({ id }: { id: string }) {
           {model.notices.length > 0 && (
             <div className="mt-5 space-y-2">
               {model.notices.map((n) => (
-                <Notice key={n.text} tone={n.tone}>
+                <Notice key={n.text} tone={n.tone} role="status" className="font-medium">
                   {n.text}
                 </Notice>
               ))}
@@ -300,21 +299,6 @@ function OpeningsTile({ model }: { model: EventDetailModel }) {
       {/* On wide screens this note sits under the sign-up button instead. */}
       {action.note && <span className="mt-2 block text-muted lg:hidden">{action.note}</span>}
     </Tile>
-  );
-}
-
-function Notice({ tone, children }: { tone: "warn" | "info"; children: React.ReactNode }) {
-  const Icon = tone === "warn" ? AlertTriangle : Info;
-  return (
-    <p
-      role="status"
-      className={`flex items-start gap-2 rounded-xl px-4 py-3 text-sm font-medium ${
-        tone === "warn" ? "bg-warn-soft text-warn" : "bg-surface-muted text-ink"
-      }`}
-    >
-      <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${tone === "info" ? "text-muted" : ""}`} />
-      {children}
-    </p>
   );
 }
 

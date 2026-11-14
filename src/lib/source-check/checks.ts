@@ -243,10 +243,14 @@ export function applyChecks(
       if (observed) {
         // A changed status is written at once; the same status follows the refresh rule.
         const window = AVAILABILITY_FRESH_DAYS[observed.status][o.kind];
-        // An unconfirmed status that's supported again is re-confirmed at once.
+        // An unconfirmed status that's supported again is re-confirmed at once. So is a
+        // stored observation whose wording this check would no longer write (the wording
+        // is fixed per status, so this can't rewrite the file every day).
+        const rewordedObservation = Boolean(entry.availability?.detail) && entry.availability?.detail !== observed.detail;
         if (
           observed.status !== effective.availability.status ||
           wasUnconfirmed ||
+          rewordedObservation ||
           ageDays(effective.availability.checkedAt, now) >= window * REFRESH_FRACTION
         ) {
           entry.availability = { status: observed.status, confirmedAt: stamp, detail: observed.detail };
