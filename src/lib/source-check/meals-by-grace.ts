@@ -178,7 +178,9 @@ export function verdictFor(
     return {
       kind: "observed",
       status: "open",
-      detail: `The Meals by Grace calendar showed upcoming ${listing.shifts} open for registration.`,
+      // Stable wording that claims only what "open" means here; counts and shift
+      // names change daily and are in the run report instead.
+      detail: `The Meals by Grace calendar showed at least one upcoming ${listing.shift} open for registration.`,
       open,
       full,
     };

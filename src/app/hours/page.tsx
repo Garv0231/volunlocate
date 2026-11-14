@@ -2,10 +2,12 @@ import { ShieldAlert } from "lucide-react";
 import type { Metadata } from "next";
 import { HourTracker } from "@/components/hour-tracker";
 import { PageIntro } from "@/components/page-intro";
+import { canonical } from "@/lib/metadata";
 
 export const metadata: Metadata = {
   title: "Volunteer hours",
   description: "Keep a private, self-reported log of your volunteer hours in this browser.",
+  ...canonical("/hours"),
 };
 
 export default function HoursPage() {

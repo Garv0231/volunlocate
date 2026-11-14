@@ -214,13 +214,17 @@ export const ROBOTS_EXCEPTIONS: (RobotsException & { checkedOn: string; evidence
  * are matched exactly; shifts that match no listing are ignored. An entry the parser
  * can't read is skipped unless its text matches `mentions`: then it might be one of
  * the listing's shifts, and the listing's result is inconclusive.
+ *
+ * `shift` is the wording students see, and must claim no more than the evidence:
+ * "open" means at least one upcoming shift of any matching kind took registrations,
+ * not that every kind did. `shifts` is for the maintainers' report.
  */
 export const MEALS_BY_GRACE_CALENDAR = {
   url: "https://mealsbygrace.org/Calendar.aspx",
   listings: [
     {
       listingId: "meals-by-grace-sunday-delivery",
-      /** Plural noun used in the availability detail. */
+      shift: "Sunday Service shift",
       shifts: "Sunday Service shifts",
       // "Sunday Service - 10/25/2026", "Sunday Service - Kids in the Kitchen - 10/04/2026"
       names: /^sunday service( - .+)?$/,
@@ -228,6 +232,7 @@ export const MEALS_BY_GRACE_CALENDAR = {
     },
     {
       listingId: "meals-by-grace-pantry",
+      shift: "pantry shift",
       shifts: "pantry shifts (Pantry Service, Stock Pantry, Pantry Prep)",
       names: /^(pantry service am|pantry service pm|stock pantry|pantry prep)$/,
       mentions: /\bpantry\b/,

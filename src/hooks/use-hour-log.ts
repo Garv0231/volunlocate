@@ -53,8 +53,11 @@ export function useHourLog() {
     ready: raw !== null,
     /** The stored text as read, so data that can't be read can still be downloaded. */
     raw,
-    /** False after a save could only be kept in memory (storage blocked or full). */
-    persisted: store.persisted,
+    /**
+     * False when this browser won't keep the log: storage is blocked, or the last
+     * save could only be held in memory (storage full). Always true before `ready`.
+     */
+    persisted: raw === null || (store.persisted && store.canStore()),
     update,
   };
 }

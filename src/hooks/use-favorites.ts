@@ -2,30 +2,13 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { FAVORITES_STORAGE_KEY, parseFavorites, toggleFavorite } from "@/lib/favorites";
+import { createLocalStore } from "@/lib/local-store";
 
-// Favorites live in localStorage (no account needed). If storage is blocked,
-// e.g. in some private windows, they fall back to memory for the session.
+// Favorites live in localStorage (no account needed). If storage is blocked or
+// full, e.g. in some private windows, they're kept in memory for this tab and
+// `kept` turns false so pages can say so (see local-store.ts).
+const store = createLocalStore(() => window.localStorage, FAVORITES_STORAGE_KEY, { empty: "[]" });
 const listeners = new Set<() => void>();
-let memoryValue: string | null = null;
-
-function read(): string {
-  if (memoryValue !== null) return memoryValue;
-  try {
-    return window.localStorage.getItem(FAVORITES_STORAGE_KEY) ?? "[]";
-  } catch {
-    return "[]";
-  }
-}
-
-function write(value: string) {
-  try {
-    window.localStorage.setItem(FAVORITES_STORAGE_KEY, value);
-    memoryValue = null;
-  } catch {
-    memoryValue = value;
-  }
-  listeners.forEach((listener) => listener());
-}
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -42,14 +25,26 @@ function subscribe(listener: () => void) {
 
 export function useFavorites() {
   // null on the server and during hydration, so markup matches.
-  const raw = useSyncExternalStore(subscribe, read, () => null);
+  const raw = useSyncExternalStore(subscribe, store.read, () => null);
   const ids = useMemo(() => parseFavorites(raw), [raw]);
+  const ready = raw !== null;
 
   const toggle = useCallback((id: string) => {
-    write(JSON.stringify(toggleFavorite(parseFavorites(read()), id)));
+    store.write(JSON.stringify(toggleFavorite(parseFavorites(store.read()), id)));
+    listeners.forEach((listener) => listener());
   }, []);
 
   const isFavorite = useCallback((id: string) => ids.includes(id), [ids]);
 
-  return { ids, isFavorite, toggle, ready: raw !== null };
+  return {
+    ids,
+    isFavorite,
+    toggle,
+    ready,
+    /**
+     * False when this browser won't keep the list: storage is blocked, or the last
+     * save could only be held in memory. Always true before `ready`.
+     */
+    kept: !ready || (store.persisted && store.canStore()),
+  };
 }

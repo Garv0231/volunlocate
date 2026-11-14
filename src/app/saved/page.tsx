@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { PageIntro } from "@/components/page-intro";
 import { SavedEvents } from "@/components/saved-events";
 
-export const metadata: Metadata = { title: "Saved" };
+// A personal list that's empty for anyone else, so it's kept out of search results.
+export const metadata: Metadata = { title: "Saved", robots: { index: false, follow: true } };
 
 export default function SavedPage() {
   return (

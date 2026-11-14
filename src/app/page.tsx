@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Explorer } from "@/components/explorer";
 import { ExplorerSkeleton } from "@/components/skeletons";
 import { site } from "@/config/site";
+import { canonical } from "@/lib/metadata";
+
+// Filtered views (?zip=…&cat=…) are the same page as far as search engines go.
+export const metadata: Metadata = canonical("/");
 
 export default function Home() {
   return (

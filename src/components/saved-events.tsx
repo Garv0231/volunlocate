@@ -4,6 +4,7 @@ import { Heart, History } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { EventCard } from "@/components/event-card";
+import { Notice } from "@/components/notice";
 import { ResultsSkeleton } from "@/components/skeletons";
 import { button, size, textLink } from "@/components/ui";
 import { useFavorites } from "@/hooks/use-favorites";
@@ -13,23 +14,34 @@ import { hiddenSummary, savedView } from "@/lib/saved";
 
 export function SavedEvents() {
   const now = useNow();
-  const { ids, ready, toggle } = useFavorites();
+  const { ids, ready, toggle, kept } = useFavorites();
 
   if (!now || !ready) return <ResultsSkeleton count={3} />;
 
+  // Said up front, even with nothing saved yet, so nobody builds a list that won't last.
+  const storageWarning = !kept && (
+    <Notice role="status" className="mb-4">
+      This browser isn&apos;t letting VolunLocate store data, so saved opportunities are kept only until this tab is
+      closed or reloaded. Private browsing or blocked site data can cause this.
+    </Notice>
+  );
+
   if (ids.length === 0) {
     return (
-      <EmptyState
-        icon={<Heart aria-hidden />}
-        title="No saved opportunities yet"
-        actions={
-          <Link href="/" className={`${button.primary} ${size.md}`}>
-            Browse opportunities
-          </Link>
-        }
-      >
-        Tap the heart on any opportunity to keep it here for later. No account needed.
-      </EmptyState>
+      <>
+        {storageWarning}
+        <EmptyState
+          icon={<Heart aria-hidden />}
+          title="No saved opportunities yet"
+          actions={
+            <Link href="/" className={`${button.primary} ${size.md}`}>
+              Browse opportunities
+            </Link>
+          }
+        >
+          Tap the heart on any opportunity to keep it here for later. No account needed.
+        </EmptyState>
+      </>
     );
   }
 
@@ -41,27 +53,31 @@ export function SavedEvents() {
   // Everything saved has ended or been removed: say so instead of an empty grid.
   if (shown === 0) {
     return (
-      <EmptyState
-        icon={<History aria-hidden />}
-        title="Nothing you saved is coming up"
-        actions={
-          <>
-            <Link href="/" className={`${button.primary} ${size.md}`}>
-              Browse opportunities
-            </Link>
-            <button type="button" onClick={clearHidden} className={`${button.secondary} ${size.md}`}>
-              Clear {view.hiddenIds.length === 1 ? "it" : "them"}
-            </button>
-          </>
-        }
-      >
-        {hidden}
-      </EmptyState>
+      <>
+        {storageWarning}
+        <EmptyState
+          icon={<History aria-hidden />}
+          title="Nothing you saved is coming up"
+          actions={
+            <>
+              <Link href="/" className={`${button.primary} ${size.md}`}>
+                Browse opportunities
+              </Link>
+              <button type="button" onClick={clearHidden} className={`${button.secondary} ${size.md}`}>
+                Clear {view.hiddenIds.length === 1 ? "it" : "them"}
+              </button>
+            </>
+          }
+        >
+          {hidden}
+        </EmptyState>
+      </>
     );
   }
 
   return (
     <div className="border-t border-line pt-5 md:pt-6">
+      {storageWarning}
       <p aria-live="polite" aria-atomic="true" className="text-sm text-muted">
         <span className="font-semibold text-ink">
           {shown} saved {shown === 1 ? "opportunity" : "opportunities"}

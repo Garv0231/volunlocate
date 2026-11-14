@@ -47,6 +47,8 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
 | `src/lib/events.ts` | Data access over the catalog. Swap this for a database later; the UI won't need to change. |
 | `src/lib/filters.ts` | Filtering, sorting and URL query handling. |
 | `src/lib/event-detail.ts` | What an event page shows and offers: when sign-up is linked, its wording, and notices. |
+| `src/lib/local-store.ts` | Browser storage for favorites and hours, with the in-memory fallback and the "can this browser save?" check. |
+| `src/config/security-headers.ts`, `src/config/site-url.ts` | HTTP security headers, and the production URL read from the environment. |
 | `src/lib/saved.ts` | What the Saved page shows: current saved listings in date order, and which saved ones ended or were removed. |
 | `src/lib/hours.ts` | Hour tracker rules: validation, totals, goal, CSV export, backup and restore. |
 | `src/lib/hour-storage.ts` | The hour tracker's `localStorage` reads and writes, with in-memory fallback. |
@@ -86,6 +88,12 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
   16 needs a parent", from `guardianRequiredUnder`). When it says children need an adult but gives
   no age, `childrenNeedAdult` shows "Children need an adult (age not stated)". Neither affects
   the age filter.
+- **Browser storage:** favorites and the hour log each live under one `localStorage` key, through
+  one shared store (`src/lib/local-store.ts`). If the browser blocks or fills up storage (some
+  private windows, blocked site data), changes are kept in memory for that tab and the site says
+  so: the Saved and Hours pages show a warning as soon as they load (the store probes once with a
+  throwaway key), and saving from any other page shows a one-time, dismissible notice. Nothing is
+  ever reported as saved when it wasn't.
 - **Favorites** are stored in `localStorage` on the student's device. There are no accounts. The
   Saved page lists dated events (soonest first) and ongoing roles separately, showing a listing only
   while the homepage would. Saved events that have ended, and listings removed from the catalog or
@@ -104,13 +112,43 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
   the page warns that they'll be lost.
 - **Dates and times** always render in Eastern Time. Date-dependent content renders in the
   browser, because pages are prerendered at build time.
-- **Not found:** URLs that match no route return HTTP 404 with the not-found page. An event URL
-  whose ID isn't in the catalog (for example, an event that ended and was removed) shows the same
-  page, but its first request returns HTTP 200: the event route streams its shell before it reads
-  the ID, and Next.js can't change the status once streaming has started. Next.js adds
-  `<meta name="robots" content="noindex">` so search engines don't index it, and later requests
-  for that URL return 404. Checking the ID before the stream starts would give up the instant
-  shared shell on event pages, so this is a deliberate trade-off.
+- **Not found:** URLs that match no route, and event URLs whose ID isn't in the catalog (for
+  example, an event that ended and was removed), return HTTP 404 with the not-found page and a
+  `noindex` tag. Every listing's page is prerendered, so the event route is marked
+  `ensureStatic = "navigation"`: a request for an unknown ID waits for the page to render and
+  call `notFound()` instead of streaming into a prerendered shell with a 200 status.
+- **Security headers** (`src/config/security-headers.ts`, applied in `next.config.ts`): a
+  Content-Security-Policy limited to the site's own scripts, styles, fonts and images, no
+  framing (`frame-ancestors 'none'`), `nosniff`, a strict referrer policy, a Permissions-Policy
+  that turns off the camera, microphone and location, and HSTS in production. The policy allows
+  inline scripts and styles because pages are prerendered and Next.js's hydration scripts can't
+  carry a per-request nonce; there's no user-generated HTML, no cookies and no third-party code.
+  The `X-Powered-By` header is off.
+- **Search engines:** `/robots.txt` allows crawling; `/sitemap.xml` lists the explorer, the hour
+  tracker and each listing that was current when the site was built. The Saved page and all
+  not-found pages are `noindex`. Canonical links and the sitemap need the site's real address,
+  which comes from `SITE_URL` at build time (see "Deploying"); until it's set they're left out
+  rather than pointing at a made-up domain.
+
+## Deploying
+
+The site is a standard Next.js app with no database, accounts or secrets. It needs a host that
+runs the Next.js server (for image optimization and prerendering), such as Vercel, Netlify, or
+any Node.js host running `npm run build` and `npm start`.
+
+- **`SITE_URL`** (optional but recommended): the site's public address, e.g.
+  `SITE_URL=https://your-domain.example`, set where the site is **built**. It turns on canonical
+  links and the sitemap. It must be a plain `https://` origin. On Vercel, the project's
+  production domain is used automatically when `SITE_URL` isn't set.
+- No other environment variables are needed. The catalog workflows use only GitHub's built-in
+  token.
+- Listings and their "last confirmed" dates are part of the build, so the site should be rebuilt
+  whenever `main` changes (hosts with Git integration do this on every merge). Between builds
+  nothing goes wrong: ended events and expired availability checks are hidden or relabelled in
+  the visitor's browser, by date.
+- After deploying, check: the homepage loads with a ZIP code; an event page opens;
+  `/robots.txt` and `/sitemap.xml` show the right domain; an unknown URL such as
+  `/events/not-real` returns 404; and the browser console shows no Content-Security-Policy errors.
 
 ## Maintaining the catalog
 
