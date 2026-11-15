@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { Reveal } from "@/components/reveal";
 import { site } from "@/config/site";
 import { catalogLastVerified } from "@/lib/events";
 import { formatLongDate } from "@/lib/time";
@@ -9,7 +10,7 @@ export function Footer() {
   return (
     <footer className="mt-24 border-t border-line bg-surface/40">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-16">
-        <div>
+        <Reveal>
           <Logo />
           <p className="mt-3 max-w-xs text-sm text-muted">{site.tagline}, for students in {site.region}.</p>
           <nav aria-label="Footer" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
@@ -23,8 +24,8 @@ export function Footer() {
               Hours
             </Link>
           </nav>
-        </div>
-        <div>
+        </Reveal>
+        <Reveal index={1}>
           <h2 className="label-mono text-subtle">About these listings</h2>
           <div className="mt-3 space-y-2.5 text-sm leading-relaxed text-subtle">
             <p>
@@ -44,7 +45,7 @@ export function Footer() {
               organization.
             </p>
           </div>
-        </div>
+        </Reveal>
       </div>
     </footer>
   );

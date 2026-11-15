@@ -186,6 +186,17 @@ describe("link check uses the polite fetcher and source rules", () => {
     const page = await f.get("https://a.test/page", { expect: "image" });
     assert.equal(!page.ok && page.kind, "malformed");
   });
+
+  test("an anti-bot page served in place of a photo is 'blocked', not a broken image", async () => {
+    // As lifelineanimal.org did on 2026-11-15: the photo loads in a browser, but the checker gets a challenge.
+    const impl: FetchLike = async (url) =>
+      url.endsWith("robots.txt")
+        ? new Response("", { status: 404 })
+        : new Response("<html><head><title>Just a moment...</title></head><body></body></html>", { status: 200, headers: { "content-type": "text/html; charset=UTF-8" } });
+    const f = new PoliteFetcher({ fetch: impl, userAgent: "VolunLocateBot/1.0", sleep: async () => {} });
+    const photo = await f.get("https://a.test/photo.jpg", { expect: "image" });
+    assert.deepEqual([!photo.ok && photo.kind, !photo.ok && photo.message], ["blocked", "anti-bot challenge page"]);
+  });
 });
 
 describe("adult supervision without an age cutoff", () => {

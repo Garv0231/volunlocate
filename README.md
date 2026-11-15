@@ -125,6 +125,13 @@ npm run catalog:discover -- --write  # also updates src/data/collected.json and 
   `noindex` tag. Every listing's page is prerendered, so the event route is marked
   `ensureStatic = "navigation"`: a request for an unknown ID waits for the page to render and
   call `notFound()` instead of streaming into a prerendered shell with a 200 status.
+- **Motion** is small, runs once, and is never required. Headings and the first screen ease up
+  into place with CSS alone (`rise`, and `RiseText` for the word-by-word headline), so they work
+  without JavaScript. Content further down, and search results as they arrive, fade up as they
+  scroll into view (`src/components/reveal.tsx`, an `IntersectionObserver`; no animation library).
+  The hidden state is only ever applied in the browser to content that isn't on screen yet, so
+  nothing is hidden if scripts don't run. Only opacity and `translate` animate, so nothing shifts
+  the layout. With "reduce motion" on, nothing is hidden or animated at all.
 - **Security headers** (`src/config/security-headers.ts`, applied in `next.config.ts`): a
   Content-Security-Policy limited to the site's own scripts, styles, fonts and images, no
   framing (`frame-ancestors 'none'`), `nosniff`, a strict referrer policy, a Permissions-Policy

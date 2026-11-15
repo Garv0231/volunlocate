@@ -4,6 +4,7 @@ import { Heart, History } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { EventCard } from "@/components/event-card";
+import { Reveal } from "@/components/reveal";
 import { Notice } from "@/components/notice";
 import { ResultsSkeleton } from "@/components/skeletons";
 import { button, size, textLink } from "@/components/ui";
@@ -105,10 +106,10 @@ export function SavedEvents() {
 
       {/* One grid, events soonest first and then ongoing roles, as on the homepage. */}
       <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-        {[...view.events, ...view.ongoing].map((event) => (
-          <li key={event.id} className="flex">
+        {[...view.events, ...view.ongoing].map((event, i) => (
+          <Reveal as="li" when="always" index={(i % 3) + Math.floor(i / 3)} key={event.id} className="flex">
             <EventCard event={event} distance={null} href={`/events/${event.id}`} now={now} />
-          </li>
+          </Reveal>
         ))}
       </ul>
     </div>

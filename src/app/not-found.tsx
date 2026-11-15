@@ -1,6 +1,7 @@
 import { Compass, Heart } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RiseText } from "@/components/rise-text";
 import { button, size } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Page not found" };
@@ -21,7 +22,7 @@ export default function NotFound() {
         </div>
         <p className="label-mono mt-6 text-subtle">Error 404</p>
         <h1 className="mt-2 text-[2rem] leading-[1.08] font-bold tracking-[-0.03em] text-balance text-ink sm:text-5xl">
-          Page not found
+          <RiseText text="Page not found" />
         </h1>
         <p className="mt-4 text-base text-pretty text-muted sm:text-lg">
           We couldn&apos;t find that page. If you followed a link to an opportunity, it may have ended or been
