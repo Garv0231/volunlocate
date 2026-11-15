@@ -240,8 +240,16 @@ export class PoliteFetcher {
         }
         const type = res.headers.get("content-type") ?? "";
         if (expect === "image") {
+          if (!/^image\//i.test(type)) {
+            // A site's anti-bot page served in place of the photo means we were blocked,
+            // not that the photo is gone.
+            if (TEXT_TYPES.test(type) && looksLikeChallenge(await readText(res, this.options.maxBytes).catch(() => ""))) {
+              return fail("blocked", res.status, "anti-bot challenge page");
+            }
+            await res.body?.cancel().catch(() => {});
+            return fail("malformed", res.status, `expected an image, got "${type || "none"}"`);
+          }
           await res.body?.cancel();
-          if (!/^image\//i.test(type)) return fail("malformed", res.status, `expected an image, got "${type || "none"}"`);
           return { ok: true, url, finalUrl: current, status: res.status, redirects, text: "" };
         }
         if (!TEXT_TYPES.test(type)) {
