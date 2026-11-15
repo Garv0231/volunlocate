@@ -1,10 +1,11 @@
-// Data access for listings. The catalog is curated by hand (src/data/catalog.ts);
-// the automatic checker's confirmations (src/data/source-status.json) are applied
-// on top. A later stage can swap these functions for database queries without
-// changing the UI.
+// Data access for listings: the hand-curated catalog (src/data/catalog.ts) plus
+// listings accepted from automatic discovery (src/data/collected.json), with the
+// automatic checker's confirmations (src/data/source-status.json) applied on top.
+// A later stage can swap these functions for database queries without changing
+// the UI.
 
 import { site } from "@/config/site";
-import { CATALOG as CURATED } from "@/data/catalog";
+import { LISTINGS } from "@/data/listings";
 import sourceStatus from "@/data/source-status.json";
 import { checkedDate } from "@/lib/availability";
 import { type SourceStatusFile, withSourceStatus } from "@/lib/source-status";
@@ -12,7 +13,7 @@ import { dateKey } from "@/lib/time";
 import type { Opportunity } from "@/lib/types";
 
 const STATUS = sourceStatus as SourceStatusFile;
-const CATALOG: Opportunity[] = CURATED.map((o) => withSourceStatus(o, STATUS.listings[o.id]));
+const CATALOG: Opportunity[] = LISTINGS.map((o) => withSourceStatus(o, STATUS.listings[o.id]));
 
 export function getEvents(): Opportunity[] {
   return CATALOG;

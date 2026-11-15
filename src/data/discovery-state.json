@@ -1,0 +1,29 @@
+{
+  "sources": {
+    "chattahoochee-nature-center-events": {
+      "status": "blocked",
+      "since": "2026-11-15",
+      "detail": "anti-bot challenge page"
+    },
+    "chattahoochee-riverkeeper-cleanups": {
+      "status": "ok",
+      "since": "2026-11-15"
+    },
+    "dunwoody-nature-center-programs": {
+      "status": "ok",
+      "since": "2026-11-15"
+    },
+    "keep-forsyth-county-beautiful-events": {
+      "status": "ok",
+      "since": "2026-11-15"
+    },
+    "nfcc-student-roles": {
+      "status": "ok",
+      "since": "2026-11-15"
+    },
+    "trees-atlanta-calendar": {
+      "status": "ok",
+      "since": "2026-11-15"
+    }
+  }
+}

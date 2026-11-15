@@ -162,6 +162,14 @@ export const MANUAL_AVAILABILITY: { host: string; reason: string }[] = [
     reason: "FOCUS lists opportunities only inside its volunteer portal after you log in.",
   },
   {
+    host: "chattnaturecenter.org",
+    reason: "Sign-up for Nature Center workdays is by email, with a limited number of places, so openings aren't published anywhere to check.",
+  },
+  {
+    host: "www.keepforsythcountybeautiful.org",
+    reason: "RSVPs are taken in a form that loads with JavaScript on the event page; the page data doesn't say in a documented way whether places are left.",
+  },
+  {
     host: "app.betterimpact.com",
     reason:
       "BetterImpact's application form asks automated tools not to index or process it (a noindex, nofollow, noai robots tag), and lifelineanimal.org shows automated visitors an anti-bot check.",

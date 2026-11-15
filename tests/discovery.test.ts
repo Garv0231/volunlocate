@@ -1,0 +1,707 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { CATALOG } from "@/data/catalog";
+import { COLLECTED, COLLECTED_ENTRIES } from "@/data/collected";
+import { IGNORED } from "@/data/discovery-ignore";
+import { type DiscoverySource, PLACES, ROLE_WATCHES, SOURCES } from "@/data/discovery-sources";
+import { LISTINGS } from "@/data/listings";
+import { manualAvailabilityReason } from "@/data/source-checks";
+import { catalogProblems } from "@/lib/catalog-rules";
+import { readAges } from "@/lib/discovery/ages";
+import { parseDateLine, parseTimeRange, resolveDate } from "@/lib/discovery/dates";
+import { extractJsonLdEvents } from "@/lib/discovery/extract/jsonld";
+import { extractMecEventPage } from "@/lib/discovery/extract/mec";
+import { extractTreesAtlantaCalendar } from "@/lib/discovery/extract/trees-atlanta";
+import { extractWixEvents } from "@/lib/discovery/extract/wix";
+import { comparableListing, findDuplicate, SAME_TITLE, titleSimilarity } from "@/lib/discovery/matching";
+import { type DiscoveryInput, runDiscovery } from "@/lib/discovery/pipeline";
+import { buildDiscoveryReport, plain, summarize } from "@/lib/discovery/report";
+import type { CollectedFile, Decision, DiscoveryState } from "@/lib/discovery/types";
+import { availabilityView } from "@/lib/availability";
+import { failed, jsonLdPage, mecEventPage, pages, treesAtlantaCalendar, wixEvent, wixEventsPage } from "./fixtures/discovery-pages";
+import { makeEvent } from "./fixtures/opportunities";
+
+// Automatic discovery, tested with saved-style pages instead of the live sites.
+// The point of every test: discovery may add coverage, but never at the cost of
+// accuracy. When in doubt it proposes nothing and says why.
+
+const TZ = "America/New_York";
+const NOW = new Date("2026-11-10T15:00:00Z"); // Tuesday, 10 AM Eastern
+const EMPTY: CollectedFile = { listings: [] };
+const NO_STATE: DiscoveryState = { sources: {} };
+
+const source = (id: string) => SOURCES.find((s) => s.id === id)!;
+const TREES = source("trees-atlanta-calendar");
+const NATURE = source("chattahoochee-nature-center-events");
+const KFCB = source("keep-forsyth-county-beautiful-events");
+const RIVER = source("chattahoochee-riverkeeper-cleanups");
+const TREES_URL = TREES.url;
+
+async function run(input: Partial<DiscoveryInput> & Pick<DiscoveryInput, "getter">) {
+  return runDiscovery({ sources: [TREES], watches: [], ignore: IGNORED, curated: [], collected: EMPTY, state: NO_STATE, now: NOW, timeZone: TZ, ...input });
+}
+const decisions = (result: Awaited<ReturnType<typeof run>>, kind: Decision["kind"]) =>
+  result.runs.flatMap((r) => r.judged).filter((j) => j.decision.kind === kind);
+const only = <K extends Decision["kind"]>(result: Awaited<ReturnType<typeof run>>, kind: K) => {
+  const found = decisions(result, kind);
+  assert.equal(found.length, 1, `expected exactly one "${kind}", got ${found.length}: ${JSON.stringify(result.runs.flatMap((r) => r.judged.map((j) => [j.candidate.title, j.decision.kind])))}`);
+  return found[0] as { candidate: (typeof found)[0]["candidate"]; decision: Extract<Decision, { kind: K }> };
+};
+
+const PLANTING = { slug: "tree-planting-in-grant-park-a0V001", title: "Tree Planting in Grant Park", when: "Sat Nov 21", time: "9am-12pm", area: "Grant Park" };
+
+describe("reading dates and times", () => {
+  test("a date without a year takes the year that matches its weekday", () => {
+    assert.equal(resolveDate(10, 21, 6, NOW, TZ), "2026-11-21"); // Sat Nov 21
+    assert.equal(resolveDate(1, 20, 6, NOW, TZ), "2027-02-20"); // Sat Feb 20 is next year
+    assert.equal(resolveDate(0, 18, 1, NOW, TZ), "2027-01-18"); // Mon Jan 18
+  });
+
+  test("a date that doesn't fall on the stated weekday is refused, not guessed", () => {
+    assert.equal(resolveDate(10, 21, 5, NOW, TZ), null); // Nov 21, 2026 isn't a Friday
+    assert.equal(resolveDate(1, 30, null, NOW, TZ), null); // February 30
+  });
+
+  test("without a weekday, a date that has passed means next year", () => {
+    assert.equal(resolveDate(0, 5, null, NOW, TZ), "2027-01-05");
+    assert.equal(resolveDate(10, 21, null, NOW, TZ), "2026-11-21");
+  });
+
+  test("time ranges as the sites write them", () => {
+    assert.deepEqual(parseTimeRange("9am-12pm"), ["09:00", "12:00"]);
+    assert.deepEqual(parseTimeRange("8:30AM-12PM"), ["08:30", "12:00"]);
+    assert.deepEqual(parseTimeRange("12:30pm-2:30pm"), ["12:30", "14:30"]);
+    assert.deepEqual(parseTimeRange("10 – 11:15AM"), ["10:00", "11:15"]);
+    assert.deepEqual(parseTimeRange("9am-11:30am"), ["09:00", "11:30"]);
+    assert.deepEqual(parseTimeRange("11 - 1pm"), ["11:00", "13:00"], "11 must be AM for the range to make sense");
+    for (const bad of ["9-5", "12pm-9am", "all day", "9am", "25pm-26pm"]) assert.equal(parseTimeRange(bad), null, bad);
+  });
+
+  test("a line of dates is read whole, or not at all", () => {
+    assert.deepEqual(parseDateLine("Saturday, November 14, December 12, and February 20 | 8:30AM-12PM", NOW, TZ), {
+      dates: ["2026-11-14", "2026-12-12", "2027-02-20"],
+      time: ["08:30", "12:00"],
+    });
+    assert.deepEqual(parseDateLine("Monday, January 18 | 8:30AM-12PM", NOW, TZ), { dates: ["2027-01-18"], time: ["08:30", "12:00"] });
+    assert.deepEqual(parseDateLine("Saturdays, December 5 and 12", NOW, TZ), { dates: ["2026-12-05", "2026-12-12"], time: null });
+    // December 13 is a Sunday: one wrong date spoils the line.
+    assert.equal(parseDateLine("Saturday, December 12 and December 13 | 9AM-11AM", NOW, TZ), null);
+    assert.equal(parseDateLine("Saturday, December 12, 2031 | 9AM-11AM", NOW, TZ), null, "an unexpected year isn't skipped over");
+    assert.equal(parseDateLine("Join us for a morning outside", NOW, TZ), null);
+  });
+});
+
+describe("reading age rules", () => {
+  test("clear wording is read, with the sentence kept as evidence", () => {
+    const a = readAges("This workday is for ages 13+. Volunteers younger than 16 must participate with adult supervision.");
+    assert.deepEqual([a.minAge, a.guardianRequiredUnder], [13, 16]);
+    assert.match(a.evidence ?? "", /ages 13\+/);
+    const b = readAges("Ages 12+ | Any volunteer under the age of 16 must be accompanied by an adult.");
+    assert.deepEqual([b.minAge, b.guardianRequiredUnder], [12, 16]);
+    assert.equal(readAges("Volunteers must be at least 14 years old.").minAge, 14);
+    assert.equal(readAges("All ages are welcome, though children must be accompanied by an adult.").minAge, 0);
+  });
+
+  test("anything unclear or implausible leaves the age empty", () => {
+    for (const text of [
+      "A monthly event that gives high school students the opportunity for service hours.",
+      "Celebrating 25 years of service! Join 40 and older alumni for the reunion.",
+      "For ages 99+ only.",
+      "Bring gloves. There is a limit of 25 people per event.",
+    ]) {
+      const a = readAges(text);
+      assert.deepEqual([a.minAge, a.guardianRequiredUnder, a.evidence], [text.includes("40 and older") ? null : null, null, null], text);
+    }
+  });
+
+  test("rules that contradict each other aren't trusted", () => {
+    const a = readAges("Ages 16+. Volunteers under 14 must be accompanied by an adult.");
+    assert.deepEqual([a.minAge, a.guardianRequiredUnder], [null, null]);
+  });
+});
+
+describe("duplicate detection", () => {
+  const listed = makeEvent({ id: "listed", title: "Tree Planting in Candler Park", organizer: "Trees Atlanta", startsAt: "2026-11-21T14:00:00.000Z", endsAt: "2026-11-21T17:00:00.000Z" });
+  const others = [comparableListing({ ...listed, signup: { ...listed.signup, url: "https://www.treesatlanta.org/get-involved/events/candler-a0V1" }, sourceUrl: "https://www.treesatlanta.org/get-involved/events/candler-a0V1" })];
+  const candidate = (over: Partial<ReturnType<typeof comparableListing>>) => ({ ...others[0], id: "candidate", pages: ["https://www.treesatlanta.org/get-involved/events/other-a0V2"], ...over });
+
+  test("titles are compared by their meaningful words", () => {
+    assert.equal(titleSimilarity("Forest Restoration in Legacy Park", "Forest Restoration at Legacy Park!"), 1);
+    assert.equal(titleSimilarity("Community Action Crew- Litter Clean Up", "Community Action Crew: Litter Clean-Up"), 1);
+    assert.equal(titleSimilarity("River Cleanup", "River Clean-Up"), 1);
+    assert.ok(titleSimilarity("PLANTLANTA: Tree Planting in Candler Park", "Tree Planting in Candler Park") >= SAME_TITLE);
+    assert.ok(titleSimilarity("Tree Planting in Candler Park", "Project Ambassador in Candler Park") < SAME_TITLE);
+    // Two parks on the same morning share most of their words and must still be different.
+    assert.ok(titleSimilarity("Tree Planting in Candler Park", "Tree Planting in Grant Park") < SAME_TITLE);
+    assert.ok(titleSimilarity("Forest Restoration in Legacy Park", "Forest Restoration in Lake Claire Park") < SAME_TITLE);
+    assert.ok(titleSimilarity("Atlanta Cleanup", "Columbus Cleanup") < SAME_TITLE);
+    assert.equal(titleSimilarity("", "Tree Planting"), 0);
+  });
+
+  test("the same page on the same date is the same event, even under another title", () => {
+    const same = findDuplicate(candidate({ pages: others[0].pages }), others);
+    assert.deepEqual([same?.ofId, same?.renamed], ["listed", false]);
+    const renamed = findDuplicate(candidate({ pages: others[0].pages, title: "PLANTLANTA: Candler Park Tree Planting Day" }), others);
+    assert.deepEqual([renamed?.ofId, renamed?.renamed], ["listed", true]);
+  });
+
+  test("a slightly different title from the same organizer on the same morning is the same event", () => {
+    const match = findDuplicate(candidate({ title: "Tree Planting at Candler Park" }), others);
+    assert.equal(match?.ofId, "listed");
+    assert.match(match?.how ?? "", /same organizer and date/);
+  });
+
+  test("genuinely different opportunities are never merged", () => {
+    // Another project in the same park that morning.
+    assert.equal(findDuplicate(candidate({ title: "Project Ambassador in Candler Park" }), others), null);
+    // The same project a week later (a series).
+    assert.equal(findDuplicate(candidate({ startsAt: "2026-11-28T14:00:00.000Z" }), others), null);
+    // The same project twice in one day.
+    assert.equal(findDuplicate(candidate({ startsAt: "2026-11-21T18:30:00.000Z" }), others), null);
+    // The same title from a different organization.
+    assert.equal(findDuplicate(candidate({ organizer: "Park Pride" }), others), null);
+    // The same kind of project in another park at the same time.
+    assert.equal(findDuplicate(candidate({ title: "Tree Planting in Grant Park" }), others), null);
+  });
+
+  test("a page many listings share (one sign-up calendar) identifies none of them", () => {
+    const calendar = "https://mealsbygrace.org/Calendar.aspx";
+    const shared = [{ ...others[0], pages: [calendar], title: "Sunday Home-Delivery Teams" }];
+    assert.equal(findDuplicate(candidate({ pages: [calendar], title: "Client Choice Pantry" }), shared, new Set([calendar])), null);
+  });
+});
+
+describe("extractors read real page shapes", () => {
+  test("Trees Atlanta calendar: title, date with inferred year, time, place, image and the next page", () => {
+    const html = treesAtlantaCalendar([PLANTING, { ...PLANTING, slug: "tour-a0V9", title: "Tree Tour: Mary Scott Nature Park", category: "education" }], 2);
+    const result = extractTreesAtlantaCalendar(html, TREES_URL, "trees", TZ, NOW);
+    assert.ok(result.recognized);
+    assert.deepEqual(result.next, ["https://www.treesatlanta.org/get-involved/events?epage=2&render=pagination"]);
+    const [c, tour] = result.candidates;
+    assert.equal(c.title, "Tree Planting in Grant Park");
+    assert.deepEqual([c.startsAt, c.endsAt, c.timeConfirmed], ["2026-11-21T14:00:00.000Z", "2026-11-21T17:00:00.000Z", true]);
+    assert.deepEqual([c.location.name, c.location.city, c.location.lat], ["Grant Park", "Grant Park", null]);
+    assert.equal(c.url, "https://www.treesatlanta.org/get-involved/events/tree-planting-in-grant-park-a0V001");
+    assert.match(c.imageUrl ?? "", /^https:\/\/e1\.nmcdn\.io\/treesatl\//);
+    assert.equal(c.registration.signal, "unknown", "open spots aren't on this page, so nothing is claimed");
+    assert.match(tour.text, /Categories: education/);
+  });
+
+  test("Trees Atlanta calendar: a changed page is reported, an empty calendar isn't an error", () => {
+    const changed = extractTreesAtlantaCalendar("<html><body><h1>Events</h1><div class='new-layout'></div></body></html>", TREES_URL, "trees", TZ, NOW);
+    assert.equal(changed.recognized, false);
+    assert.ok(extractTreesAtlantaCalendar(treesAtlantaCalendar([]), TREES_URL, "trees", TZ, NOW).recognized);
+  });
+
+  test("schema.org events: times, date-only events, sold out, cancelled, and a plugin's wrong offset", () => {
+    const html = jsonLdPage(
+      [
+        { name: "Creek Cleanup", startDate: "2026-12-19T09:00:00-05:00", endDate: "2026-12-19T12:00:00-05:00", url: "https://chattahoochee.org/event/creek-cleanup/", location: { "@type": "Place", name: "Big Creek Park", address: { streetAddress: "1600 Old Alabama Rd", addressLocality: "Roswell", postalCode: "30076" }, geo: { latitude: 34.0347, longitude: -84.3103 } } },
+        { name: "Exhibit", startDate: "2026-11-13", endDate: "2026-11-30", url: "/events/exhibit/" },
+        { name: "Sold Out Cleanup", startDate: "2026-12-05T09:00:00-05:00", url: "/event/sold-out/", offers: { availability: "https://schema.org/SoldOut" } },
+        { name: "Called Off", startDate: "2026-12-06T09:00:00-05:00", url: "/event/off/", eventStatus: "https://schema.org/EventCancelled" },
+        // As on the real site: an 8:30 AM workday published as 03:30-05:00.
+        { name: "Habitat Restoration", startDate: "2026-11-14T03:30:00-05:00", endDate: "2026-11-14T07:00:00-05:00", url: "https://chattnaturecenter.org/events/habitat-restoration/?occurrence=2026-11-14&time=1794645000", offers: { availability: "https://schema.org/InStock" } },
+      ],
+      "/events/page/2/",
+    );
+    const result = extractJsonLdEvents(html, "https://chattahoochee.org/events/", "river", TZ);
+    assert.ok(result.recognized);
+    assert.deepEqual(result.next, ["https://chattahoochee.org/events/page/2/"]);
+    const [cleanup, exhibit, soldOut, cancelled, habitat] = result.candidates;
+    assert.deepEqual([cleanup.startsAt, cleanup.timeConfirmed], ["2026-12-19T14:00:00.000Z", true]);
+    assert.deepEqual([cleanup.location.address, cleanup.location.city, cleanup.location.zip, cleanup.location.lat, cleanup.location.from], ["1600 Old Alabama Rd", "Roswell", "30076", 34.0347, "source"]);
+    assert.deepEqual([exhibit.timeConfirmed, exhibit.startsAt], [false, "2026-11-13T05:00:00.000Z"]);
+    assert.equal(soldOut.registration.signal, "full");
+    assert.equal(cancelled.cancelled, true);
+    assert.equal(habitat.registration.signal, "unknown", "InStock is a plugin default, not proof of open sign-up");
+    // The wrong offset is read as written here; validation is what stops a 3:30 AM start.
+    assert.deepEqual([habitat.startsAt, habitat.timeConfirmed], ["2026-11-14T08:30:00.000Z", true]);
+    assert.match(habitat.key, /habitat-restoration#2026-11-14$/);
+    assert.equal(extractJsonLdEvents("<html><body>No data</body></html>", "https://x.org/", "x", TZ).recognized, false);
+  });
+
+  test("Wix events: structured date, address and coordinates; registration numbers are never read", () => {
+    const origin = "https://www.keepforsythcountybeautiful.org";
+    const html = wixEventsPage(origin, [wixEvent("community-action-crew-litter-clean-up-13", "Community Action Crew- Litter Clean Up", "2026-11-23T16:00:00.000Z", "2026-11-23T18:00:00.000Z")]);
+    const result = extractWixEvents(html, KFCB.url, "kfcb");
+    assert.ok(result.recognized);
+    const [c] = result.candidates;
+    assert.equal(c.url, `${origin}/events/community-action-crew-litter-clean-up-13`);
+    assert.deepEqual([c.startsAt, c.endsAt], ["2026-11-23T16:00:00.000Z", "2026-11-23T18:00:00.000Z"]);
+    assert.deepEqual([c.location.address, c.location.zip, c.location.lat, c.location.precision], ["585 Peachtree Pkwy, Cumming, GA 30041", "30041", 34.1483179, "address"]);
+    assert.equal(c.registration.signal, "unknown");
+    assert.equal(c.minAge, null, "the source states no age");
+    assert.equal(extractWixEvents("<html></html>", KFCB.url, "kfcb").recognized, false);
+  });
+
+  test("an event's own page: one candidate per upcoming date, cross-checked against its calendar link", () => {
+    const page = mecEventPage({
+      title: "Habitat Restoration",
+      lines: [
+        "Saturday, November 7, November 14, December 12, and February 20 | 8:30AM-12PM",
+        "Monday, January 18 | 8:30AM-12PM",
+        "This workday is for ages 13+. Volunteers younger than 16 must participate with adult supervision.",
+        "Email the Volunteer Specialist to sign up.",
+      ],
+      calendarDates: "20261114T133000Z/20261114T170000Z",
+    });
+    const result = extractMecEventPage(page, "https://chattnaturecenter.org/events/habitat-restoration/", "cnc", TZ, NOW);
+    assert.ok(result.recognized);
+    assert.deepEqual(result.candidates.map((c) => c.startsAt), ["2026-11-14T13:30:00.000Z", "2026-12-12T13:30:00.000Z", "2027-02-20T13:30:00.000Z", "2027-01-18T13:30:00.000Z"]);
+    assert.ok(result.candidates.every((c) => c.minAge === 13 && c.guardianRequiredUnder === 16 && c.conflicts.length === 0));
+    assert.equal(new Set(result.candidates.map((c) => c.key)).size, 4, "each date is its own candidate");
+    assert.equal(result.candidates[0].signupUrl, null, "the page links no sign-up form");
+
+    const mismatch = extractMecEventPage(
+      mecEventPage({ title: "Habitat Restoration", lines: ["Saturday, November 14 | 8:30AM-12PM"], calendarDates: "20261114T150000Z/20261114T170000Z" }),
+      "https://chattnaturecenter.org/events/habitat-restoration/",
+      "cnc",
+      TZ,
+      NOW,
+    );
+    assert.equal(mismatch.candidates[0].timeConfirmed, false);
+    assert.match(mismatch.candidates[0].conflicts[0], /page says 08:30 but its calendar link says 10:00/);
+
+    const unreadable = extractMecEventPage(mecEventPage({ title: "Workday", lines: ["Saturday, Novembuary 14th-ish | morning"] }), "https://chattnaturecenter.org/events/workday/", "cnc", TZ, NOW);
+    assert.equal(unreadable.candidates.length, 0);
+  });
+});
+
+describe("discovery run: what gets proposed", () => {
+  test("a valid new event is proposed as a complete listing, with sign-up never marked open", async () => {
+    const result = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([PLANTING]) }) });
+    const { decision } = only(result, "proposed");
+    const l = decision.listing;
+    assert.equal(l.id, "trees-atlanta-tree-planting-in-grant-park-2026-11-21");
+    assert.equal(l.collectionMethod, "collected");
+    assert.deepEqual([l.organizer, l.venueName, l.city, l.lat, l.locationPrecision], ["Trees Atlanta", "Grant Park", "Atlanta", 33.73586, "place"]);
+    assert.deepEqual([l.availability.status, l.availability.checkedAt], ["unverified", null]);
+    assert.equal(availabilityView(l, NOW).label, "Openings not confirmed");
+    assert.deepEqual([l.minAge, l.guardianRequiredUnder], [null, 16], "the organization's policy, not a guess");
+    assert.equal(l.signup.url, "https://www.treesatlanta.org/get-involved/events/tree-planting-in-grant-park-a0V001");
+    assert.equal(l.lastVerifiedAt, "2026-11-10");
+    assert.deepEqual(catalogProblems([l]), [], "it passes every rule the curated catalog must");
+    assert.equal(result.collected.listings.length, 1);
+    assert.deepEqual(result.collected.listings[0].discovery, { sourceId: TREES.id, key: l.sourceUrl, firstSeen: "2026-11-10" });
+    assert.equal(decision.fields["registration status"], "unverified");
+  });
+
+  test("an event that has already ended is rejected", async () => {
+    const result = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ ...PLANTING, when: "Sat Nov 07" }]) }) });
+    assert.equal(only(result, "rejected").decision.issues[0].code, "ended");
+    assert.equal(result.collected.listings.length, 0);
+  });
+
+  test("an event with no sign-up link goes to review, unless the event page is where you sign up", async () => {
+    const origin = "https://www.keepforsythcountybeautiful.org";
+    const event = wixEvent("community-action-crew-litter-clean-up-13", "Community Action Crew- Litter Clean Up", "2026-11-23T16:00:00.000Z", "2026-11-23T18:00:00.000Z");
+    // The page doesn't link the event, so there's no event page to send students to.
+    const noLink = wixEventsPage(origin, [event]).replace(/<a href="[^"]+">MORE INFO<\/a>/, "");
+    const strict: DiscoverySource = { ...KFCB, signupOnEventPage: false };
+    const result = await run({ sources: [strict], getter: pages({ [KFCB.url]: noLink }) });
+    assert.equal(only(result, "review").decision.issues[0].code, "no-signup-link");
+    assert.equal(result.collected.listings.length, 0);
+
+    const linked = await run({ sources: [KFCB], getter: pages({ [KFCB.url]: wixEventsPage(origin, [event]) }) });
+    const l = only(linked, "proposed").decision.listing;
+    assert.equal(l.signup.url, `${origin}/events/community-action-crew-litter-clean-up-13`);
+    assert.equal(l.title, "Community Action Crew Litter Cleanup");
+    assert.deepEqual([l.address, l.city, l.zip, l.locationPrecision], ["585 Peachtree Pkwy, Cumming, GA 30041", "Cumming", "30041", "address"]);
+  });
+
+  test("missing age requirements stay missing: the listing says so instead of guessing", async () => {
+    const origin = "https://www.keepforsythcountybeautiful.org";
+    const page = wixEventsPage(origin, [wixEvent("community-action-crew-litter-clean-up-13", "Community Action Crew- Litter Clean Up", "2026-11-23T16:00:00.000Z", "2026-11-23T18:00:00.000Z")]);
+    const { decision } = only(await run({ sources: [KFCB], getter: pages({ [KFCB.url]: page }) }), "proposed");
+    assert.deepEqual([decision.listing.minAge, decision.listing.guardianRequiredUnder], [null, null]);
+    assert.match(decision.listing.ageNote ?? "", /doesn't state an age requirement/);
+    assert.equal(decision.fields["age requirements"], "missing");
+  });
+
+  test("a full event is listed as full, with the date it was seen", async () => {
+    const river: DiscoverySource = {
+      ...RIVER,
+      mode: "propose",
+      listing: () => ({
+        summary: "Help clean a creek.",
+        description: "A creek cleanup.",
+        category: "environment",
+        tags: [],
+        ageNote: null,
+        signup: { label: "Register", site: "Chattahoochee Riverkeeper's site", note: "Register on the event page." },
+        availabilityDetail: "Not checked.",
+      }),
+    };
+    const page = jsonLdPage([
+      { name: "Big Creek Cleanup", startDate: "2026-12-05T09:00:00-05:00", endDate: "2026-12-05T12:00:00-05:00", url: "https://chattahoochee.org/event/big-creek-cleanup/", offers: { availability: "https://schema.org/SoldOut" }, location: { name: "Big Creek Park", address: "1600 Old Alabama Rd, Roswell, GA", geo: { latitude: 34.0347, longitude: -84.3103 } } },
+    ]);
+    const l = only(await run({ sources: [river], getter: pages({ [RIVER.url]: page }) }), "proposed").decision.listing;
+    assert.deepEqual([l.availability.status, l.availability.checkedAt], ["full", "2026-11-10"]);
+    assert.equal(availabilityView(l, NOW).label, "Full");
+  });
+
+  test("a repeating role becomes one listing per date, not one merged listing or a pile of duplicates", async () => {
+    const listing = jsonLdPage([{ name: "Habitat Restoration", startDate: "2026-11-14T03:30:00-05:00", url: "https://chattnaturecenter.org/events/habitat-restoration/?occurrence=2026-11-14&time=1794645000", organizer: { name: "Volunteer Specialist" } }]);
+    const detail = mecEventPage({
+      title: "Habitat Restoration",
+      lines: ["Saturday, November 14, December 12, and February 20 | 8:30AM-12PM", "Monday, January 18 | 8:30AM-12PM", "This workday is for ages 13+. Volunteers younger than 16 must participate with adult supervision."],
+      calendarDates: "20261114T133000Z/20261114T170000Z",
+    });
+    const getter = pages({ [NATURE.url]: listing, "https://chattnaturecenter.org/events/habitat-restoration": detail });
+    const result = await run({ sources: [NATURE], getter });
+    const proposed = decisions(result, "proposed").map((j) => (j.decision.kind === "proposed" ? j.decision.listing : null)!);
+    assert.deepEqual(
+      proposed.map((l) => l.id),
+      [
+        "chattahoochee-nature-center-habitat-restoration-workday-2026-11-14",
+        "chattahoochee-nature-center-habitat-restoration-workday-2026-12-12",
+        "chattahoochee-nature-center-habitat-restoration-workday-2027-01-18",
+        "chattahoochee-nature-center-habitat-restoration-workday-2027-02-20",
+      ],
+    );
+    assert.ok(proposed.every((l) => l.minAge === 13 && l.guardianRequiredUnder === 16 && l.city === "Roswell" && l.kind === "event" && l.timeConfirmed));
+    assert.equal(decisions(result, "duplicate").length, 0);
+    // The event page was fetched once, and only because the listing marked it as a volunteer event.
+    assert.deepEqual(getter.requested, [NATURE.url, "https://chattnaturecenter.org/events/habitat-restoration"]);
+    assert.deepEqual(catalogProblems(proposed), []);
+  });
+
+  test("events that aren't volunteer opportunities, or that clash with school hours, are left out", async () => {
+    const result = await run({
+      getter: pages({
+        [TREES_URL]: treesAtlantaCalendar([
+          { ...PLANTING, slug: "tour-a0V2", title: "Tree Tour: Grant Park", category: "education" },
+          { ...PLANTING, slug: "care-a0V3", title: "Tree Care in Grant Park", when: "Tue Nov 17", time: "8am-11am" },
+          { ...PLANTING, slug: "amb-a0V4", title: "Project Ambassador in Grant Park", time: "8:30am-12pm" },
+        ]),
+      }),
+    });
+    assert.deepEqual(decisions(result, "not-relevant").map((j) => j.candidate.title), ["Tree Care in Grant Park", "Tree Tour: Grant Park"]);
+    assert.match(only(result, "ignored").decision.reason, /helper role/);
+    assert.equal(result.collected.listings.length, 0);
+  });
+});
+
+describe("discovery run: what is held back", () => {
+  test("a duplicate of a listing already in the catalog is not added", async () => {
+    const result = await run({ curated: CATALOG, getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ slug: "tree-planting-in-grant-park-a0VUd00000Y8znVMAR", title: "Tree Planting in Grant Park", when: "Sat Dec 05", time: "9am-12pm", area: "Grant Park" }]) }) });
+    const { decision } = only(result, "duplicate");
+    assert.deepEqual([decision.match.ofId, decision.match.renamed], ["trees-atlanta-grant-park-planting-2026-12-05", false]);
+    assert.equal(result.collected.listings.length, 0);
+  });
+
+  test("an event the source renamed is still recognized, and flagged so the listing can be renamed", async () => {
+    const renamed = { slug: "tree-planting-in-grant-park-a0VUd00000Y8znVMAR", title: "PLANTLANTA Finale: Tree Planting in Grant Park", when: "Sat Dec 05", time: "9am-12pm", area: "Grant Park" };
+    const result = await run({ curated: CATALOG, getter: pages({ [TREES_URL]: treesAtlantaCalendar([renamed]) }) });
+    const { decision } = only(result, "duplicate");
+    assert.deepEqual([decision.match.ofId, decision.match.renamed], ["trees-atlanta-grant-park-planting-2026-12-05", true]);
+    assert.match(buildDiscoveryReport(result, NO_STATE, NOW, TZ), /The source's title differs/);
+  });
+
+  test("the same event on two pages of one listing is proposed once", async () => {
+    const getter = pages({
+      [TREES_URL]: treesAtlantaCalendar([PLANTING], 2),
+      "https://www.treesatlanta.org/get-involved/events?epage=2&render=pagination": treesAtlantaCalendar([PLANTING, { ...PLANTING, slug: "planting-again-a0V7", title: "Tree Planting at Grant Park" }]),
+    });
+    const result = await run({ getter });
+    assert.equal(decisions(result, "proposed").length, 1);
+    assert.match(only(result, "duplicate").decision.match.how, /same organizer and date/);
+  });
+
+  test("conflicting dates and times are never published", async () => {
+    // A date that doesn't match its weekday can't be placed at all.
+    const wrongDay = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ ...PLANTING, when: "Fri Nov 21" }]) }) });
+    const rejected = only(wrongDay, "rejected").decision.issues[0];
+    assert.equal(rejected.code, "missing-date");
+    assert.match(rejected.message, /doesn't fall on that weekday/);
+
+    // The event page says 8:30 but its own calendar link says 10:00: a person has to look.
+    const listing = jsonLdPage([{ name: "Habitat Restoration", startDate: "2026-11-14T03:30:00-05:00", url: "https://chattnaturecenter.org/events/habitat-restoration/?occurrence=2026-11-14", organizer: { name: "Volunteer Specialist" } }]);
+    const detail = mecEventPage({ title: "Habitat Restoration", lines: ["Saturday, November 14 | 8:30AM-12PM"], calendarDates: "20261114T150000Z/20261114T170000Z" });
+    const conflicting = await run({ sources: [NATURE], getter: pages({ [NATURE.url]: listing, "https://chattnaturecenter.org/events/habitat-restoration": detail }) });
+    assert.ok(only(conflicting, "review").decision.issues.some((i) => i.code === "conflicting-times"));
+    assert.equal(conflicting.collected.listings.length, 0);
+
+    // Structured data with the wrong offset: a 3:30 AM start is never published.
+    const nature: DiscoverySource = { ...NATURE, detail: undefined };
+    const night = await run({ sources: [nature], getter: pages({ [NATURE.url]: listing }) });
+    const issue = only(night, "review").decision.issues.find((i) => i.code === "implausible-time");
+    assert.match(issue?.message ?? "", /starting at 3:00 local time/);
+    assert.equal(night.collected.listings.length, 0);
+
+    // When the event's own page can't be read, the listing's (wrong) time still isn't trusted.
+    const detailDown = await run({ sources: [NATURE], getter: pages({ [NATURE.url]: listing, "https://chattnaturecenter.org/events/habitat-restoration": failed("x", "timeout", "no response within 20s") }) });
+    assert.equal(detailDown.runs[0].outcome.status, "incomplete");
+    assert.ok(only(detailDown, "review").decision.issues.some((i) => i.code === "implausible-time"));
+  });
+
+  test("invalid and untrusted URLs are rejected", async () => {
+    const page = jsonLdPage([
+      { name: "River Cleanup", startDate: "2026-12-05T09:00:00-05:00", url: "http://chattahoochee.org/event/insecure/" },
+      { name: "Creek Cleanup", startDate: "2026-12-05T09:00:00-05:00", url: "https://bit.ly/cleanup" },
+      { name: "Lake Cleanup", startDate: "2026-12-05T09:00:00-05:00", url: "https://chattahoochee.org.evil.example/event/x/" },
+    ]);
+    const result = await run({ sources: [{ ...RIVER, mode: "propose" }], getter: pages({ [RIVER.url]: page }) });
+    const codes = decisions(result, "rejected").map((j) => (j.decision.kind === "rejected" ? j.decision.issues.map((i) => i.code) : []));
+    // The insecure link falls back to the listing page itself (a valid page), so it isn't a URL problem; the others are refused.
+    assert.ok(codes.some((c) => c.includes("untrusted-host")));
+    assert.equal(decisions(result, "rejected").filter((j) => j.decision.kind === "rejected" && j.decision.issues.some((i) => i.code === "untrusted-host")).length, 2);
+    assert.equal(result.collected.listings.length, 0);
+  });
+
+  test("a place with no verified coordinates goes to review rather than getting a guessed location", async () => {
+    const result = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ ...PLANTING, slug: "sylvan-a0V5", title: "Tree Planting in Sylvan Hills", area: "Sylvan Hills" }]) }) });
+    const issue = only(result, "review").decision.issues[0];
+    assert.equal(issue.code, "unknown-location");
+    assert.match(issue.message, /"Sylvan Hills" isn't on the verified place list/);
+    assert.ok(!PLACES.some((p) => p.names.includes("Sylvan Hills")));
+  });
+
+  test("a kind of project nobody has verified, and anything from a review-only source, is only reported", async () => {
+    const odd = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ ...PLANTING, slug: "nursery-a0V6", title: "Nursery Care in Grant Park" }]) }) });
+    assert.match(only(odd, "review").decision.issues[0].message, /"Nursery Care" is a kind of Trees Atlanta project nobody has verified yet/);
+
+    const page = jsonLdPage([{ name: "Atlanta Cleanup", startDate: "2026-12-19T09:00:00-05:00", endDate: "2026-12-19T12:00:00-05:00", url: "https://chattahoochee.org/event/atlanta-cleanup-25/" }]);
+    const river = await run({ sources: [RIVER], getter: pages({ [RIVER.url]: page }) });
+    assert.equal(only(river, "review").decision.issues[0].code, "unknown-location");
+    assert.equal(river.collected.listings.length, 0);
+  });
+
+  test("a cancelled event is rejected, and taken down if it was already listed", async () => {
+    const page = (status?: string) => jsonLdPage([{ name: "Big Creek Cleanup", startDate: "2026-12-05T09:00:00-05:00", endDate: "2026-12-05T12:00:00-05:00", url: "https://chattahoochee.org/event/big-creek-cleanup/", ...(status ? { eventStatus: status } : {}), location: { name: "Big Creek Park", geo: { latitude: 34.0347, longitude: -84.3103 } } }]);
+    const river: DiscoverySource = { ...RIVER, mode: "propose", listing: () => ({ summary: "s", description: "d", category: "environment", tags: [], ageNote: null, signup: { label: "Register", site: "the site", note: "n" }, availabilityDetail: "Not checked." }) };
+    const first = await run({ sources: [river], getter: pages({ [RIVER.url]: page() }) });
+    assert.equal(first.collected.listings.length, 1);
+    const second = await run({ sources: [river], collected: first.collected, getter: pages({ [RIVER.url]: page("https://schema.org/EventCancelled") }) });
+    assert.equal(only(second, "rejected").decision.issues[0].code, "cancelled");
+    assert.equal(second.collected.listings.length, 0);
+    assert.match(second.removed[0].reason, /marks it as cancelled/);
+  });
+});
+
+describe("discovery run: sources that fail", () => {
+  const listed = async () => (await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([PLANTING]) }) })).collected;
+
+  test("a temporary network failure changes nothing and is reported, never read as 'the events are gone'", async () => {
+    const collected = await listed();
+    const result = await run({ collected, getter: pages({ [TREES_URL]: failed(TREES_URL, "network", "network error") }) });
+    assert.deepEqual(result.collected, collected, "existing listings are untouched");
+    assert.deepEqual([result.removed.length, result.flaggedMissing.length], [0, 0]);
+    assert.deepEqual(result.runs[0].outcome, { status: "failed", kind: "network", message: "network error" });
+    assert.equal(result.state.sources[TREES.id].status, "failing");
+    const report = buildDiscoveryReport(result, NO_STATE, NOW, TZ);
+    assert.match(report, /Trees Atlanta events calendar\*\* \(.*\): failed \(network error\).*Its existing listings were left untouched/);
+    assert.equal(summarize(result, NOW).sourcesNeedingAttention, 1);
+  });
+
+  test("a source blocked by robots.txt or the site is recorded as blocked, and nothing is fetched around it", async () => {
+    const collected = await listed();
+    for (const [kind, message] of [["robots-disallowed", "robots.txt disallows www.treesatlanta.org/get-involved/events/"], ["blocked", "access refused (HTTP 403)"]] as const) {
+      const getter = pages({ [TREES_URL]: failed(TREES_URL, kind, message) });
+      const result = await run({ collected, getter });
+      assert.equal(result.state.sources[TREES.id].status, "blocked");
+      assert.deepEqual(result.collected, collected);
+      assert.deepEqual(getter.requested, [TREES_URL], "one attempt, no retries through other pages");
+    }
+  });
+
+  test("a changed page structure is reported as such, and existing listings stay", async () => {
+    const collected = await listed();
+    const result = await run({ collected, getter: pages({ [TREES_URL]: "<html><body><main><h1>Our new events page</h1></main></body></html>" }) });
+    assert.equal(result.runs[0].outcome.status, "changed");
+    assert.equal(result.state.sources[TREES.id].status, "changed");
+    assert.deepEqual(result.collected, collected);
+    assert.match(buildDiscoveryReport(result, NO_STATE, NOW, TZ), /page changed: the events calendar no longer has its list of event cards/);
+  });
+
+  test("a later page failing makes the source 'incomplete': finds are kept, but absences prove nothing", async () => {
+    const collected = await listed();
+    const getter = pages({
+      [TREES_URL]: treesAtlantaCalendar([{ ...PLANTING, slug: "candler-a0V8", title: "Tree Planting in Candler Park", area: "Candler Park" }], 2),
+      "https://www.treesatlanta.org/get-involved/events?epage=2&render=pagination": failed("x", "timeout", "no response within 20s"),
+    });
+    const result = await run({ collected, getter });
+    assert.equal(result.runs[0].outcome.status, "incomplete");
+    assert.equal(decisions(result, "proposed").length, 1);
+    assert.equal(result.flaggedMissing.length, 0, "Grant Park wasn't seen, but page 2 wasn't read");
+    assert.equal(result.collected.listings.length, 2);
+  });
+
+  test("health is recorded on transitions only, and recovery is reported", async () => {
+    const down = await run({ getter: pages({ [TREES_URL]: failed(TREES_URL, "timeout", "no response within 20s") }) });
+    assert.deepEqual(down.state.sources[TREES.id], { status: "failing", since: "2026-11-10", detail: "no response within 20s" });
+    const later = new Date("2026-11-17T15:00:00Z");
+    const stillDown = await run({ state: down.state, now: later, getter: pages({ [TREES_URL]: failed(TREES_URL, "timeout", "no response within 20s") }) });
+    assert.deepEqual(stillDown.state, down.state, "the same failure a week later rewrites nothing");
+    assert.match(buildDiscoveryReport(stillDown, down.state, later, TZ), /In this state since 2026-11-10/);
+    const back = await run({ state: down.state, now: later, getter: pages({ [TREES_URL]: treesAtlantaCalendar([]) }) });
+    assert.deepEqual(back.state.sources[TREES.id], { status: "ok", since: "2026-11-17" });
+    assert.match(buildDiscoveryReport(back, down.state, later, TZ), /is readable again \(it was failing since 2026-11-10\)/);
+  });
+});
+
+describe("discovery run: keeping collected listings right over time", () => {
+  const first = () => run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([PLANTING]) }) });
+
+  test("running again with nothing changed rewrites nothing (no empty pull requests)", async () => {
+    const one = await first();
+    const two = await run({ collected: one.collected, state: one.state, now: new Date("2026-11-11T15:00:00Z"), getter: pages({ [TREES_URL]: treesAtlantaCalendar([PLANTING]) }) });
+    assert.equal(JSON.stringify(two.collected), JSON.stringify(one.collected));
+    assert.equal(JSON.stringify(two.state), JSON.stringify(one.state));
+    assert.equal(only(two, "unchanged").decision.id, "trees-atlanta-tree-planting-in-grant-park-2026-11-21");
+    const s = summarize(two, NOW);
+    assert.deepEqual([s.proposed, s.updated, s.removed], [0, 0, 0]);
+  });
+
+  test("a changed time or title updates the listing in place, keeping its ID (and so students' saves)", async () => {
+    const one = await first();
+    const moved = { ...PLANTING, title: "Tree Planting in Grant Park (New Time)", time: "10am-1pm" };
+    const two = await run({ collected: one.collected, getter: pages({ [TREES_URL]: treesAtlantaCalendar([moved]) }) });
+    const { decision } = only(two, "updated");
+    assert.equal(decision.listing.id, "trees-atlanta-tree-planting-in-grant-park-2026-11-21");
+    assert.deepEqual(decision.changes, ["title", "startsAt", "endsAt"]);
+    assert.equal(two.collected.listings[0].listing.kind === "event" && two.collected.listings[0].listing.startsAt, "2026-11-21T15:00:00.000Z");
+    assert.equal(two.collected.listings[0].discovery.firstSeen, "2026-11-10");
+  });
+
+  test("a listing the source stops showing is flagged first, and removed only if it's still gone next time", async () => {
+    const one = await first();
+    const gone = pages({ [TREES_URL]: treesAtlantaCalendar([{ ...PLANTING, slug: "other-a0V9", title: "Tree Planting in Candler Park", area: "Candler Park" }]) });
+    const two = await run({ collected: one.collected, getter: gone });
+    assert.equal(two.flaggedMissing.length, 1);
+    assert.equal(two.collected.listings.find((e) => e.listing.id.includes("grant-park"))?.discovery.missingSince, "2026-11-10");
+    assert.equal(two.removed.length, 0, "still listed after one absence");
+    assert.match(buildDiscoveryReport(two, NO_STATE, NOW, TZ), /its source loaded fine but no longer shows it/);
+
+    const three = await run({ collected: two.collected, now: new Date("2026-11-17T15:00:00Z"), getter: gone });
+    assert.match(three.removed[0].reason, /hasn't shown it since 2026-11-10/);
+    assert.ok(!three.collected.listings.some((e) => e.listing.id.includes("grant-park")));
+
+    // If it reappears instead, the flag is cleared and nothing is removed.
+    const back = await run({ collected: two.collected, now: new Date("2026-11-17T15:00:00Z"), getter: pages({ [TREES_URL]: treesAtlantaCalendar([PLANTING]) }) });
+    assert.equal(back.collected.listings.find((e) => e.listing.id.includes("grant-park"))?.discovery.missingSince, undefined);
+    assert.equal(back.removed.filter((r) => r.entry.listing.id.includes("grant-park")).length, 0);
+  });
+
+  test("an event beyond what the listing reached this run isn't treated as missing", async () => {
+    const far = { ...PLANTING, slug: "far-a0V10", when: "Sat Dec 12" };
+    const one = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([far]) }) });
+    // Next run: the first page ends on Nov 21 and there are more pages than we read.
+    const limited: DiscoverySource = { ...TREES, maxPages: 1 };
+    const two = await run({ sources: [limited], collected: one.collected, getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ ...PLANTING, slug: "near-a0V11", title: "Tree Planting in Candler Park", area: "Candler Park" }], 2) }) });
+    assert.equal(two.flaggedMissing.length, 0);
+  });
+
+  test("ended events are dropped from the collected file by themselves", async () => {
+    const one = await first();
+    const later = new Date("2026-11-22T15:00:00Z");
+    const two = await run({ collected: one.collected, now: later, getter: pages({ [TREES_URL]: failed(TREES_URL, "network", "network error") }) });
+    assert.equal(two.collected.listings.length, 0);
+    assert.equal(two.removed[0].reason, "it has ended");
+  });
+});
+
+describe("program-name watches", () => {
+  const NFCC = ROLE_WATCHES.find((w) => w.id === "nfcc-student-roles")!;
+  const page = (roles: string[]) => `<html><body>${roles.map((r) => `<p><a href="#">Sign Up to Volunteer ${r}</a></p>`).join("")}</body></html>`;
+  const KNOWN = ["in Childcare", "in the Food Pantry/Thrift Shop", "at the Thrift Donor Door"];
+
+  test("a new program name on an official page is flagged for a person, never listed automatically", async () => {
+    const result = await run({ sources: [], watches: [NFCC], getter: pages({ [NFCC.url]: page([...KNOWN, "in the Warehouse"]) }) });
+    assert.deepEqual(result.watches[0].unknown, ["Warehouse"]);
+    assert.equal(result.collected.listings.length, 0);
+    assert.match(buildDiscoveryReport(result, NO_STATE, NOW, TZ), /\*\*Warehouse\*\* \(NFCC student volunteering page\): a program name that isn't in the catalog/);
+    assert.equal(summarize(result, NOW).review, 1);
+  });
+
+  test("known names raise nothing; a rewritten page is reported as changed rather than 'nothing new'", async () => {
+    const same = await run({ sources: [], watches: [NFCC], getter: pages({ [NFCC.url]: page(KNOWN) }) });
+    assert.deepEqual([same.watches[0].unknown, same.watches[0].outcome.status], [[], "ok"]);
+    const rewritten = await run({ sources: [], watches: [NFCC], getter: pages({ [NFCC.url]: "<html><body><h1>Volunteer with us</h1></body></html>" }) });
+    assert.equal(rewritten.watches[0].outcome.status, "changed");
+    assert.equal(rewritten.state.sources[NFCC.id].status, "changed");
+  });
+});
+
+describe("the report", () => {
+  test("shows what was read, what's proposed and why the rest isn't", async () => {
+    const result = await run({
+      curated: CATALOG,
+      getter: pages({
+        [TREES_URL]: treesAtlantaCalendar([
+          PLANTING,
+          { slug: "tree-planting-in-grant-park-a0VUd00000Y8znVMAR", title: "Tree Planting in Grant Park", when: "Sat Dec 05", time: "9am-12pm", area: "Grant Park" },
+          { ...PLANTING, slug: "sylvan-a0V5", title: "Tree Planting in Sylvan Hills", area: "Sylvan Hills" },
+          { ...PLANTING, slug: "old-a0V6", when: "Sat Nov 07" },
+          { ...PLANTING, slug: "care-a0V3", title: "Tree Care in Grant Park", when: "Tue Nov 17", time: "8am-11am" },
+        ]),
+      }),
+    });
+    const report = buildDiscoveryReport(result, NO_STATE, NOW, TZ);
+    assert.match(report, /Read 1 of 1 sources completely\. 1 new listing\(s\) proposed; 0 updated; 0 removed; 1 item\(s\) need a person; 0 source\(s\) need attention\./);
+    assert.match(report, /\| \[Trees Atlanta events calendar\]\(.*\) \| read \| 1 \| 5 \| 1 \| 0 \| 0 \| 1 \| 1 \| 1 \| 0 \| 1 \|/);
+    assert.match(report, /### Proposed listings \(1\)[\s\S]*ID `trees-atlanta-tree-planting-in-grant-park-2026-11-21`/);
+    assert.match(report, /Availability shown: "Openings not confirmed"/);
+    assert.match(report, /### Needs manual review \(1\)[\s\S]*Sylvan Hills/);
+    assert.match(report, /### Duplicates not added \(1\)[\s\S]*trees-atlanta-grant-park-planting-2026-12-05/);
+    assert.match(report, /\*\*ended\*\* \(1\)/);
+    assert.match(report, /1 from Trees Atlanta events calendar: on a weekday, during school hours/);
+    assert.deepEqual(summarize(result, NOW), { checkedAt: "2026-11-10T15:00:00Z", proposed: 1, updated: 0, removed: 0, review: 1, sourcesNeedingAttention: 0 });
+  });
+});
+
+describe("text from web pages in the report", () => {
+  test("can't inject Markdown, HTML, links or mentions into the pull request or issue", async () => {
+    assert.equal(plain("Cleanup <img src=x onerror=alert(1)> [click](https://evil.example) @everyone"), "Cleanup \\<img src=x onerror=alert\\(1\\)\\> \\[click\\]\\(https://evil.example\\) @\u200beveryone");
+    assert.equal(plain("line one\n\n## Heading\n- item"), "line one \\#\\# Heading - item");
+    assert.equal(plain("x".repeat(500)).length, 200);
+    assert.equal(plain(null), "");
+    const evil = { ...PLANTING, slug: "evil-a0V12", title: "Tree Planting in Sylvan Hills</details> @maintainer [x](https://evil.example)", area: "Sylvan Hills" };
+    const report = buildDiscoveryReport(await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([evil]) }) }), NO_STATE, NOW, TZ);
+    assert.ok(!report.includes("</details> @maintainer"), "the page's markup isn't passed through");
+    assert.ok(!report.includes("[x](https://evil.example)"), "no live link");
+    assert.ok(report.includes("@\u200bmaintainer"));
+  });
+});
+
+describe("the collected listings that are published", () => {
+  test("pass every catalog rule, alongside the curated catalog", () => {
+    assert.deepEqual(catalogProblems(LISTINGS), []);
+    assert.equal(new Set(LISTINGS.map((o) => o.id)).size, LISTINGS.length, "no ID is used twice across curated and collected");
+  });
+
+  test("are marked as collected, come from a registered source, and never claim open sign-up", () => {
+    for (const entry of COLLECTED_ENTRIES) {
+      const { listing, discovery } = entry;
+      assert.equal(listing.collectionMethod, "collected", listing.id);
+      const from = SOURCES.find((s) => s.id === discovery.sourceId);
+      assert.ok(from, `${listing.id}: unknown source ${discovery.sourceId}`);
+      assert.ok(from.allowedHosts.includes(new URL(listing.sourceUrl).hostname), `${listing.id}: page isn't on the source's site`);
+      assert.notEqual(listing.availability.status, "open", `${listing.id}: discovery never marks sign-up open`);
+      assert.ok(manualAvailabilityReason(listing.signup.url), `${listing.id}: no note on why availability isn't checked automatically`);
+      assert.match(discovery.firstSeen, /^\d{4}-\d{2}-\d{2}$/);
+    }
+    assert.equal(COLLECTED.length, COLLECTED_ENTRIES.length);
+  });
+
+  test("don't duplicate anything in the curated catalog", () => {
+    const curated = CATALOG.map(comparableListing);
+    for (const listing of COLLECTED) {
+      assert.equal(findDuplicate(comparableListing(listing), curated), null, listing.id);
+    }
+  });
+
+  test("every source and watch is well-formed", () => {
+    assert.equal(new Set([...SOURCES.map((s) => s.id), ...ROLE_WATCHES.map((w) => w.id)]).size, SOURCES.length + ROLE_WATCHES.length);
+    for (const s of SOURCES) {
+      const url = new URL(s.url);
+      assert.equal(url.protocol, "https:", s.id);
+      assert.ok(s.allowedHosts.includes(url.hostname), `${s.id}: its own host must be allowed`);
+      assert.ok(s.maxPages >= 1 && s.maxPages <= 5, `${s.id}: page limit keeps traffic small`);
+      assert.ok(s.maxMiles > 0 && s.maxMiles <= 40, s.id);
+    }
+    for (const w of ROLE_WATCHES) assert.ok(w.pattern.global && w.known.length > 0, w.id);
+    for (const rule of IGNORED) assert.ok(SOURCES.some((s) => s.id === rule.sourceId) && rule.reason.length > 20, rule.sourceId);
+  });
+});

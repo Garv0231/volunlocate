@@ -1,8 +1,12 @@
-// Used by .github/workflows/catalog-check.yml to keep the bot pull request and the
-// review issue in sync with the latest catalog check (GitHub REST API).
+// Used by the catalog-check and discovery workflows to keep each one's bot pull
+// request and review issue in sync with its latest run (GitHub REST API).
 //
-//   sync-github.mts pr --changed true|false [--body-file pr-body.md]
-//   sync-github.mts issue --summary summary.json [--body-file issue-body.md]
+//   sync-github.mts pr --changed true|false [--title "..."] [--body-file pr-body.md]
+//   sync-github.mts issue --summary summary.json [--label name] [--title "..."] [--body-file issue-body.md]
+//
+// The pull request is found by its branch (BRANCH) and the issue by its label, so
+// each workflow manages only its own. Without --title/--label, the catalog check's
+// names are used.
 //
 // Needs GITHUB_TOKEN, GITHUB_REPOSITORY and RUN_URL in the environment. The token is
 // never printed.
@@ -37,7 +41,7 @@ if (command === "pr") {
       repo,
       branch: env("BRANCH"),
       base: "main",
-      title: "Catalog check: re-confirmed listings",
+      title: arg("--title") ?? "Catalog check: re-confirmed listings",
       changed: changed === "true",
       body,
       runUrl,
@@ -50,8 +54,8 @@ if (command === "pr") {
   console.log(
     await syncReviewIssue(api, {
       repo,
-      label: "catalog-review",
-      title: "Catalog needs review",
+      label: arg("--label") ?? "catalog-review",
+      title: arg("--title") ?? "Catalog needs review",
       actions: reviewItemCount(summary),
       body,
       runUrl,

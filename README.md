@@ -4,10 +4,11 @@ Student volunteer opportunity finder for Alpharetta and North Atlanta. Students 
 code, browse upcoming opportunities sorted by date and distance, open details with a signup
 link, save favorites in their browser, and keep a private log of their volunteer hours.
 
-Listings are real opportunities from local organizations, curated by hand from each
-organization's official website. VolunLocate never registers anyone: every listing links to the
-organization's own sign-up page, application or shift calendar. There is no database, automated
-collection or login yet.
+Listings are real opportunities from local organizations. Most are curated by hand from each
+organization's official website; a weekly automatic discovery run proposes new dated events from
+a few official calendars, and each proposal is reviewed before it's published. VolunLocate never
+registers anyone: every listing links to the organization's own sign-up page, application or
+shift calendar. There is no database or login.
 
 ## Running locally
 
@@ -24,6 +25,8 @@ npm run catalog:check            # catalog report: errors, gaps, stale listings
 npm run catalog:check -- --links # also requests signup, source and image URLs (robots.txt permitting)
 npm run catalog:update           # automatic check of official pages (prints a report, changes nothing)
 npm run catalog:update -- --write  # also records re-confirmations in src/data/source-status.json
+npm run catalog:discover         # look for new opportunities on official pages (prints a report, changes nothing)
+npm run catalog:discover -- --write  # also updates src/data/collected.json and discovery-state.json
 ```
 
 ## Project layout
@@ -37,6 +40,11 @@ npm run catalog:update -- --write  # also records re-confirmations in src/data/s
 | `src/app/` | Routes: `/` (search), `/events/[id]` (details), `/saved` (favorites), `/hours` (hour tracker). |
 | `src/components/` | UI components. |
 | `src/data/catalog.ts` | The curated catalog of real listings, with editing rules at the top. |
+| `src/data/collected.json` | Listings found by automatic discovery and accepted through a reviewed pull request. Written by the discovery run, not by hand. |
+| `src/data/discovery-sources.ts` | The official pages discovery reads, the rules for each, the verified place list, and how a find is worded as a listing. |
+| `src/data/discovery-ignore.ts`, `src/data/discovery-state.json` | Finds we've decided not to list (with reasons), and each source's health. |
+| `src/lib/discovery/` | Automatic discovery: extractors, validation, duplicate detection, the run itself and its report. |
+| `.github/workflows/discovery.yml` | Runs automatic discovery weekly on GitHub Actions. |
 | `src/data/catalog-exclusions.ts` | Candidates that were researched but left out, and why. |
 | `src/data/source-checks.ts` | What the automatic checker verifies on each official page, and why some listings are checked by hand. |
 | `src/data/source-status.json` | Written by the automatic checker: when each listing was last re-confirmed. |
@@ -283,3 +291,83 @@ seconds between requests to the same site (longer if Crawl-delay asks), retries 
 enable "Allow GitHub Actions to create and approve pull requests". Without it the workflow can
 check pages but can't open its pull request. No secrets are needed; it uses the built-in
 `GITHUB_TOKEN`, limited to this repository.
+
+## Automatic discovery
+
+The daily check above only re-checks listings we already have. Discovery looks for ones we don't:
+`.github/workflows/discovery.yml` runs `npm run catalog:discover` every Monday at 11:43 UTC and on
+demand from the Actions tab. The guiding rule is that discovery may add coverage but never at the
+cost of accuracy: when anything is unclear, it proposes nothing and says why.
+
+**Sources** (`SOURCES` in `src/data/discovery-sources.ts`). Each is an organization's own page,
+fetched only where its robots.txt allows, through the same polite fetcher as the daily check (one
+request at a time per site, about 15 page requests a week in total).
+
+| Source | How it's read | What happens to a find |
+| --- | --- | --- |
+| Trees Atlanta events calendar | Its event cards (title, "Sat Nov 21 \| 9am-12pm \| Place"), up to 3 pages | Weekend volunteer projects of a verified kind (planting, restoration, pruning, tree care) at a verified place are proposed |
+| Chattahoochee Nature Center events | schema.org event data to find volunteer events, then each one's own page for its full list of dates | Habitat Restoration workdays are proposed, one listing per date |
+| Keep Forsyth County Beautiful events | The event data Wix embeds in the page | Community Action Crew cleanups are proposed |
+| Chattahoochee Riverkeeper cleanups | schema.org event data | Review-only: reported for a person, never proposed |
+| NFCC and Dunwoody Nature Center volunteer pages | The names of the volunteer programs on the page | A name that isn't known is reported; ongoing roles are never listed automatically |
+
+**How a find is judged**, in order (`src/lib/discovery/pipeline.ts`):
+
+1. *Relevant?* It must match the source's volunteer wording, not be excluded (orientations,
+   exhibits), and for Trees Atlanta be on a weekend. Rules in `discovery-ignore.ts` drop kinds
+   we've decided not to list.
+2. *Valid?* (`validate.ts`) Rejected outright: no readable date, a date that doesn't fall on the
+   weekday the source names, already ended, ends before it starts, cancelled, a page that isn't an
+   https link on the organization's own site, registration closed, or more than about 32 miles from
+   Alpharetta. Sent to manual review: anything the source contradicts itself on, a start time
+   before 6 AM or a duration over 12 hours (some event plugins publish the wrong UTC offset), a
+   date more than 400 days out, a sign-up link on another site, no sign-up link where the event
+   page isn't the place to sign up, and a place with no verified coordinates.
+3. *Already listed?* (`matching.ts`) The same page on the same date is the same event, even under
+   a new title (reported as a rename). Otherwise two events match only when they share an
+   organizer and a date, start within 30 minutes of each other, and have nearly identical titles.
+   "Tree Planting in Candler Park" and "Tree Planting in Grant Park" on the same morning are two
+   events; the same project a week later is a series, not a duplicate.
+4. *Can it be written up?* Each source has a `listing()` function that words the listing from
+   facts the organization publishes. A kind of event nobody has verified goes to review instead.
+
+**What's recorded.** Every field is one of: found on the source, missing (the source doesn't say),
+unverified (hinted at but not clear enough to publish), or not applicable; the report lists them
+per proposal. Ages are read only from explicit wording ("ages 13+", "under 16 must be accompanied
+by an adult"), and the sentence is quoted in the report. Locations come from the source's own
+coordinates, a source's fixed address, or the hand-checked `PLACES` list, never from a guess.
+**Sign-up is never marked open.** A proposed listing shows "Openings not confirmed" unless the
+source says outright that the event is full or that registration hasn't opened.
+
+**Review and publishing.** Nothing is published by the run. It opens or updates one pull request
+(branch `automation/discovery`) that changes only `src/data/collected.json` and
+`src/data/discovery-state.json`, with the full report as its description; a person checks each
+proposal against its page and merges. It also keeps one issue, labelled `catalog-discovery`, listing
+what needs a person: finds that couldn't be validated, new program names, and sources in trouble.
+To clear an item, add the place to `PLACES` or the kind of event to the source's `listing()` (so it
+can be proposed next time), or add an ignore rule (so it's left out). Don't edit `collected.json`
+by hand: the next run would put it back.
+
+**Keeping collected listings right.** Each run re-reads the sources. A changed date, time or title
+updates the listing in place and keeps its ID, so students' saved lists still point at it. Ended
+events are dropped. A listing whose source loaded completely but no longer shows it is flagged
+first, and removed only if the next run doesn't find it either. A run with nothing new changes no
+files, so it opens no pull request.
+
+**When a source fails.** A failed request, a timeout, a robots.txt refusal, an anti-bot page or a
+page whose structure changed is never read as "the events are gone": that source's existing
+listings are left exactly as they are, and the problem is in the report and the issue. Anti-bot
+checks are never worked around. `discovery-state.json` records each source's state (ok, failing,
+blocked, changed, incomplete) and the date it began, and only changes when the state does.
+
+**Adding a source.** The steps are at the top of `src/data/discovery-sources.ts`. In short: confirm
+the page is official and permitted, pick an extractor, start in `review-only` mode, write
+`listing()` only for kinds of opportunity you've verified, add verified places, add a fixture and
+a test, then switch to `propose`.
+
+**Limits.** Discovery proposes dated events only; ongoing roles need a person. It can't see open
+spots anywhere (Trees Atlanta's and VolunteerHub's sign-up systems disallow automated visits), so
+its listings never claim availability. Most Trees Atlanta projects are at places that aren't on
+the verified place list yet, so they wait in the review issue until someone adds coordinates.
+Sites can change their markup or start blocking automated requests at any time; the run reports
+that rather than guessing.

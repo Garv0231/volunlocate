@@ -1,0 +1,148 @@
+# Weekly automatic discovery. See README "Automatic discovery".
+#
+# Reads the official pages in src/data/discovery-sources.ts (only where robots.txt
+# allows) for volunteer opportunities that aren't listed yet, validates each find,
+# and:
+# - opens or updates ONE pull request (branch automation/discovery) when
+#   src/data/collected.json or src/data/discovery-state.json changes: new listings
+#   that passed every check, updates to ones already collected, removals of ended
+#   or withdrawn ones, and source-health changes. It is closed as out of date
+#   (deleting the bot branch) when a later run finds no changes. Nothing is pushed
+#   to main; a person reviews the report and merges.
+# - opens or updates ONE issue labelled "catalog-discovery" when something needs a
+#   person (a find that couldn't be validated, a new program name, a source that
+#   failed or changed), and closes it when nothing does.
+# A failed or blocked source changes nothing; it's reported in the issue.
+
+name: Discovery
+
+on:
+  schedule:
+    # Mondays at 11:43 UTC (about 7 AM in Atlanta), after the daily catalog check.
+    # Weekly is enough: organizations post events days or weeks ahead, and it keeps
+    # the traffic to their sites small (about 15 page requests a week in total).
+    - cron: "43 11 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: catalog-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # push the automation/discovery branch
+      pull-requests: write # open or update its pull request
+      issues: write # open, update or close the review issue
+    env:
+      BRANCH: automation/discovery
+      DATA_FILES: src/data/collected.json src/data/discovery-state.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Look for new opportunities
+        run: npm run catalog:discover -- --write --report "$RUNNER_TEMP/report.md" --summary "$RUNNER_TEMP/summary.json"
+
+      - name: Add the report to the run summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/report.md" ]; then cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      # The proposed listings must pass everything a hand-written listing does.
+      - name: Validate the catalog
+        run: |
+          npm test
+          npm run typecheck
+          npm run lint
+          npm run catalog:check
+
+      - name: Detect changes
+        id: diff
+        run: |
+          # shellcheck disable=SC2086
+          if git diff --quiet -- $DATA_FILES; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the site
+        if: steps.diff.outputs.changed == 'true'
+        run: npm run build
+
+      - name: Push the results branch
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          # shellcheck disable=SC2086
+          git add $DATA_FILES
+          git commit --quiet -m "Update collected listings from official pages" -m "Automatic discovery: $RUN_URL"
+
+          # The branch only ever holds this bot's latest results, so it's replaced each
+          # time. Skip the push when it already has exactly these results.
+          if git fetch --quiet origin "$BRANCH" 2>/dev/null; then
+            # shellcheck disable=SC2086
+            if git diff --quiet FETCH_HEAD -- $DATA_FILES; then
+              echo "The bot branch already has these results."
+            else
+              git push --force-with-lease="$BRANCH:$(git rev-parse FETCH_HEAD)" origin "HEAD:$BRANCH"
+            fi
+          else
+            git push origin "HEAD:$BRANCH"
+          fi
+
+          {
+            echo "Automatic discovery ([run]($RUN_URL)). This adds, updates or removes listings in \`src/data/collected.json\` from what official pages showed. It never edits the hand-curated catalog and never marks sign-up as open."
+            echo
+            echo "**Before merging**, open each proposed listing's page and check the title, date, place and age wording in the report below. If a listing shouldn't be published, add a rule to \`src/data/discovery-ignore.ts\` instead of editing the JSON, so the next run doesn't propose it again."
+            echo
+            cat "$RUNNER_TEMP/report.md"
+          } > "$RUNNER_TEMP/pr-body.md"
+
+      - name: Sync the pull request
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CHANGED: ${{ steps.diff.outputs.changed }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$CHANGED" = "true" ]; then
+            node --import ./tests/register.mjs scripts/sync-github.mts pr --changed true --title "Discovery: new and updated listings" --body-file "$RUNNER_TEMP/pr-body.md"
+          else
+            node --import ./tests/register.mjs scripts/sync-github.mts pr --changed false --title "Discovery: new and updated listings"
+          fi
+
+      - name: Sync the review issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          actions=$(jq -r '.actions' "$RUNNER_TEMP/summary.json")
+          if [ "$actions" -gt 0 ]; then
+            {
+              echo "Automatic discovery found $actions thing(s) for a person to look at ([latest run]($RUN_URL)): finds it couldn't validate, new program names, or sources that failed or changed. This issue is updated by every run and closed automatically when nothing needs attention."
+              echo
+              echo "To clear an item: add the place to \`PLACES\` or the kind of event to the source's \`listing()\` in \`src/data/discovery-sources.ts\` (so it can be proposed), or add a rule to \`src/data/discovery-ignore.ts\` (so it's left out)."
+              echo
+              cat "$RUNNER_TEMP/report.md"
+            } > "$RUNNER_TEMP/issue-body.md"
+            node --import ./tests/register.mjs scripts/sync-github.mts issue --label catalog-discovery --title "Discovery needs review" --summary "$RUNNER_TEMP/summary.json" --body-file "$RUNNER_TEMP/issue-body.md"
+          else
+            node --import ./tests/register.mjs scripts/sync-github.mts issue --label catalog-discovery --title "Discovery needs review" --summary "$RUNNER_TEMP/summary.json"
+          fi
