@@ -1,9 +1,8 @@
 {
   "sources": {
     "chattahoochee-nature-center-events": {
-      "status": "blocked",
-      "since": "2026-11-15",
-      "detail": "anti-bot challenge page"
+      "status": "ok",
+      "since": "2026-11-15"
     },
     "chattahoochee-riverkeeper-cleanups": {
       "status": "ok",

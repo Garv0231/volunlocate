@@ -57,6 +57,165 @@
         "key": "https://www.keepforsythcountybeautiful.org/events/community-action-crew-litter-clean-up-13",
         "firstSeen": "2026-11-15"
       }
+    },
+    {
+      "listing": {
+        "id": "chattahoochee-nature-center-habitat-restoration-workday-2026-12-12",
+        "title": "Habitat Restoration Workday",
+        "summary": "Remove invasive plants and help native habitats recover at the Chattahoochee Nature Center.",
+        "description": "A volunteer workday at the Chattahoochee Nature Center in Roswell. Volunteers work alongside staff to remove invasive plants and make room for native plants and wildlife. The Nature Center describes it as active, hands-on work, with no experience or tools needed; wear sturdy shoes and bring gloves if you have them.",
+        "image": null,
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Nature",
+          "Habitat restoration"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Chattahoochee Nature Center",
+        "venueName": "Chattahoochee Nature Center",
+        "address": "9135 Willeo Rd, Roswell, GA 30075",
+        "city": "Roswell",
+        "zip": "30075",
+        "lat": 34.0046,
+        "lng": -84.38101,
+        "locationPrecision": "place",
+        "minAge": 13,
+        "maxAge": null,
+        "recommendedMinAge": null,
+        "guardianRequiredUnder": 16,
+        "ageNote": "The Nature Center says this workday is for ages 13 and up, and volunteers younger than 16 must take part with adult supervision.",
+        "signup": {
+          "url": "https://chattnaturecenter.org/events/habitat-restoration",
+          "label": "See how to sign up",
+          "site": "the Nature Center's event page",
+          "note": "Sign-up is by email to the Nature Center's Volunteer Specialist. The event page has the address, and says how many people each workday is limited to."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Sign-up is by email and each workday has a limited number of places, so we can't confirm whether this date still has room. The Nature Center says to pick another date if yours is full."
+        },
+        "sourceUrl": "https://chattnaturecenter.org/events/habitat-restoration",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-15",
+        "kind": "event",
+        "startsAt": "2026-12-12T13:30:00.000Z",
+        "endsAt": "2026-12-12T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "chattahoochee-nature-center-events",
+        "key": "https://chattnaturecenter.org/events/habitat-restoration#2026-12-12",
+        "firstSeen": "2026-11-15"
+      }
+    },
+    {
+      "listing": {
+        "id": "chattahoochee-nature-center-habitat-restoration-workday-2027-01-18",
+        "title": "Habitat Restoration Workday",
+        "summary": "Remove invasive plants and help native habitats recover at the Chattahoochee Nature Center.",
+        "description": "A volunteer workday at the Chattahoochee Nature Center in Roswell. Volunteers work alongside staff to remove invasive plants and make room for native plants and wildlife. The Nature Center describes it as active, hands-on work, with no experience or tools needed; wear sturdy shoes and bring gloves if you have them.",
+        "image": null,
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Nature",
+          "Habitat restoration"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Chattahoochee Nature Center",
+        "venueName": "Chattahoochee Nature Center",
+        "address": "9135 Willeo Rd, Roswell, GA 30075",
+        "city": "Roswell",
+        "zip": "30075",
+        "lat": 34.0046,
+        "lng": -84.38101,
+        "locationPrecision": "place",
+        "minAge": 13,
+        "maxAge": null,
+        "recommendedMinAge": null,
+        "guardianRequiredUnder": 16,
+        "ageNote": "The Nature Center says this workday is for ages 13 and up, and volunteers younger than 16 must take part with adult supervision.",
+        "signup": {
+          "url": "https://chattnaturecenter.org/events/habitat-restoration",
+          "label": "See how to sign up",
+          "site": "the Nature Center's event page",
+          "note": "Sign-up is by email to the Nature Center's Volunteer Specialist. The event page has the address, and says how many people each workday is limited to."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Sign-up is by email and each workday has a limited number of places, so we can't confirm whether this date still has room. The Nature Center says to pick another date if yours is full."
+        },
+        "sourceUrl": "https://chattnaturecenter.org/events/habitat-restoration",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-15",
+        "kind": "event",
+        "startsAt": "2027-01-18T13:30:00.000Z",
+        "endsAt": "2027-01-18T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "chattahoochee-nature-center-events",
+        "key": "https://chattnaturecenter.org/events/habitat-restoration#2027-01-18",
+        "firstSeen": "2026-11-15"
+      }
+    },
+    {
+      "listing": {
+        "id": "chattahoochee-nature-center-habitat-restoration-workday-2027-02-20",
+        "title": "Habitat Restoration Workday",
+        "summary": "Remove invasive plants and help native habitats recover at the Chattahoochee Nature Center.",
+        "description": "A volunteer workday at the Chattahoochee Nature Center in Roswell. Volunteers work alongside staff to remove invasive plants and make room for native plants and wildlife. The Nature Center describes it as active, hands-on work, with no experience or tools needed; wear sturdy shoes and bring gloves if you have them.",
+        "image": null,
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Nature",
+          "Habitat restoration"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Chattahoochee Nature Center",
+        "venueName": "Chattahoochee Nature Center",
+        "address": "9135 Willeo Rd, Roswell, GA 30075",
+        "city": "Roswell",
+        "zip": "30075",
+        "lat": 34.0046,
+        "lng": -84.38101,
+        "locationPrecision": "place",
+        "minAge": 13,
+        "maxAge": null,
+        "recommendedMinAge": null,
+        "guardianRequiredUnder": 16,
+        "ageNote": "The Nature Center says this workday is for ages 13 and up, and volunteers younger than 16 must take part with adult supervision.",
+        "signup": {
+          "url": "https://chattnaturecenter.org/events/habitat-restoration",
+          "label": "See how to sign up",
+          "site": "the Nature Center's event page",
+          "note": "Sign-up is by email to the Nature Center's Volunteer Specialist. The event page has the address, and says how many people each workday is limited to."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Sign-up is by email and each workday has a limited number of places, so we can't confirm whether this date still has room. The Nature Center says to pick another date if yours is full."
+        },
+        "sourceUrl": "https://chattnaturecenter.org/events/habitat-restoration",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-15",
+        "kind": "event",
+        "startsAt": "2027-02-20T13:30:00.000Z",
+        "endsAt": "2027-02-20T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "chattahoochee-nature-center-events",
+        "key": "https://chattnaturecenter.org/events/habitat-restoration#2027-02-20",
+        "firstSeen": "2026-11-15"
+      }
     }
   ]
 }
