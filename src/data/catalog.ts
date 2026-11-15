@@ -29,6 +29,7 @@ const TIME_ZONE = "America/New_York";
 const VERIFIED_OCT_18_2026 = "2026-10-18";
 const CHECKED_OCT_19_2026 = "2026-10-19";
 const CHECKED_OCT_23_2026 = "2026-10-23";
+const VERIFIED_NOV_14_2026 = "2026-11-14";
 
 // VolunteerHub's robots.txt disallows automated visits to its shift calendars
 // (/vv2/), and they only render in a browser, so we can't confirm open shifts.
@@ -629,21 +630,6 @@ export const CATALOG: Opportunity[] = [
   }),
 
   treesAtlanta({
-    id: "trees-atlanta-north-buckhead-planting-2026-11-14",
-    title: "PLANTLANTA: Tree Planting in North Buckhead",
-    kind: "planting",
-    summary: "Plant 42 new trees in North Buckhead as part of Trees Atlanta's PLANTLANTA plantings.",
-    date: "2026-11-14",
-    path: "/get-involved/events/plantlanta-tree-planting-in-north-buckhead-a0VUd00000XjNK4MAN",
-    venueName: "North Buckhead neighborhood",
-    // Neighborhood-level location: the center of ZIP 30342.
-    lat: 33.8843,
-    lng: -84.375,
-    locationPrecision: "area",
-    image: `${TA_IMG}/2026/08/aecf3e7abd8fb13090a389783e0f1ee9.jpg/v:1-width:720-fit:contain/aecf3e7abd8fb13090a389783e0f1ee9.webp?signature=228ea4c1`,
-    spotsLeft: 31,
-  }),
-  treesAtlanta({
     id: "trees-atlanta-candler-park-planting-2026-11-21",
     title: "Tree Planting in Candler Park",
     kind: "planting",
@@ -843,6 +829,52 @@ export const CATALOG: Opportunity[] = [
         "FOCUS lists specific opportunities only inside its volunteer portal after you apply and log in, so we can't confirm what's open right now.",
     },
     sourceUrl: "https://focus-ga.org/getinvolved/volunteer/",
-    lastVerifiedAt: CHECKED_OCT_23_2026,
+    // Re-checked by hand on 2026-11-14: the page still states the ages, the
+    // background check, Extra Special Saturday and Camp Hollywood.
+    lastVerifiedAt: VERIFIED_NOV_14_2026,
+  }),
+
+  // -------------------------------------------------------------------------
+  // Added 2026-11-14. Verified on each organization's own pages that day.
+  // -------------------------------------------------------------------------
+
+  // Verified: https://keepnorthfultonbeautiful.org/volunteer (tasks, dress, school
+  // credit, age rules, hours) and the address in the site's footer.
+  ongoing({
+    id: "keep-north-fulton-beautiful-recycling-center",
+    title: "Recycling Center Volunteer",
+    summary: "Help customers recycle and sort materials at Keep North Fulton Beautiful's recycling center in Sandy Springs.",
+    description:
+      "Keep North Fulton Beautiful runs a recycling center on Morgan Falls Road. Volunteers guide customers to the right bin, help collect items, sort incoming recyclables, and bale cardboard and plastics. The work is outdoors, close to vehicles and machinery, so wear closed-toe shoes and clothes for the weather, and bring a marked water bottle. If your school needs proof of your hours, KNFB can provide a signed letter; ask your school's service coordinator how they want hours verified.",
+    category: "environment",
+    tags: ["Outdoors", "Recycling", "Service hours"],
+    schedule: "Monday–Saturday, 9 AM–5 PM (closed to the public on Wednesdays); closed Sundays and major holidays",
+    organizer: "Keep North Fulton Beautiful",
+    venueName: "Keep North Fulton Beautiful recycling center",
+    address: "470 Morgan Falls Rd, Sandy Springs, GA 30350",
+    city: "Sandy Springs",
+    zip: "30350",
+    // Not geocoded: this is the center of ZIP code 30350.
+    lat: 33.9803,
+    lng: -84.33,
+    locationPrecision: "area",
+    minAge: null,
+    guardianRequiredUnder: 17,
+    ageNote:
+      "KNFB says volunteers 16 and under need a chaperone who is 21 or older with them (one chaperone for every three), and volunteers aged 16–17 need a guardian to co-sign the liability waiver. It doesn't state a minimum age.",
+    signup: {
+      url: "https://keepnorthfultonbeautiful.org/volunteer",
+      label: "Register on KNFB's volunteer page",
+      site: "Keep North Fulton Beautiful's site",
+      note: "Fill out the volunteer registration and waiver form linked from KNFB's volunteer page. KNFB says times are flexible, and that it's closed when Fulton County Schools close for bad weather.",
+    },
+    availability: {
+      status: "unverified",
+      checkedAt: null,
+      detail:
+        "Volunteers register with a form and come during opening hours. KNFB doesn't publish open shifts, so there's nothing for us to confirm.",
+    },
+    sourceUrl: "https://keepnorthfultonbeautiful.org/volunteer",
+    lastVerifiedAt: VERIFIED_NOV_14_2026,
   }),
 ];

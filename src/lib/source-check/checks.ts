@@ -338,6 +338,25 @@ export interface CheckReport {
 export const HAND_CHECK_DUE_DAYS = 3;
 
 /**
+ * How far ahead the report warns that an ongoing role is about to be hidden because
+ * its details haven't been re-verified. Two weeks, so there's time to check by hand:
+ * until now the report only said so after the listing had already disappeared.
+ */
+export const DETAILS_DUE_DAYS = 14;
+
+/**
+ * When an ongoing role will be hidden for stale details, if that's within
+ * DETAILS_DUE_DAYS. Null for dated events (they end by themselves), for roles
+ * with no verification date (never hidden), and for ones already hidden.
+ */
+export function detailsDue(effective: Opportunity, now: Date): Date | null {
+  if (effective.kind !== "ongoing" || !effective.lastVerifiedAt) return null;
+  const hidden = new Date(checkedDate(effective.lastVerifiedAt).getTime() + REVERIFY_AFTER_DAYS * DAY_MS);
+  if (hidden <= now || hidden.getTime() - now.getTime() > DETAILS_DUE_DAYS * DAY_MS) return null;
+  return hidden;
+}
+
+/**
  * When a hand-checked status stops being shown as current, if that's within
  * HAND_CHECK_DUE_DAYS. Null when it isn't due: no checked status, already stale or
  * unconfirmed (reported elsewhere), or a dated event that ends before then. Only
@@ -457,6 +476,12 @@ export function buildReport(
         `${name(o.id)}: "${view.label}", last confirmed ${view.checkedOn}. Shown as "Openings not confirmed" from ${formatLongDate(dueAt, o.timeZone)} unless re-checked. Check the official sign-up page: ${o.signup.url}${source}`,
       );
     }
+    const hiddenAt = detailsDue(effective, now);
+    if (hiddenAt) {
+      due.push(
+        `${name(o.id)}: its details were last verified ${effective.lastVerifiedAt}. It will be hidden from ${formatLongDate(hiddenAt, o.timeZone)} unless they're re-checked. Check ${o.sourceUrl} and update lastVerifiedAt in catalog.ts.`,
+      );
+    }
     if (!detailsChecked.has(o.id) && o.collectionMethod === "collected") {
       // Not hand-checked: found and re-read by the weekly discovery run.
       manualOnly.push(`${name(o.id)}: details come from the weekly discovery run (src/data/collected.json), not from this check.`);
@@ -483,7 +508,7 @@ export function buildReport(
     `Most recent confirmation recorded in source-status.json: ${latest ?? "none yet"}.`,
     "",
     section("Needs review", actions, "Nothing needs review."),
-    section(`Due for a hand check (within ${HAND_CHECK_DUE_DAYS} days)`, due, "No hand checks due."),
+    section(`Due for a hand check (openings within ${HAND_CHECK_DUE_DAYS} days, details within ${DETAILS_DUE_DAYS})`, due, "No hand checks due."),
     section("Warnings: couldn't check or link changed (nothing was changed)", warnings, "No warnings."),
     section("Written to source-status.json", updates, "No changes."),
     section("Confirmed on the official page", confirmed, "Nothing confirmed this run."),

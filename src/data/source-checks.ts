@@ -105,6 +105,18 @@ export const PHRASE_CHECKS: PhraseCheck[] = [
     ],
   },
   {
+    name: "Keep North Fulton Beautiful volunteer page",
+    url: "https://keepnorthfultonbeautiful.org/volunteer",
+    listingIds: ["keep-north-fulton-beautiful-recycling-center"],
+    details: [
+      "Pitch in at the Recycling Center",
+      "Volunteers 16-17 of age must have a guardian co-sign a liability waiver",
+      "Volunteers 16 and under must also have a chaperone 21+ years old present",
+      "MONDAY-SATURDAY: 9AM-5PM",
+      "470 Morgan Falls Road",
+    ],
+  },
+  {
     name: "Foster Care Support Foundation volunteer page",
     url: "https://www.fostercares.org/volunteer",
     listingIds: ["foster-care-support-foundation-volunteer"],
@@ -160,6 +172,10 @@ export const MANUAL_AVAILABILITY: { host: string; reason: string }[] = [
   {
     host: "focus-ga.my.site.com",
     reason: "FOCUS lists opportunities only inside its volunteer portal after you log in.",
+  },
+  {
+    host: "keepnorthfultonbeautiful.org",
+    reason: "Volunteers register with a form and come during opening hours; KNFB doesn't publish open shifts.",
   },
   {
     host: "chattnaturecenter.org",

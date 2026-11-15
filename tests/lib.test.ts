@@ -384,6 +384,7 @@ describe("curated catalog", () => {
       "Dunwoody Nature Center": ["dunwoodynature.app.neoncrm.com"],
       "Foster Care Support Foundation": ["www.fostercares.org"],
       FOCUS: ["focus-ga.my.site.com"],
+      "Keep North Fulton Beautiful": ["keepnorthfultonbeautiful.org"],
     };
     for (const o of CATALOG) {
       const url = new URL(o.signup.url);
