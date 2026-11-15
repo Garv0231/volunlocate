@@ -3,6 +3,7 @@
 import { Clock, Pencil, Trash } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { Reveal } from "@/components/reveal";
 import { Select } from "@/components/select";
 import { button, size, textLink } from "@/components/ui";
 import { formatEntryDate, formatHours, type HourEntry, type SortOrder, sortEntries } from "@/lib/hours";
@@ -68,8 +69,8 @@ export function HourEntryList({
       </div>
 
       <div className="mt-4 space-y-4">
-        {groups.map((group) => (
-          <div key={group.key} className="rounded-card border border-line bg-surface shadow-card">
+        {groups.map((group, gi) => (
+          <Reveal key={group.key} when="always" index={gi} className="rounded-card border border-line bg-surface shadow-card">
             <h3 className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
               <span className="label-mono text-subtle">
                 {MONTHS[Number(group.key.slice(5, 7)) - 1]} {group.key.slice(0, 4)}
@@ -98,7 +99,7 @@ export function HourEntryList({
                 />
               ))}
             </ul>
-          </div>
+          </Reveal>
         ))}
       </div>
 

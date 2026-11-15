@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Explorer } from "@/components/explorer";
+import { RiseText } from "@/components/rise-text";
 import { ExplorerSkeleton } from "@/components/skeletons";
 import { site } from "@/config/site";
 import { canonical } from "@/lib/metadata";
@@ -20,12 +21,15 @@ export default function Home() {
         {/* On wide screens the subtitle sits beside the headline, so results start sooner. */}
         <section className="pt-8 pb-6 sm:pt-12 md:pb-8 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end lg:gap-12">
           <div>
-            <p className="label-mono text-subtle">{site.region}</p>
+            <p className="label-mono rise text-subtle">{site.region}</p>
             <h1 className="mt-3 max-w-3xl text-[2rem] leading-[1.08] font-bold tracking-[-0.03em] text-balance text-ink sm:text-5xl lg:text-[3.5rem]">
-              Find ways to give back, close to home.
+              <RiseText text="Find ways to give back, close to home." />
             </h1>
           </div>
-          <p className="mt-3 max-w-xl text-base text-pretty text-muted sm:mt-4 sm:text-lg lg:mt-0 lg:pb-1.5">
+          <p
+            className="rise mt-3 max-w-xl text-base text-pretty text-muted sm:mt-4 sm:text-lg lg:mt-0 lg:pb-1.5"
+            style={{ "--i": 5 } as React.CSSProperties}
+          >
             Browse upcoming volunteer opportunities for students, sorted by date and distance from
             your ZIP code.
           </p>

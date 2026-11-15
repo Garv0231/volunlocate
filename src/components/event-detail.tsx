@@ -17,6 +17,7 @@ import { AgeLabel } from "@/components/age-label";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { EventCover } from "@/components/event-cover";
 import { Notice } from "@/components/notice";
+import { Reveal } from "@/components/reveal";
 import { FavoriteButton } from "@/components/favorite-button";
 import { button } from "@/components/ui";
 import { site } from "@/config/site";
@@ -67,14 +68,14 @@ export function EventDetail({ id }: { id: string }) {
         {/* Full width on phones; a rounded frame from `sm` up. Desaturated when
             cancelled, like the event cards. */}
         <div
-          className={`relative -mx-4 aspect-[16/10] overflow-hidden bg-surface-muted sm:mx-0 sm:aspect-[21/9] sm:rounded-3xl lg:aspect-[4/3] ${
+          className={`rise relative -mx-4 aspect-[16/10] overflow-hidden bg-surface-muted sm:mx-0 sm:aspect-[21/9] sm:rounded-3xl lg:aspect-[4/3] ${
             event.isCancelled ? "grayscale" : ""
           }`}
         >
           <EventCover event={event} sizes="(min-width: 1024px) 600px, 100vw" priority showCredit />
         </div>
 
-        <div>
+        <div className="rise" style={{ "--i": 1 } as React.CSSProperties}>
           <p className="label-mono text-subtle">
             {categoryLabel(event.category)} · {event.kind === "event" ? "Dated event" : "Ongoing opportunity"}
           </p>
@@ -106,7 +107,7 @@ export function EventDetail({ id }: { id: string }) {
         </div>
       </header>
 
-      <section aria-labelledby="facts-heading" className="mt-10 lg:mt-14">
+      <Reveal as="section" when="always" aria-labelledby="facts-heading" className="mt-10 lg:mt-14">
         <h2 id="facts-heading" className="sr-only">
           Details
         </h2>
@@ -116,9 +117,9 @@ export function EventDetail({ id }: { id: string }) {
           <AgesTile event={event} />
           {model.showSignup && <OpeningsTile model={model} />}
         </dl>
-      </section>
+      </Reveal>
 
-      <section aria-labelledby="about-heading" className="mt-10 max-w-3xl lg:mt-14">
+      <Reveal as="section" when="always" index={1} aria-labelledby="about-heading" className="mt-10 max-w-3xl lg:mt-14">
         <h2 id="about-heading" className="label-mono text-subtle">
           About this opportunity
         </h2>
@@ -156,7 +157,7 @@ export function EventDetail({ id }: { id: string }) {
             </a>
           </p>
         </div>
-      </section>
+      </Reveal>
 
       {/* Phones and tablets: the sign-up action stays in reach while reading. */}
       {model.showSignup && (
