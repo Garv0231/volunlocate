@@ -11,6 +11,38 @@ export interface Exclusion {
 }
 
 export const EXCLUSIONS: Exclusion[] = [
+  // Researched on 2026-11-14.
+  {
+    name: "Atlanta Cleanup, December 19, 2026",
+    organizer: "Chattahoochee Riverkeeper",
+    url: "https://chattahoochee.org/event/atlanta-cleanup-25/",
+    reason:
+      "The event page says \"More details and registration information to come\": no cleanup site, ages or sign-up yet. Automatic discovery reports it for review each week.",
+  },
+  {
+    name: "Volunteer Orientation (monthly)",
+    organizer: "Chattahoochee Nature Center",
+    url: "https://chattnaturecenter.org/events/volunteer-orientation/",
+    reason: "An introduction to the volunteer program (ages 12+), not a service project. The Nature Center's volunteer listing covers how to join.",
+  },
+  {
+    name: "City event volunteering",
+    organizer: "City of Johns Creek",
+    url: "https://johnscreekga.gov/community/volunteer/",
+    reason: "Rechecked: the page now loads, but time slots are only listed inside the city's Rec1 system after creating an account, and no age policy is stated.",
+  },
+  {
+    name: "Recycling events, storm-drain marking, Adopt-a-Road and docent program",
+    organizer: "Keep North Fulton Beautiful",
+    url: "https://keepnorthfultonbeautiful.org/volunteer",
+    reason: "Sign-up is by email or through third-party listings, with no dates, ages or locations on the page. The recycling center role, which has all of these, is listed.",
+  },
+  {
+    name: "Trees Atlanta weekend projects at other parks (Kirkwood, Legacy Park, Sylvan Hills, Lake Claire and others)",
+    organizer: "Trees Atlanta",
+    url: "https://www.treesatlanta.org/get-involved/events/",
+    reason: "Their meeting places have no verified coordinates yet. Automatic discovery lists them for review; adding a place to PLACES in discovery-sources.ts lets them be proposed.",
+  },
   {
     name: "Puppy Socialization (ages 13–18 with a parent)",
     organizer: "Furkids",

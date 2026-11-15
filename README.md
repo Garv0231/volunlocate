@@ -205,6 +205,7 @@ Trees Atlanta event pages are checked for the event's title, date and time.
 | NFCC, ACFB, Furkids, Chattahoochee Nature Center | Automatic (ages, programs) | By hand: VolunteerHub disallows crawlers; Humanitru is a JavaScript app |
 | Meals by Grace (2) | By hand | Automatic, from the public sign-up calendar (see the exception below) |
 | LifeLine Animal Project | By hand: the site shows crawlers an anti-bot check | By hand: BetterImpact's application form has a `noindex, nofollow, noai` robots tag |
+| Keep North Fulton Beautiful | Automatic (age rules, hours, address) | By hand: volunteers register with a form; no shifts are published |
 | Dunwoody Nature Center, Foster Care Support Foundation | Automatic (ages, schedule, address) | By hand: Dunwoody's sign-up form loads with JavaScript; the foundation doesn't publish open shifts |
 | FOCUS | By hand: focus-ga.org refuses the checker's requests (HTTP 403) | By hand: opportunities are listed only inside its volunteer portal after you log in |
 
@@ -217,6 +218,12 @@ those timestamps on top of the hand-entered values in `catalog.ts`. A confirmati
 the status it confirmed, and never moves a newer hand check backwards. To avoid daily churn, a
 timestamp is rewritten only once it's a third of the way to going stale (10 days for waitlists and
 opening dates, 30 days for details). Re-running with the same evidence produces identical output.
+
+**Warnings before a listing is hidden.** Ongoing roles are hidden 90 days after their details were
+last verified. Roles whose pages are checked automatically get a fresh date every 30 days and never
+get close. The ones checked only by hand (Meals by Grace, LifeLine, FOCUS) do, so the report lists
+each role two weeks before it would be hidden, with its source link, under "Due for a hand check".
+That keeps the review issue open until someone re-checks the page and updates `lastVerifiedAt`.
 
 **What it never does.** It never changes a date, age, description, link or listing, never removes a
 listing, and never invents a replacement URL. Apart from the Meals by Grace calendar, it never

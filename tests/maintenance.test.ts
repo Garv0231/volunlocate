@@ -8,7 +8,7 @@ import { reviewItemCount } from "@/lib/automation/github-sync";
 import { availabilityView } from "@/lib/availability";
 import { catalogProblems } from "@/lib/catalog-rules";
 import { getEvents } from "@/lib/events";
-import { applyChecks, buildReport, handCheckDue, HAND_CHECK_DUE_DAYS, serializeStatus } from "@/lib/source-check/checks";
+import { applyChecks, buildReport, detailsDue, handCheckDue, HAND_CHECK_DUE_DAYS, serializeStatus } from "@/lib/source-check/checks";
 import { type FetchLike, type FetchOutcome, PoliteFetcher } from "@/lib/source-check/fetcher";
 import { checkLinks, collectLinks } from "@/lib/source-check/links";
 import { type SourceStatusFile, withSourceStatus } from "@/lib/source-status";
@@ -36,7 +36,29 @@ describe("due for a hand check", () => {
     assert.match(due, /"Sign-up open", last confirmed Monday, October 19, 2026/);
     assert.match(due, /from Monday, October 26, 2026 unless re-checked/);
     assert.ok(due.includes(candler.signup.url));
-    assert.match(report(now).markdown, /### Due for a hand check \(within 3 days\) \(\d+\)/);
+    assert.match(report(now).markdown, /### Due for a hand check \(openings within 3 days, details within 14\) \(\d+\)/);
+  });
+
+  test("warns two weeks before an ongoing role is hidden for stale details, not after", () => {
+    // LifeLine's details are hand-checked only (verified 2026-10-18), so it's hidden from Jan 16, 2027.
+    const lifeline = find("lifeline-fulton-county-animal-services");
+    assert.equal(lifeline.lastVerifiedAt, "2026-10-18");
+    const line = (now: string) => report(new Date(now)).due.find((d) => d.includes(lifeline.id) && d.includes("details"));
+    assert.equal(line("2026-12-20T12:00:00Z"), undefined, "more than two weeks out: nothing yet");
+    const due = line("2027-01-05T12:00:00Z");
+    assert.ok(due, "within two weeks: listed");
+    assert.match(due, /details were last verified 2026-10-18/);
+    assert.match(due, /hidden from Saturday, January 16, 2027 unless they're re-checked/);
+    assert.ok(due.includes(lifeline.sourceUrl));
+    assert.equal(detailsDue(lifeline, new Date("2027-01-20T12:00:00Z")), null, "already hidden: reported as hidden instead");
+  });
+
+  test("the details warning never applies to dated events or roles without a verification date", () => {
+    assert.equal(detailsDue(candler, new Date("2026-11-10T12:00:00Z")), null);
+    const role = find("focus-volunteer");
+    assert.equal(detailsDue({ ...role, lastVerifiedAt: null }, new Date("2027-02-05T12:00:00Z")), null);
+    // FOCUS was re-verified on 2026-11-14, so its clock runs to Feb 12, 2027.
+    assert.equal(detailsDue(role, new Date("2027-02-01T12:00:00Z"))?.toISOString().slice(0, 10), "2027-02-12");
   });
 
   test("includes the official source link when it differs from the sign-up page", () => {
