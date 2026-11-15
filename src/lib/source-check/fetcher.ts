@@ -64,7 +64,8 @@ const TEXT_TYPES = /^(text\/html|application\/xhtml\+xml|text\/plain)/i;
 const CHALLENGE = [
   /verifying that you are not a robot/i,
   /checking (if the site connection is secure|your browser)/i,
-  /<title>\s*(just a moment\.\.\.|attention required! \| cloudflare|access denied|bot verification)\s*<\/title>/i,
+  /<title>\s*(just a moment\.\.\.|one moment, please\.\.\.|attention required! \| cloudflare|access denied|bot verification)\s*<\/title>/i,
+  /please wait while your request is being verified/i,
   /window\._cf_chl_opt\b/,
   /geo\.captcha-delivery\.com\/captcha/i,
 ];

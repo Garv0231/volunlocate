@@ -170,6 +170,9 @@ describe("polite fetcher (mocked network)", () => {
     assert.equal(looksLikeChallenge('<script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script><h1>Volunteer</h1>'), false);
     assert.equal(looksLikeChallenge('<div class="g-recaptcha" data-sitekey="x"></div>'), false);
     assert.equal(looksLikeChallenge("<title>Just a moment...</title>"), true);
+    // The interstitial chattnaturecenter.org served on 2026-11-15 (HTTP 200, no captcha markup).
+    assert.equal(looksLikeChallenge("<html><head><title>One moment, please...</title></head><body><p>Please wait while your request is being verified...</p></body></html>"), true);
+    assert.equal(looksLikeChallenge("<title>Volunteer</title><p>One moment, please: our volunteer form is loading.</p>"), false);
   });
 
   test("retries a 503 once, then reports the error", async () => {

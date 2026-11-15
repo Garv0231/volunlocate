@@ -11,7 +11,7 @@
 // from the Meals by Grace sign-up calendar, and only when it's unambiguous. See README "Automatic checks".
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { CATALOG } from "@/data/catalog";
+import { LISTINGS as CATALOG } from "@/data/listings";
 import { ROBOTS_EXCEPTIONS } from "@/data/source-checks";
 import { catalogProblems } from "@/lib/catalog-rules";
 import { applyChecks, buildReport, runChecks, serializeStatus } from "@/lib/source-check/checks";

@@ -457,7 +457,10 @@ export function buildReport(
         `${name(o.id)}: "${view.label}", last confirmed ${view.checkedOn}. Shown as "Openings not confirmed" from ${formatLongDate(dueAt, o.timeZone)} unless re-checked. Check the official sign-up page: ${o.signup.url}${source}`,
       );
     }
-    if (!detailsChecked.has(o.id)) {
+    if (!detailsChecked.has(o.id) && o.collectionMethod === "collected") {
+      // Not hand-checked: found and re-read by the weekly discovery run.
+      manualOnly.push(`${name(o.id)}: details come from the weekly discovery run (src/data/collected.json), not from this check.`);
+    } else if (!detailsChecked.has(o.id)) {
       const why = MANUAL_DETAILS.find((m) => m.listingId === o.id)?.reason ?? "its official page isn't checked automatically.";
       manualOnly.push(`${name(o.id)}: details (ages, descriptions) are checked by hand; ${why}`);
     }
