@@ -193,9 +193,15 @@ export interface DiscoverySource {
  * says 1.46, but its Shape__Area of 44,804,306 sq ft is 1.61). Each neighborhood is
  * about 0.5–1.6 sq mi, so a site is within roughly a mile of its center.
  *
- * Not here on purpose: "Decatur" (Agnes Scott Greenspace). It may mean the City of
- * Decatur or the much larger area with Decatur mailing addresses, and the greenspace's
- * own location isn't published, so it waits in review.
+ * Agnes Scott Greenspace is matched by its own name only, never by Trees Atlanta's
+ * "Decatur" label: that label may also mean the much larger area with Decatur mailing
+ * addresses. Agnes Scott College says the greenspace is "the southern, undeveloped and
+ * open area of campus" (agnesscott.edu/arboretum/projects-programs.html) and that the
+ * college "sits on 100 acres within the City of Decatur" (agnesscott.edu/arboretum,
+ * both read 2026-11-24). Its center is the US Census Bureau's published centroid of
+ * the City of Decatur's official boundary (TIGERweb Incorporated Places, GEOID
+ * 1322052, 4.61 sq mi of land), which matches the polygon's computed centroid. The
+ * city is larger than these neighborhoods, so the site may be a mile or so away.
  */
 export const TREES_ATLANTA_AREAS: Area[] = [
   { names: ["Peoplestown"], label: "Peoplestown, Atlanta", lat: 33.72687, lng: -84.38664, source: "the center of the City of Atlanta's official Peoplestown neighborhood boundary" },
@@ -203,6 +209,13 @@ export const TREES_ATLANTA_AREAS: Area[] = [
   { names: ["Oakland City"], label: "Oakland City, Atlanta", lat: 33.7255, lng: -84.42675, source: "the center of the City of Atlanta's official Oakland City neighborhood boundary" },
   { names: ["East Atlanta"], label: "East Atlanta, Atlanta", lat: 33.73447, lng: -84.33616, source: "the center of the City of Atlanta's official East Atlanta neighborhood boundary" },
   { names: ["Lake Claire"], label: "Lake Claire, Atlanta", lat: 33.76532, lng: -84.32651, source: "the center of the City of Atlanta's official Lake Claire neighborhood boundary" },
+  {
+    names: ["Agnes Scott Greenspace"],
+    label: "Agnes Scott Greenspace, Decatur",
+    lat: 33.77102,
+    lng: -84.29621,
+    source: "the center of the City of Decatur's official boundary (the greenspace is on the south side of Agnes Scott College's campus in Decatur)",
+  },
 ];
 
 const RIVERKEEPER_YOUTH =

@@ -958,7 +958,7 @@ describe("location tiers in discovery", () => {
     assert.equal(findArea("Peoplestown", KFCB.areas ?? []), null);
   });
 
-  test("Trees Atlanta's real areas: official Atlanta neighborhood centers, and nothing for \"Decatur\" (2026-11-24)", async () => {
+  test("Trees Atlanta's real areas: official boundary centers, and nothing for a bare \"Decatur\" label (2026-11-24)", async () => {
     // As the real calendar lists them: the area label, or (Peoplestown) only the title.
     const real = await run({
       getter: pages({
@@ -980,14 +980,18 @@ describe("location tiers in discovery", () => {
       "Tree Planting in Vine City": [null, "Vine City, Atlanta", "area", 33.75907, -84.41014],
       "Tree Pruning in Oakland City": [null, "Oakland City, Atlanta", "area", 33.7255, -84.42675],
       "Tree Planting in East Atlanta": [null, "East Atlanta, Atlanta", "area", 33.73447, -84.33616],
+      "Forest Restoration in the Agnes Scott Greenspace": [null, "Agnes Scott Greenspace, Decatur", "area", 33.77102, -84.29621],
     });
     for (const l of proposed) {
-      assert.match(l.locationSource ?? "", /^the center of the City of Atlanta's official .+ neighborhood boundary$/, l.title);
+      assert.match(l.locationSource ?? "", /^the center of the City of (Atlanta's official .+ neighborhood boundary|Decatur's official boundary \(.+\))$/, l.title);
       assert.deepEqual(catalogProblems([l]), [], l.title);
     }
-    // "Decatur" is ambiguous (city or mailing area), so Agnes Scott Greenspace waits in review.
-    assert.equal(only(real, "review").candidate.title, "Forest Restoration in the Agnes Scott Greenspace");
+    assert.equal(decisions(real, "review").length, 0);
+    // A bare "Decatur" label can also mean the larger Decatur mailing area, so it
+    // never matches an area: only the greenspace's own name does.
     assert.equal(findArea("Decatur", TREES_ATLANTA_AREAS), null);
+    const elsewhere = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ slug: "forest-restoration-in-example-woods-a0V8", title: "Forest Restoration in Example Woods", when: "Sat Dec 12", time: "9am-12pm", area: "Decatur" }]) }) });
+    assert.equal(only(elsewhere, "review").decision.issues[0].code, "unknown-location");
     // A verified park in one of these neighborhoods is still listed at the park.
     assert.equal(findPlace("Lake Claire Park", TREES_ATLANTA_PLACES)?.precision, "place");
   });
