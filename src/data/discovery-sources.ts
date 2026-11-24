@@ -9,7 +9,8 @@
 // 3. Write `listing()` for the kinds of opportunity you've verified. It must only
 //    state facts the source (or the organization's policy page) states, in our own
 //    words. Return a string to send a kind you haven't verified to manual review.
-// 4. Add any places it names to PLACES, with coordinates you've checked.
+// 4. Add any places it names to the source's own `places`, with coordinates you've
+//    checked. They're matched only against that source's finds.
 // 5. Add a fixture and a test (tests/discovery.test.ts), then switch to "propose".
 //
 // Nothing here is published directly. Proposals go into src/data/collected.json
@@ -37,11 +38,13 @@ export interface Place {
 }
 
 /**
- * Places that sources name without an address, with coordinates checked by hand
- * (the same ones the curated catalog uses). A candidate at a place that isn't here
- * goes to manual review instead of getting a guessed location.
+ * Places Trees Atlanta's calendar names without an address, with coordinates
+ * checked by hand (the same ones the curated catalog uses). A candidate at a place
+ * that isn't here goes to manual review instead of getting a guessed location.
+ * Only Trees Atlanta's finds are matched against these: another organization's
+ * "Legacy Park" may be a different park.
  */
-export const PLACES: Place[] = [
+export const TREES_ATLANTA_PLACES: Place[] = [
   { names: ["Candler Park"], venueName: "Candler Park", address: null, city: "Atlanta", zip: null, lat: 33.76839, lng: -84.33768, precision: "place" },
   { names: ["Underwood Hills Park", "Underwood Hills"], venueName: "Underwood Hills Park", address: null, city: "Atlanta", zip: null, lat: 33.80594, lng: -84.41632, precision: "place" },
   { names: ["Grant Park"], venueName: "Grant Park", address: null, city: "Atlanta", zip: null, lat: 33.73586, lng: -84.37093, precision: "place" },
@@ -108,6 +111,13 @@ export interface DiscoverySource {
   maxMiles: number;
   /** Used when every opportunity from this source is at one address. */
   fixedLocation?: Place;
+  /**
+   * Places this source names without coordinates, checked by hand. Only this
+   * source's finds are matched against them, so the same name on another
+   * organization's page never gets these coordinates. Without a match (or without
+   * this list), a find with no coordinates of its own goes to manual review.
+   */
+  places?: Place[];
   /** How the first part of a listing's ID is formed, e.g. "trees-atlanta". */
   idPrefix: string;
   /** "propose": valid finds may be proposed as listings. "review-only": they're only reported. */
@@ -171,6 +181,7 @@ export const SOURCES: DiscoverySource[] = [
     include: /\bcategories: [^.]*\bvolunteer\b/i,
     weekendsOnly: true,
     maxMiles: 32,
+    places: TREES_ATLANTA_PLACES,
     idPrefix: "trees-atlanta",
     mode: "propose",
     signupOnEventPage: true,

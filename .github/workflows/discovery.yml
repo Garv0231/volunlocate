@@ -138,7 +138,7 @@ jobs:
             {
               echo "Automatic discovery found $actions thing(s) for a person to look at ([latest run]($RUN_URL)): finds it couldn't validate, new program names, or sources that failed or changed. This issue is updated by every run and closed automatically when nothing needs attention."
               echo
-              echo "To clear an item: add the place to \`PLACES\` or the kind of event to the source's \`listing()\` in \`src/data/discovery-sources.ts\` (so it can be proposed), or add a rule to \`src/data/discovery-ignore.ts\` (so it's left out)."
+              echo "To clear an item: add the place to the source's \`places\` or the kind of event to the source's \`listing()\` in \`src/data/discovery-sources.ts\` (so it can be proposed), or add a rule to \`src/data/discovery-ignore.ts\` (so it's left out)."
               echo
               cat "$RUNNER_TEMP/report.md"
             } > "$RUNNER_TEMP/issue-body.md"

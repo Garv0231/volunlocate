@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { CATALOG } from "@/data/catalog";
 import { COLLECTED, COLLECTED_ENTRIES } from "@/data/collected";
 import { IGNORED } from "@/data/discovery-ignore";
-import { type DiscoverySource, PLACES, REGION_CENTER, ROLE_WATCHES, SOURCES } from "@/data/discovery-sources";
+import { type DiscoverySource, REGION_CENTER, ROLE_WATCHES, SOURCES, TREES_ATLANTA_PLACES } from "@/data/discovery-sources";
 import { distanceMiles } from "@/lib/geo";
 import { LISTINGS } from "@/data/listings";
 import { manualAvailabilityReason } from "@/data/source-checks";
@@ -462,8 +462,8 @@ describe("discovery run: what is held back", () => {
     const result = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ ...PLANTING, slug: "sylvan-a0V5", title: "Tree Planting in Sylvan Hills", area: "Sylvan Hills" }]) }) });
     const issue = only(result, "review").decision.issues[0];
     assert.equal(issue.code, "unknown-location");
-    assert.match(issue.message, /"Sylvan Hills" isn't on the verified place list/);
-    assert.ok(!PLACES.some((p) => p.names.includes("Sylvan Hills")));
+    assert.match(issue.message, /"Sylvan Hills" isn't among the verified places for Trees Atlanta events calendar/);
+    assert.ok(!TREES_ATLANTA_PLACES.some((p) => p.names.includes("Sylvan Hills")));
   });
 
   test("a place is identified by the venue's own name, never by the area label (Goldsboro Park, 2026-11-23)", async () => {
@@ -473,12 +473,12 @@ describe("discovery run: what is held back", () => {
     const result = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([unverified]) }) });
     const issue = only(result, "review").decision.issues[0];
     assert.equal(issue.code, "unknown-location");
-    assert.match(issue.message, /"Example Park" isn't on the verified place list/);
+    assert.match(issue.message, /"Example Park" isn't among the verified places for Trees Atlanta events calendar/);
     assert.equal(result.collected.listings.length, 0, "never listed with Candler Park's name or coordinates");
     // A trailing note doesn't hide a verified venue, and the area label alone still identifies nothing.
-    assert.equal(findPlace("Grant Park (New Time)")?.venueName, "Grant Park");
-    assert.equal(findPlace("Example Park"), null);
-    assert.equal(findPlace("Candler Park Neighborhood"), null);
+    assert.equal(findPlace("Grant Park (New Time)", TREES_ATLANTA_PLACES)?.venueName, "Grant Park");
+    assert.equal(findPlace("Example Park", TREES_ATLANTA_PLACES), null);
+    assert.equal(findPlace("Candler Park Neighborhood", TREES_ATLANTA_PLACES), null);
   });
 
   test("now that Goldsboro Park is verified, it's listed with its own name and coordinates, not Candler Park's", async () => {
@@ -488,7 +488,7 @@ describe("discovery run: what is held back", () => {
     assert.ok(listing, "proposed");
     assert.equal(listing.venueName, "Goldsboro Park");
     assert.deepEqual([listing.lat, listing.lng, listing.locationPrecision], [33.77038, -84.34326, "place"]);
-    const candler = findPlace("Candler Park")!;
+    const candler = findPlace("Candler Park", TREES_ATLANTA_PLACES)!;
     assert.notDeepEqual([listing.lat, listing.lng], [candler.lat, candler.lng]);
     assert.deepEqual(catalogProblems([listing]), []);
   });
@@ -505,21 +505,43 @@ describe("discovery run: what is held back", () => {
       ["Goldsboro Park", "Goldsboro Park", "Atlanta"],
     ];
     for (const [name, venue, city] of expected) {
-      const place = findPlace(name);
+      const place = findPlace(name, TREES_ATLANTA_PLACES);
       assert.equal(place?.venueName, venue, name);
       assert.equal(place?.city, city, name);
     }
     // Left out on purpose: no verified location yet. A bare "Williams Park" isn't AD Williams Park.
-    for (const name of ["Frazer Forest", "Agnes Scott Greenspace", "Chosewood Park", "Williams Park"]) assert.equal(findPlace(name), null, name);
+    for (const name of ["Frazer Forest", "Agnes Scott Greenspace", "Chosewood Park", "Williams Park"]) assert.equal(findPlace(name, TREES_ATLANTA_PLACES), null, name);
   });
 
-  test("every verified place has a unique name, and is in range of the region", () => {
-    const keys = PLACES.flatMap((p) => p.names.map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()));
-    assert.equal(new Set(keys).size, keys.length, "a name that matches two places would make the match arbitrary");
-    for (const p of PLACES) {
-      assert.ok(distanceMiles(REGION_CENTER, p) <= 40, `${p.venueName} is ${distanceMiles(REGION_CENTER, p).toFixed(1)} miles out`);
-      assert.equal(new Set(PLACES.filter((q) => q.lat === p.lat && q.lng === p.lng)).size, 1, `${p.venueName} shares coordinates with another place`);
+  test("every source's verified places have unique names, and are in range of the region", () => {
+    const withPlaces = SOURCES.filter((s) => s.places?.length);
+    assert.ok(withPlaces.some((s) => s.id === "trees-atlanta-calendar"));
+    for (const { id, places = [] } of withPlaces) {
+      const keys = places.flatMap((p) => p.names.map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()));
+      assert.equal(new Set(keys).size, keys.length, `${id}: a name that matches two places would make the match arbitrary`);
+      for (const p of places) {
+        assert.ok(distanceMiles(REGION_CENTER, p) <= 40, `${p.venueName} is ${distanceMiles(REGION_CENTER, p).toFixed(1)} miles out`);
+        assert.equal(places.filter((q) => q.lat === p.lat && q.lng === p.lng).length, 1, `${p.venueName} shares coordinates with another place`);
+      }
     }
+  });
+
+  test("places are per source: another organization's \"Legacy Park\" never gets Trees Atlanta's coordinates", async () => {
+    // A Keep Forsyth County Beautiful cleanup at a "Legacy Park", with no coordinates or
+    // address on the page. Trees Atlanta's Legacy Park is in Decatur; this one may not be.
+    const origin = "https://www.keepforsythcountybeautiful.org";
+    const cleanup = wixEvent("community-action-crew-litter-clean-up-16", "Community Action Crew- Litter Clean Up", "2027-01-12T18:00:00.000Z", "2027-01-12T20:00:00.000Z", {
+      location: { name: "Legacy Park", tbd: false },
+    });
+    const result = await run({ sources: [KFCB], getter: pages({ [KFCB.url]: wixEventsPage(origin, [cleanup]) }) });
+    const issue = only(result, "review").decision.issues[0];
+    assert.equal(issue.code, "unknown-location");
+    assert.match(issue.message, /"Legacy Park" isn't among the verified places for Keep Forsyth County Beautiful events/);
+    assert.equal(result.collected.listings.length, 0, "never listed at Decatur's Legacy Park");
+    // The same name still finds Trees Atlanta's own park, and only from its own list.
+    assert.equal(findPlace("Legacy Park", TREES_ATLANTA_PLACES)?.city, "Decatur");
+    assert.equal(findPlace("Legacy Park", KFCB.places ?? []), null);
+    assert.equal(findPlace("Legacy Park", []), null);
   });
 
   test("only Community Action Crew cleanups get cleanup wording (Anti-Litter TikToks, 2026-11-23)", async () => {

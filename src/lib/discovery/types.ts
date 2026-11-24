@@ -23,7 +23,7 @@ export interface CandidateLocation {
   zip: string | null;
   lat: number | null;
   lng: number | null;
-  /** Where the coordinates came from: the source's own data, or our verified place list. */
+  /** Where the coordinates came from: the source's own data, or the source's verified places. */
   from: "source" | "places" | null;
   precision: LocationPrecision | null;
 }
