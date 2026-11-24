@@ -2,6 +2,234 @@
   "listings": [
     {
       "listing": {
+        "id": "trees-atlanta-forest-restoration-in-lake-claire-park-2026-11-28",
+        "title": "Forest Restoration in Lake Claire Park",
+        "summary": "Help restore the forest in Lake Claire Park with Trees Atlanta.",
+        "description": "Forest Restoration in Lake Claire Park is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says most of its forest restoration projects are best for ages 12 and up. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/09/5170e8afebfa095c40df638a424799e7.jpg/v:1-width:720-fit:contain/5170e8afebfa095c40df638a424799e7.webp?signature=3bfe2898",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-lake-claire-park-a0VUd00000XtSDcMAN"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Forest restoration"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": "Lake Claire Park",
+        "address": null,
+        "city": "Atlanta",
+        "zip": null,
+        "lat": 33.76603,
+        "lng": -84.32628,
+        "locationPrecision": "place",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": 12,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-lake-claire-park-a0VUd00000XtSDcMAN",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-lake-claire-park-a0VUd00000XtSDcMAN",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-23",
+        "kind": "event",
+        "startsAt": "2026-11-28T14:00:00.000Z",
+        "endsAt": "2026-11-28T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-lake-claire-park-a0VUd00000XtSDcMAN",
+        "firstSeen": "2026-11-23"
+      }
+    },
+    {
+      "listing": {
+        "id": "trees-atlanta-tree-planting-in-ad-williams-park-2026-11-28",
+        "title": "Tree Planting in AD Williams Park",
+        "summary": "Plant new trees in AD Williams Park with Trees Atlanta.",
+        "description": "Tree Planting in AD Williams Park is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says tree planting can be physically challenging, and that volunteers under 16 need a lot of help from adults to dig the holes. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/09/3e4a5e708cb4534c56c488d1cebd01f8.jpg/v:1-width:720-fit:contain/3e4a5e708cb4534c56c488d1cebd01f8.webp?signature=aaab2df7",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-ad-williams-park-a0VUd00000Y7hfnMAB"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Tree planting"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": "AD Williams Park",
+        "address": null,
+        "city": "Atlanta",
+        "zip": null,
+        "lat": 33.78667,
+        "lng": -84.47735,
+        "locationPrecision": "place",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": null,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-ad-williams-park-a0VUd00000Y7hfnMAB",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-ad-williams-park-a0VUd00000Y7hfnMAB",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-23",
+        "kind": "event",
+        "startsAt": "2026-11-28T14:00:00.000Z",
+        "endsAt": "2026-11-28T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-ad-williams-park-a0VUd00000Y7hfnMAB",
+        "firstSeen": "2026-11-23"
+      }
+    },
+    {
+      "listing": {
+        "id": "trees-atlanta-forest-restoration-in-connally-family-cemetery-2026-12-05",
+        "title": "Forest Restoration in Connally Family Cemetery",
+        "summary": "Help restore the forest in Connally Family Cemetery with Trees Atlanta.",
+        "description": "Forest Restoration in Connally Family Cemetery is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says most of its forest restoration projects are best for ages 12 and up. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/10/257ae7ab45a6809bcdd2627b1d44907f.jpg/v:1-width:720-fit:contain/257ae7ab45a6809bcdd2627b1d44907f.webp?signature=0f565d56",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-connally-family-cemetery-a0VUd00000YwLenMAF"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Forest restoration"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": "Connally Family Cemetery",
+        "address": null,
+        "city": "East Point",
+        "zip": null,
+        "lat": 33.69255,
+        "lng": -84.46332,
+        "locationPrecision": "place",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": 12,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-connally-family-cemetery-a0VUd00000YwLenMAF",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-connally-family-cemetery-a0VUd00000YwLenMAF",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-23",
+        "kind": "event",
+        "startsAt": "2026-12-05T14:00:00.000Z",
+        "endsAt": "2026-12-05T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-connally-family-cemetery-a0VUd00000YwLenMAF",
+        "firstSeen": "2026-11-23"
+      }
+    },
+    {
+      "listing": {
+        "id": "trees-atlanta-forest-restoration-in-legacy-park-2026-12-05",
+        "title": "Forest Restoration in Legacy Park",
+        "summary": "Help restore the forest in Legacy Park with Trees Atlanta.",
+        "description": "Forest Restoration in Legacy Park is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says most of its forest restoration projects are best for ages 12 and up. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/10/c18a5f3a47369f5be29a61f3436c69a0.jpg/v:1-width:720-fit:contain/c18a5f3a47369f5be29a61f3436c69a0.webp?signature=7108fc9a",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-legacy-park-a0VUd00000YQUi1MAH"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Forest restoration"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": "Legacy Park",
+        "address": null,
+        "city": "Decatur",
+        "zip": null,
+        "lat": 33.76785,
+        "lng": -84.27961,
+        "locationPrecision": "place",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": 12,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-legacy-park-a0VUd00000YQUi1MAH",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-legacy-park-a0VUd00000YQUi1MAH",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-23",
+        "kind": "event",
+        "startsAt": "2026-12-05T14:00:00.000Z",
+        "endsAt": "2026-12-05T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-legacy-park-a0VUd00000YQUi1MAH",
+        "firstSeen": "2026-11-23"
+      }
+    },
+    {
+      "listing": {
         "id": "chattahoochee-nature-center-habitat-restoration-workday-2026-12-12",
         "title": "Habitat Restoration Workday",
         "summary": "Remove invasive plants and help native habitats recover at the Chattahoochee Nature Center.",
@@ -51,6 +279,177 @@
         "sourceId": "chattahoochee-nature-center-events",
         "key": "https://chattnaturecenter.org/events/habitat-restoration#2026-12-12",
         "firstSeen": "2026-11-15"
+      }
+    },
+    {
+      "listing": {
+        "id": "trees-atlanta-forest-restoration-in-brownwood-park-2026-12-12",
+        "title": "Forest Restoration in Brownwood Park",
+        "summary": "Help restore the forest in Brownwood Park with Trees Atlanta.",
+        "description": "Forest Restoration in Brownwood Park is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says most of its forest restoration projects are best for ages 12 and up. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/10/2a2d8ef1a848643624e8b6fc8f4ab984.jpg/v:1-width:720-fit:contain/2a2d8ef1a848643624e8b6fc8f4ab984.webp?signature=cdaf627a",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-brownwood-park-a0VUd00000YbeanMAB"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Forest restoration"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": "Brownwood Park",
+        "address": null,
+        "city": "Atlanta",
+        "zip": null,
+        "lat": 33.73762,
+        "lng": -84.34692,
+        "locationPrecision": "place",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": 12,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-brownwood-park-a0VUd00000YbeanMAB",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-brownwood-park-a0VUd00000YbeanMAB",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-23",
+        "kind": "event",
+        "startsAt": "2026-12-12T14:00:00.000Z",
+        "endsAt": "2026-12-12T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-brownwood-park-a0VUd00000YbeanMAB",
+        "firstSeen": "2026-11-23"
+      }
+    },
+    {
+      "listing": {
+        "id": "trees-atlanta-forest-restoration-in-legacy-park-2026-12-12",
+        "title": "Forest Restoration in Legacy Park",
+        "summary": "Help restore the forest in Legacy Park with Trees Atlanta.",
+        "description": "Forest Restoration in Legacy Park is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says most of its forest restoration projects are best for ages 12 and up. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/10/32d5beccc079fe7acc4c27bfe913ad75.jpg/v:1-width:720-fit:contain/32d5beccc079fe7acc4c27bfe913ad75.webp?signature=04ea401e",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-legacy-park-a0VUd00000YQRCKMA5"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Forest restoration"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": "Legacy Park",
+        "address": null,
+        "city": "Decatur",
+        "zip": null,
+        "lat": 33.76785,
+        "lng": -84.27961,
+        "locationPrecision": "place",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": 12,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-legacy-park-a0VUd00000YQRCKMA5",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-legacy-park-a0VUd00000YQRCKMA5",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-23",
+        "kind": "event",
+        "startsAt": "2026-12-12T14:00:00.000Z",
+        "endsAt": "2026-12-12T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-legacy-park-a0VUd00000YQRCKMA5",
+        "firstSeen": "2026-11-23"
+      }
+    },
+    {
+      "listing": {
+        "id": "trees-atlanta-tree-planting-in-goldsboro-park-2026-12-12",
+        "title": "Tree Planting in Goldsboro Park",
+        "summary": "Plant new trees in Goldsboro Park with Trees Atlanta.",
+        "description": "Tree Planting in Goldsboro Park is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says tree planting can be physically challenging, and that volunteers under 16 need a lot of help from adults to dig the holes. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/09/524cd84f50fc596d1bcf0f80b511f619.jpg/v:1-width:720-fit:contain/524cd84f50fc596d1bcf0f80b511f619.webp?signature=fe28fe07",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-goldsboro-park-a0VUd00000Y90bVMAR"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Tree planting"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": "Goldsboro Park",
+        "address": null,
+        "city": "Atlanta",
+        "zip": null,
+        "lat": 33.77038,
+        "lng": -84.34326,
+        "locationPrecision": "place",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": null,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-goldsboro-park-a0VUd00000Y90bVMAR",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-goldsboro-park-a0VUd00000Y90bVMAR",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-23",
+        "kind": "event",
+        "startsAt": "2026-12-12T14:00:00.000Z",
+        "endsAt": "2026-12-12T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-goldsboro-park-a0VUd00000Y90bVMAR",
+        "firstSeen": "2026-11-23"
       }
     },
     {
