@@ -25,7 +25,7 @@ import { useNow } from "@/hooks/use-now";
 import { supervisionLabel } from "@/lib/age";
 import { checkedDate } from "@/lib/availability";
 import { categoryLabel } from "@/lib/categories";
-import { locationPrecisionNote } from "@/lib/display";
+import { LOCATION_NOT_ANNOUNCED, locationPrecisionNote } from "@/lib/display";
 import { eventDetailModel, type EventDetailModel } from "@/lib/event-detail";
 import { getEventById } from "@/lib/events";
 import { filtersToQuery, parseFilters } from "@/lib/filters";
@@ -257,6 +257,7 @@ function WhereTile({ event, distanceLabel }: { event: Opportunity; distanceLabel
   const precisionNote = locationPrecisionNote(event);
   return (
     <Tile icon={MapPin} label="Where">
+      {event.locationPrecision === "undisclosed" && <span className="block font-medium">{LOCATION_NOT_ANNOUNCED}</span>}
       {event.venueName && <span className="block font-medium">{event.venueName}</span>}
       <span className="block text-muted">{event.address ?? event.city}</span>
       {distanceLabel && (

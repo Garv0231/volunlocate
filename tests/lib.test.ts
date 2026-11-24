@@ -9,9 +9,9 @@ import {
   canSignUp,
   signupAction,
 } from "@/lib/availability";
-import { availabilityProblems, catalogProblems, isAllowedImageUrl } from "@/lib/catalog-rules";
+import { availabilityProblems, catalogProblems, isAllowedImageUrl, locationProblems } from "@/lib/catalog-rules";
 import type { CategoryId } from "@/lib/categories";
-import { eventWhen, locationSummary } from "@/lib/display";
+import { eventWhen, locationPrecisionNote, locationSummary } from "@/lib/display";
 import { parseFavorites, toggleFavorite } from "@/lib/favorites";
 import {
   applyFilters,
@@ -338,6 +338,44 @@ describe("multi-day events (regression: shown with start date only and dropped b
   });
 });
 
+describe("location tiers", () => {
+  const NOTE = "Sent to registered volunteers a week before.";
+  const SOURCE = "the center of ZIP code 30075";
+
+  test("exact and venue locations need coordinates", () => {
+    assert.deepEqual(locationProblems(makeEvent()), []);
+    assert.deepEqual(locationProblems(makeEvent({ locationPrecision: "place" })), []);
+    assert.match(locationProblems(makeEvent({ lat: null, lng: null })).join(), /address listings need coordinates/);
+    assert.match(locationProblems(makeEvent({ lng: null })).join(), /both be set or both be null/);
+  });
+
+  test("an approximate location must say which official boundary its coordinates are the center of", () => {
+    assert.deepEqual(locationProblems(makeEvent({ locationPrecision: "area", locationSource: SOURCE })), []);
+    assert.match(locationProblems(makeEvent({ locationPrecision: "area" })).join(), /need a locationSource/);
+    assert.match(locationProblems(makeEvent({ locationPrecision: "area", locationSource: "  " })).join(), /need a locationSource/);
+    assert.match(locationProblems(makeEvent({ locationSource: SOURCE })).join(), /only for "area"/);
+  });
+
+  test("a site that isn't announced never has coordinates, and says what the organizer states", () => {
+    const unannounced = { locationPrecision: "undisclosed" as const, lat: null, lng: null, locationNote: NOTE };
+    assert.deepEqual(locationProblems(makeEvent(unannounced)), []);
+    assert.match(locationProblems(makeEvent({ ...unannounced, lat: 33.75, lng: -84.39 })).join(), /undisclosed listings never have coordinates/);
+    assert.match(locationProblems(makeEvent({ ...unannounced, locationNote: undefined })).join(), /need a locationNote/);
+    assert.match(locationProblems(makeEvent({ locationNote: NOTE })).join(), /only for "undisclosed"/);
+  });
+
+  test("multi-site programs never have coordinates (unchanged)", () => {
+    assert.deepEqual(locationProblems(makeEvent({ locationPrecision: "multiple", lat: null, lng: null })), []);
+    assert.match(locationProblems(makeEvent({ locationPrecision: "multiple" })).join(), /multiple listings never have coordinates/);
+  });
+
+  test("every approximate listing in the catalog says where its coordinates come from", () => {
+    const approximate = CATALOG.filter((o) => o.locationPrecision === "area");
+    assert.ok(approximate.length >= 2);
+    for (const o of approximate) assert.match(o.locationSource ?? "", /^the center of ZIP code \d{5}\b/, o.id);
+  });
+});
+
 describe("curated catalog", () => {
   const VERIFIED_ON = new Date("2026-10-18T23:59:00-04:00");
 
@@ -528,11 +566,28 @@ describe("listing labels", () => {
     assert.equal(guardianLabel(null), null);
   });
 
-  test("location summaries flag approximate and multi-site locations", () => {
+  test("location summaries flag approximate, unannounced and multi-site locations", () => {
     assert.equal(locationSummary(makeEvent({ locationPrecision: "multiple" }), null), "Multiple locations");
-    assert.equal(locationSummary(makeEvent({ locationPrecision: "area" }), 6.2), "About 6 mi · Roswell");
+    // Approximate: "About", and always labeled, with or without a ZIP code.
+    const area = makeEvent({ locationPrecision: "area", locationSource: "the center of ZIP code 30075" });
+    assert.equal(locationSummary(area, 6.2), "About 6 mi · Roswell · Approximate location");
+    assert.equal(locationSummary(area, null), "Roswell · Approximate location");
+    // Unannounced: never a distance, even if one were passed in.
+    const unannounced = makeEvent({ locationPrecision: "undisclosed", lat: null, lng: null, city: "Usually inside I-285", locationNote: "Sent to registered volunteers a week before." });
+    assert.equal(locationSummary(unannounced, null), "Location shared after sign-up · Usually inside I-285");
+    assert.equal(locationSummary(unannounced, 3), "Location shared after sign-up · Usually inside I-285");
+    // Exact and venue locations aren't flagged.
     assert.equal(locationSummary(makeEvent(), 6.2), "6 mi · Roswell");
+    assert.equal(locationSummary(makeEvent({ locationPrecision: "place" }), 6.2), "6 mi · Roswell");
     assert.equal(locationSummary(makeEvent(), null), "Roswell");
+  });
+
+  test("the detail page explains approximate and unannounced locations in the source's terms", () => {
+    const area = locationPrecisionNote(makeEvent({ locationPrecision: "area", locationSource: "the center of ZIP code 30075" }));
+    assert.match(area ?? "", /^Approximate location: the map point is the center of ZIP code 30075, so the distance is approximate\./);
+    const unannounced = locationPrecisionNote(makeEvent({ locationPrecision: "undisclosed", lat: null, lng: null, locationNote: "Sent to registered volunteers a week before." }));
+    assert.equal(unannounced, "Sent to registered volunteers a week before. No distance is shown until the site is announced.");
+    assert.equal(locationPrecisionNote(makeEvent()), null);
   });
 });
 

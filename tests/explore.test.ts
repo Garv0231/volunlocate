@@ -10,6 +10,7 @@ import {
   parseFilters,
   patchQuery,
   type Filters,
+  unannouncedHiddenByRadius,
 } from "@/lib/filters";
 import { makeEvent, makeOngoing } from "./fixtures/opportunities";
 
@@ -165,5 +166,43 @@ describe("URLs keep parameters that aren't filters", () => {
     assert.equal(patchQuery("age=99&radius=7&x=1", {}), "x=1", "invalid values are dropped as before");
     assert.equal(patchQuery("cat=hunger&x=1", { categories: ["animals"] }), "cat=animals&x=1");
     assert.equal(patchQuery("zip=30009&page=3&x=1", { age: 14 }), "zip=30009&age=14&x=1", "back to page 1");
+  });
+});
+
+describe("events whose site isn't announced", () => {
+  // A cleanup whose site is sent to registered volunteers: no coordinates, ever.
+  const unannounced = makeEvent({
+    id: "river-unannounced",
+    category: "environment",
+    lat: null,
+    lng: null,
+    locationPrecision: "undisclosed",
+    city: "Usually inside I-285",
+    locationNote: "Sent to registered volunteers a week before.",
+  });
+  const events = [...EVENTS, unannounced];
+  const within = { ...DEFAULT_FILTERS, zip: "30075", radius: 15 } satisfies Filters;
+  const ids = (filters: Filters, origin: typeof ROSWELL | null) => applyFilters(events, filters, origin, NOW).map((r) => r.event.id);
+
+  test("a distance search never counts them as nearby, but says how many it left out", () => {
+    assert.ok(!ids(within, ROSWELL).includes(unannounced.id));
+    assert.equal(unannouncedHiddenByRadius(events, within, ROSWELL, NOW), 1);
+    // Other filters still apply to the count.
+    assert.equal(unannouncedHiddenByRadius(events, { ...within, categories: ["hunger"] }, ROSWELL, NOW), 0);
+  });
+
+  test("with any distance, or no ZIP code, they're shown, after every located listing when sorted by distance", () => {
+    const any = { ...within, radius: null, sort: "nearest" } satisfies Filters;
+    const shown = applyFilters(events, any, ROSWELL, NOW);
+    assert.equal(shown.at(-1)?.event.id, unannounced.id);
+    assert.equal(shown.at(-1)?.distance, null);
+    assert.equal(unannouncedHiddenByRadius(events, any, ROSWELL, NOW), 0);
+    assert.ok(ids(DEFAULT_FILTERS, null).includes(unannounced.id));
+    assert.equal(unannouncedHiddenByRadius(events, DEFAULT_FILTERS, null, NOW), 0);
+  });
+
+  test("multi-site programs are still shown inside a distance search (unchanged)", () => {
+    const multi = makeEvent({ id: "multi", lat: null, lng: null, locationPrecision: "multiple" });
+    assert.ok(applyFilters([multi], within, ROSWELL, NOW).some((r) => r.event.id === "multi"));
   });
 });

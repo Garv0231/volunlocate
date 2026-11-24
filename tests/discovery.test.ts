@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { CATALOG } from "@/data/catalog";
 import { COLLECTED, COLLECTED_ENTRIES } from "@/data/collected";
 import { IGNORED } from "@/data/discovery-ignore";
-import { type DiscoverySource, REGION_CENTER, ROLE_WATCHES, SOURCES, TREES_ATLANTA_PLACES } from "@/data/discovery-sources";
+import { type Area, type DiscoverySource, REGION_CENTER, ROLE_WATCHES, SOURCES, TREES_ATLANTA_AREAS, TREES_ATLANTA_PLACES } from "@/data/discovery-sources";
 import { distanceMiles } from "@/lib/geo";
 import { LISTINGS } from "@/data/listings";
 import { manualAvailabilityReason } from "@/data/source-checks";
@@ -11,16 +11,18 @@ import { catalogProblems } from "@/lib/catalog-rules";
 import { readAges } from "@/lib/discovery/ages";
 import { parseDateLine, parseTimeRange, resolveDate } from "@/lib/discovery/dates";
 import { extractJsonLdEvents } from "@/lib/discovery/extract/jsonld";
+import { extractEventPageText } from "@/lib/discovery/extract/event-page";
 import { extractMecEventPage } from "@/lib/discovery/extract/mec";
 import { extractTreesAtlantaCalendar } from "@/lib/discovery/extract/trees-atlanta";
 import { extractWixEvents } from "@/lib/discovery/extract/wix";
 import { comparableListing, findDuplicate, SAME_TITLE, titleSimilarity } from "@/lib/discovery/matching";
-import { findPlace } from "@/lib/discovery/validate";
+import { findArea, findPlace } from "@/lib/discovery/validate";
+import { locationSummary } from "@/lib/display";
 import { type DiscoveryInput, runDiscovery } from "@/lib/discovery/pipeline";
 import { buildDiscoveryReport, plain, summarize } from "@/lib/discovery/report";
 import type { CollectedFile, Decision, DiscoveryState } from "@/lib/discovery/types";
 import { availabilityView } from "@/lib/availability";
-import { failed, jsonLdPage, mecEventPage, pages, treesAtlantaCalendar, wixEvent, wixEventsPage } from "./fixtures/discovery-pages";
+import { failed, jsonLdPage, mecEventPage, pages, RIVERKEEPER_ATLANTA_CLEANUP, riverkeeperEventPage, treesAtlantaCalendar, wixEvent, wixEventsPage } from "./fixtures/discovery-pages";
 import { makeEvent } from "./fixtures/opportunities";
 
 // Automatic discovery, tested with saved-style pages instead of the live sites.
@@ -562,9 +564,16 @@ describe("discovery run: what is held back", () => {
     const odd = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ ...PLANTING, slug: "nursery-a0V6", title: "Nursery Care in Grant Park" }]) }) });
     assert.match(only(odd, "review").decision.issues[0].message, /"Nursery Care" is a kind of Trees Atlanta project nobody has verified yet/);
 
-    const page = jsonLdPage([{ name: "Atlanta Cleanup", startDate: "2026-12-19T09:00:00-05:00", endDate: "2026-12-19T12:00:00-05:00", url: "https://chattahoochee.org/event/atlanta-cleanup-25/" }]);
-    const river = await run({ sources: [RIVER], getter: pages({ [RIVER.url]: page }) });
-    assert.equal(only(river, "review").decision.issues[0].code, "unknown-location");
+    // A review-only source never proposes, even a find that would otherwise be listed.
+    const page = jsonLdPage([{ name: "Big Creek Cleanup", startDate: "2026-12-05T09:00:00-05:00", endDate: "2026-12-05T12:00:00-05:00", url: "https://chattahoochee.org/event/big-creek-cleanup/", location: { name: "Big Creek Park", geo: { latitude: 34.0347, longitude: -84.3103 } } }]);
+    const reviewOnly: DiscoverySource = {
+      ...RIVER,
+      mode: "review-only",
+      detail: undefined,
+      listing: () => ({ summary: "s", description: "d", category: "environment", tags: [], ageNote: null, signup: { label: "Register", site: "the site", note: "n" }, availabilityDetail: "Not checked." }),
+    };
+    const river = await run({ sources: [reviewOnly], getter: pages({ [RIVER.url]: page }) });
+    assert.match(only(river, "review").decision.issues[0].message, /this source is review-only/);
     assert.equal(river.collected.listings.length, 0);
   });
 
@@ -813,5 +822,141 @@ describe("the collected listings that are published", () => {
     }
     for (const w of ROLE_WATCHES) assert.ok(w.pattern.global && w.known.length > 0, w.id);
     for (const rule of IGNORED) assert.ok(SOURCES.some((s) => s.id === rule.sourceId) && rule.reason.length > 20, rule.sourceId);
+  });
+});
+
+describe("location tiers in discovery", () => {
+  // The Dec 19, 2026 Atlanta Cleanup as the calendar's JSON-LD gives it: no location,
+  // and a description cut short before the site and youth rules.
+  const EVENT_URL = "https://chattahoochee.org/event/atlanta-cleanup-25/";
+  const calendar = (extra: Record<string, unknown> = {}) =>
+    jsonLdPage([
+      {
+        name: "Atlanta Cleanup",
+        startDate: "2026-12-19T09:00:00-05:00",
+        endDate: "2026-12-19T12:00:00-05:00",
+        url: EVENT_URL,
+        description: "Chattahoochee Riverkeeper is pleased to host this last cleanup of 2026 to continue our efforts toward a Trash-Free Chattahoochee on Saturday, December 19 from 9am to 12pm. The exact address&hellip;",
+        ...extra,
+      },
+    ]);
+  const river = (paragraphs = RIVERKEEPER_ATLANTA_CLEANUP, title = "Atlanta Cleanup", extra: Record<string, unknown> = {}) => {
+    const getter = pages({ [RIVER.url]: calendar(extra), [EVENT_URL]: riverkeeperEventPage(title, paragraphs) });
+    return { getter, result: run({ sources: [RIVER], getter }) };
+  };
+  const without = (text: RegExp) => RIVERKEEPER_ATLANTA_CLEANUP.map((p) => p.replace(text, ""));
+
+  test("a Riverkeeper cleanup whose page says the site is sent later is listed with no coordinates", async () => {
+    const { getter, result } = river();
+    const { decision } = only(await result, "proposed");
+    const l = decision.listing;
+    assert.deepEqual(getter.requested, [RIVER.url, EVENT_URL], "the cleanup's own page is read once");
+    assert.equal(l.locationPrecision, "undisclosed");
+    assert.deepEqual([l.lat, l.lng, l.venueName, l.address, l.zip], [null, null, null, null, null], "never the office address in the sidebar, never a guess");
+    assert.equal(l.city, "Usually inside I-285");
+    assert.match(l.locationNote ?? "", /sends the exact address to registered volunteers a week before/);
+    assert.equal(l.locationSource, undefined);
+    // Ages from the page's own youth rule, read strictly.
+    assert.deepEqual([l.minAge, l.guardianRequiredUnder], [10, 17]);
+    assert.match(l.ageNote ?? "", /Youth between the ages of 10 \(minimum age\) and 16 must have a Parent\/Guardian onsite/);
+    assert.match(l.description, /Gloves and cleanup supplies are provided\./);
+    assert.equal(l.availability.status, "unverified", "registration is never marked open");
+    assert.equal(decision.fields.location, "missing", "the site isn't stated, even though the listing is shown");
+    assert.deepEqual(catalogProblems([l]), []);
+    assert.equal(locationSummary(l, null), "Location shared after sign-up · Usually inside I-285");
+    // The report says plainly that the location isn't announced.
+    const report = buildDiscoveryReport(await result, NO_STATE, NOW, TZ);
+    assert.match(report, /Location: not announced, shown as "Usually inside I-285" with no distance/);
+    assert.match(report, /Ages: 10\+, under 17 with an adult\. Age note shown: "Chattahoochee Riverkeeper says: \\?"Youth between the ages of 10/);
+  });
+
+  test("without the page's own statement that the site is sent later, or where it generally is, it goes to review", async () => {
+    for (const missing of [/The exact address will be provided to registered volunteers a week before the event, but /, /generally the cleanup is ITP\. /]) {
+      const { result } = river(without(missing));
+      const issue = only(await result, "review").decision.issues[0];
+      assert.equal(issue.code, "unknown-location", missing.source);
+      assert.equal((await result).collected.listings.length, 0);
+    }
+  });
+
+  test("only the event's description is read from its page: not the menu, the sidebar's office address, or a cut tag", () => {
+    const read = extractEventPageText(riverkeeperEventPage("Atlanta Cleanup", RIVERKEEPER_ATLANTA_CLEANUP), "tribe-events-single", 'class="title-container"');
+    assert.ok(read.recognized);
+    assert.equal(read.title, "Atlanta Cleanup");
+    assert.match(read.text, /^VOLUNTEER REGISTRATION OPEN\nEvent Details\nChattahoochee Riverkeeper is pleased/);
+    assert.match(read.text, /Everyone must register individually\. Thank you for volunteering!\nRegister here$/);
+    assert.doesNotMatch(read.text, /Waterfest|Smyrna|River View Road|<|margin/);
+    // A page that has changed shape is reported, not guessed at.
+    assert.equal(extractEventPageText("<html><h1>Atlanta Cleanup</h1></html>", "tribe-events-single", 'class="title-container"').recognized, false);
+  });
+
+  test("a save-the-date page (no registration details yet) isn't listed until its page says more", async () => {
+    // As the Jan 2, 2027 page reads on 2026-11-24.
+    const { result } = river(["Save the date! Join CRK for our first cleanup of the new year on a tributary to the Chattahoochee River in Atlanta. More details to come."]);
+    assert.equal(only(await result, "review").decision.issues[0].code, "unknown-location");
+  });
+
+  test("a cleanup whose calendar entry names a site isn't treated as unannounced", async () => {
+    const { result } = river(RIVERKEEPER_ATLANTA_CLEANUP, "Atlanta Cleanup", { location: { name: "Morgan Falls Overlook Park" } });
+    const issue = only(await result, "review").decision.issues[0];
+    assert.match(issue.message, /"Morgan Falls Overlook Park" isn't among the verified places/);
+  });
+
+  test("a cleanup without the youth rule we've read goes to review for its ages", async () => {
+    const { result } = river(without(/Youth between the ages of 10 \(minimum age\) and 16 must have a Parent\/Guardian onsite under their supervision the duration of the cleanup\./));
+    assert.match(only(await result, "review").decision.issues[0].message, /doesn't state the youth participation rule/);
+  });
+
+  test("an event page that isn't this cleanup's (a different title) adds nothing", async () => {
+    const { result } = river(RIVERKEEPER_ATLANTA_CLEANUP, "Paddle the Hooch Fundraiser");
+    const r = await result;
+    assert.equal(only(r, "review").decision.issues[0].code, "unknown-location");
+    assert.equal(r.runs[0].outcome.status, "incomplete");
+    assert.match(r.runs[0].outcome.status === "incomplete" ? r.runs[0].outcome.reason : "", /titled "Paddle the Hooch Fundraiser", so it wasn't used/);
+  });
+
+  // Approximate areas: synthetic, since none is confirmed yet. The coordinates here
+  // stand in for an official boundary's center.
+  const AREAS: Area[] = [
+    { names: ["Peoplestown"], label: "Peoplestown, Atlanta", lat: 33.73, lng: -84.385, source: "the center of the example Peoplestown boundary" },
+    { names: ["Lake Claire"], label: "Lake Claire, Atlanta", lat: 33.766, lng: -84.329, source: "the center of the example Lake Claire boundary" },
+  ];
+  const withAreas: DiscoverySource = { ...TREES, areas: AREAS };
+  const peoplestown = { slug: "tree-planting-in-peoplestown-a0VUd00000XvTOxMAN", title: "Tree Planting in Peoplestown", when: "Sat Dec 05", time: "9am-12pm", area: "Peoplestown" };
+  const frazer = { slug: "forest-restoration-in-frazer-forest-a0VUd00000YbfWrMAJ", title: "Forest Restoration in Frazer Forest", when: "Sat Dec 05", time: "9am-12pm", area: "Lake Claire" };
+
+  test("a neighborhood on the source's area list is listed as approximate, saying whose boundary center it is", async () => {
+    const result = await run({ sources: [withAreas], getter: pages({ [TREES_URL]: treesAtlantaCalendar([peoplestown]) }) });
+    const l = only(result, "proposed").decision.listing;
+    assert.equal(l.locationPrecision, "area");
+    assert.deepEqual([l.lat, l.lng, l.city, l.venueName], [33.73, -84.385, "Peoplestown, Atlanta", null]);
+    assert.equal(l.locationSource, "the center of the example Peoplestown boundary");
+    assert.equal(l.locationNote, undefined);
+    assert.deepEqual(catalogProblems([l]), []);
+    assert.match(locationSummary(l, null), /· Approximate location$/);
+    assert.match(buildDiscoveryReport(result, NO_STATE, NOW, TZ), /Location: approximate, shown as "Peoplestown, Atlanta": the map point is the center of the example Peoplestown boundary/);
+  });
+
+  test("an unverified venue in a listed area keeps its name, at the area's approximate location", async () => {
+    const result = await run({ sources: [withAreas], getter: pages({ [TREES_URL]: treesAtlantaCalendar([frazer]) }) });
+    const l = only(result, "proposed").decision.listing;
+    assert.deepEqual([l.venueName, l.city, l.locationPrecision], ["Frazer Forest", "Lake Claire, Atlanta", "area"]);
+  });
+
+  test("a verified place still wins over its area, and areas are per source", async () => {
+    const grant = { slug: "tree-planting-in-grant-park-a0VUd00000Y8znVMAR", title: "Tree Planting in Grant Park", when: "Sat Dec 05", time: "9am-12pm", area: "Peoplestown" };
+    const result = await run({ sources: [withAreas], getter: pages({ [TREES_URL]: treesAtlantaCalendar([grant]) }) });
+    assert.equal(only(result, "proposed").decision.listing.locationPrecision, "place");
+    // Without confirmed areas (the real list is empty for now), both wait in review.
+    assert.deepEqual(TREES_ATLANTA_AREAS, []);
+    const real = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([peoplestown, frazer]) }) });
+    assert.equal(decisions(real, "review").length, 2);
+    assert.equal(findArea("Peoplestown", KFCB.areas ?? []), null);
+  });
+
+  test("an approximate area still has to be within the source's range", async () => {
+    const far: DiscoverySource = { ...TREES, areas: [{ names: ["Peoplestown"], label: "Far away", lat: 32.08, lng: -81.09, source: "the center of a boundary in Savannah" }] };
+    const result = await run({ sources: [far], getter: pages({ [TREES_URL]: treesAtlantaCalendar([peoplestown]) }) });
+    assert.equal(only(result, "rejected").decision.issues[0].code, "too-far");
   });
 });

@@ -10,7 +10,10 @@
 //    state facts the source (or the organization's policy page) states, in our own
 //    words. Return a string to send a kind you haven't verified to manual review.
 // 4. Add any places it names to the source's own `places`, with coordinates you've
-//    checked. They're matched only against that source's finds.
+//    checked. They're matched only against that source's finds. A neighborhood or
+//    town with no exact spot goes in `areas`, and only with the center of its
+//    official boundary (see Area). A site the organizer announces only after sign-up
+//    is described with `unannounced`, and never gets coordinates.
 // 5. Add a fixture and a test (tests/discovery.test.ts), then switch to "propose".
 //
 // Nothing here is published directly. Proposals go into src/data/collected.json
@@ -18,7 +21,7 @@
 
 import type { Candidate } from "@/lib/discovery/types";
 import type { CategoryId } from "@/lib/categories";
-import type { LocationPrecision, Opportunity } from "@/lib/types";
+import type { Opportunity } from "@/lib/types";
 
 export const DISCOVERY_TIME_ZONE = "America/New_York";
 
@@ -34,7 +37,41 @@ export interface Place {
   zip: string | null;
   lat: number;
   lng: number;
-  precision: Exclude<LocationPrecision, "multiple">;
+  precision: "address" | "place";
+}
+
+/**
+ * A neighborhood, town or ZIP code a source names instead of an exact spot. Its
+ * coordinates are the center of the area's officially published boundary (city
+ * neighborhood boundaries, city limits, ZIP code areas), never a map label, a
+ * geocoder's best match or a guess, and a person confirms each one. Listings get
+ * the "area" tier: shown as an approximate location with `source` explaining it.
+ */
+export interface Area {
+  /** Names the area goes by on source pages, compared like place names. */
+  names: string[];
+  /** The listing's location line, e.g. "Peoplestown, Atlanta". */
+  label: string;
+  lat: number;
+  lng: number;
+  /** Shown to visitors: whose boundary this is the center of, e.g. "the center of the City of Atlanta's official Peoplestown neighborhood boundary". */
+  source: string;
+}
+
+/**
+ * A source whose organizer announces the site only to registered volunteers. A
+ * find with no location gets the "undisclosed" tier (no coordinates, no distance)
+ * only when its own page says both things below; otherwise it goes to review.
+ */
+export interface UnannouncedSite {
+  /** The page's statement that the site is shared later, e.g. "The exact address will be provided to registered volunteers". */
+  statement: RegExp;
+  /** The page's statement of the general area, e.g. "generally the cleanup is ITP". */
+  region: RegExp;
+  /** The listing's location line, from the region statement, e.g. "Usually inside I-285". */
+  city: string;
+  /** Shown to visitors: what the organizer says, in our words. */
+  note: string;
 }
 
 /**
@@ -99,7 +136,14 @@ export interface DiscoverySource {
    * Read each relevant event's own page for its full list of dates (sites whose
    * listing only reaches a couple of weeks ahead). At most `max` pages per run.
    */
-  detail?: { extractor: "mec-event-page"; max: number };
+  detail?:
+    | { extractor: "mec-event-page"; max: number }
+    /**
+     * The event's own page adds its full description to the listing's (when the
+     * listing cuts it short): the text of the element with class `contentClass`,
+     * up to `endMarker`. Its <h1> must be the event's title.
+     */
+    | { extractor: "event-page-text"; max: number; contentClass: string; endMarker: string };
   /** Hosts an opportunity's page and sign-up link may be on. Anything else is refused. */
   allowedHosts: string[];
   /** What marks a candidate as a volunteer opportunity, tested against its title and description. */
@@ -118,6 +162,10 @@ export interface DiscoverySource {
    * this list), a find with no coordinates of its own goes to manual review.
    */
   places?: Place[];
+  /** Areas this source names instead of an exact spot (see Area). Only this source's finds use them. */
+  areas?: Area[];
+  /** How this source's organizer says it announces sites after sign-up (see UnannouncedSite). */
+  unannounced?: UnannouncedSite;
   /** How the first part of a listing's ID is formed, e.g. "trees-atlanta". */
   idPrefix: string;
   /** "propose": valid finds may be proposed as listings. "review-only": they're only reported. */
@@ -130,6 +178,15 @@ export interface DiscoverySource {
    */
   listing(candidate: Candidate, placeName: string): ListingDraft | string;
 }
+
+/**
+ * Neighborhoods Trees Atlanta names without a park (street plantings), as approximate
+ * areas. Empty until each official boundary center has been looked up and confirmed.
+ */
+export const TREES_ATLANTA_AREAS: Area[] = [];
+
+const RIVERKEEPER_YOUTH =
+  /Youth between the ages of 10 \(minimum age\) and 16 must have a Parent\/Guardian onsite under their supervision the duration of the cleanup\./i;
 
 const TREES_ATLANTA_AGES =
   "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.";
@@ -182,6 +239,7 @@ export const SOURCES: DiscoverySource[] = [
     weekendsOnly: true,
     maxMiles: 32,
     places: TREES_ATLANTA_PLACES,
+    areas: TREES_ATLANTA_AREAS,
     idPrefix: "trees-atlanta",
     mode: "propose",
     signupOnEventPage: true,
@@ -302,16 +360,48 @@ export const SOURCES: DiscoverySource[] = [
     url: "https://chattahoochee.org/events/category/cleanup/",
     extractor: "jsonld-events",
     maxPages: 1,
+    // The calendar's descriptions stop after a sentence or two; the site and youth
+    // rules are on each cleanup's own page.
+    detail: { extractor: "event-page-text", max: 8, contentClass: "tribe-events-single", endMarker: 'class="title-container"' },
     allowedHosts: ["chattahoochee.org"],
     include: /\bclean-?up\b/i,
     maxMiles: 32,
+    // Cleanups move to wherever rain has carried the most trash, and the site is
+    // sent to registered volunteers a week before. Only cleanups whose page says so,
+    // and says they're generally inside I-285, are listed this way.
+    unannounced: {
+      statement: /\bThe exact address will be provided to registered volunteers a week before the event\b/i,
+      region: /\bgenerally the cleanup is ITP\b/i,
+      city: "Usually inside I-285",
+      note: "Chattahoochee Riverkeeper sends the exact address to registered volunteers a week before the cleanup, and says it's generally inside I-285 (ITP), wherever recent rain has left the most trash.",
+    },
     idPrefix: "chattahoochee-riverkeeper",
-    // Cleanups are across the whole watershed and often announced before the site
-    // and sign-up are settled, so each one is looked at by a person.
-    mode: "review-only",
+    mode: "propose",
     signupOnEventPage: true,
     listing(c) {
-      return `"${c.title}" needs a person to confirm the cleanup site, ages and sign-up before it's listed`;
+      // Only cleanups whose page states the youth rule we've read; anything else
+      // (a paddle cleanup, an event elsewhere in the watershed) waits for a person.
+      if (!RIVERKEEPER_YOUTH.test(c.text)) {
+        return `"${c.title}" doesn't state the youth participation rule we've verified, so its ages need a person`;
+      }
+      const gear = /\bGloves and cleanup supplies provided\b/i.test(c.text) ? " Gloves and cleanup supplies are provided." : "";
+      return {
+        summary: "Pick up trash in or around the Chattahoochee River or a tributary with Chattahoochee Riverkeeper.",
+        description: `${c.title} is a volunteer cleanup on Chattahoochee Riverkeeper's events calendar. Riverkeeper says its cleanups involve getting in or around the river or a tributary, where the trash is, so expect to get dirty and possibly wet.${gear} The exact site is sent to registered volunteers about a week before.`,
+        category: "environment",
+        tags: ["Outdoors", "River cleanup"],
+        ageNote:
+          'Chattahoochee Riverkeeper says: "Youth between the ages of 10 (minimum age) and 16 must have a Parent/Guardian onsite under their supervision the duration of the cleanup. No drop-offs are permitted." We read this as 16 and under needing an adult on site.',
+        // "Between 10 and 16" is read as including 16-year-olds: the stricter reading.
+        ages: { minAge: 10, guardianRequiredUnder: 17 },
+        signup: {
+          label: "Register on Chattahoochee Riverkeeper",
+          site: "Chattahoochee Riverkeeper",
+          note: "Register on the cleanup's event page. Everyone registers individually, including children who come with a parent. The exact site is sent to registered volunteers about a week before.",
+        },
+        availabilityDetail:
+          "Registration is on Chattahoochee Riverkeeper's own form, which we can't check automatically, so we haven't confirmed whether places are left.",
+      };
     },
   },
 ];

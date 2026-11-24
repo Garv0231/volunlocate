@@ -59,10 +59,17 @@ export interface SignupAvailability {
 }
 
 /**
- * How precise the coordinates are: a street address, a named place such as a
- * park, an approximate area (neighborhood or ZIP code), or several sites.
+ * How precise a listing's location is. The four tiers for a single site:
+ * - "address": a geocoded street address.
+ * - "place": a named venue such as a park, with hand-checked coordinates.
+ * - "area": approximate. The coordinates are the center of an officially published
+ *   boundary the source names (a ZIP code, city limits, an official neighborhood),
+ *   never a guess or a map label; `locationSource` records which.
+ * - "undisclosed": the organizer hasn't announced the site (it's sent after
+ *   sign-up). No coordinates, ever; `locationNote` says what the source states.
+ * "multiple" is a program that runs at several sites, also without coordinates.
  */
-export type LocationPrecision = "address" | "place" | "area" | "multiple";
+export type LocationPrecision = "address" | "place" | "area" | "undisclosed" | "multiple";
 
 interface OpportunityBase {
   id: string;
@@ -84,6 +91,16 @@ interface OpportunityBase {
   lat: number | null;
   lng: number | null;
   locationPrecision: LocationPrecision;
+  /**
+   * For "area": where the approximate coordinates come from, shown to visitors,
+   * e.g. "the center of ZIP code 30040". Required for "area", unused otherwise.
+   */
+  locationSource?: string;
+  /**
+   * For "undisclosed": what the organizer says about the site, shown to visitors,
+   * e.g. "Sent to registered volunteers a week before." Required for "undisclosed".
+   */
+  locationNote?: string;
 
   // Unknown ages stay null and are shown as "Age requirement not listed".
   minAge: number | null;

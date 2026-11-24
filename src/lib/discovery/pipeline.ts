@@ -2,11 +2,12 @@ import type { DiscoverySource, RoleWatch } from "@/data/discovery-sources";
 import type { IgnoreRule } from "@/data/discovery-ignore";
 import { buildListing, listingId } from "@/lib/discovery/build";
 import { extractJsonLdEvents } from "@/lib/discovery/extract/jsonld";
+import { extractEventPageText } from "@/lib/discovery/extract/event-page";
 import { extractMecEventPage } from "@/lib/discovery/extract/mec";
 import { extractTreesAtlantaCalendar } from "@/lib/discovery/extract/trees-atlanta";
 import { extractWixEvents } from "@/lib/discovery/extract/wix";
 import { withoutQuery } from "@/lib/discovery/html";
-import { type Comparable, comparableCandidate, comparableListing, findDuplicate } from "@/lib/discovery/matching";
+import { type Comparable, comparableCandidate, comparableListing, findDuplicate, SAME_TITLE, titleSimilarity } from "@/lib/discovery/matching";
 import type {
   Candidate,
   CollectedEntry,
@@ -136,17 +137,35 @@ async function gather(source: DiscoverySource, getter: PageGetter, timeZone: str
   const seenKeys = new Set(all.map((c) => c.key));
 
   if (source.detail) {
-    // The listing only shows the next few days, so each relevant event's own page
-    // is read for its full list of dates. Irrelevant events are never fetched.
+    // Each relevant event's own page is read: for its full list of dates (when the
+    // listing only shows the next few days), or for the description the listing
+    // cuts short. Irrelevant events are never fetched.
     const relevant = all.filter((c) => relevance(c, source, timeZone) === null);
     const bases = [...new Set(relevant.map((c) => withoutQuery(c.url)))];
     const detailed: Candidate[] = [];
     const replaced = new Set<string>();
     for (const base of bases.slice(0, source.detail.max)) {
-      const page = await getter.get(base);
       const first = relevant.find((c) => withoutQuery(c.url) === base)!;
+      // An event page is read at the address the calendar links, exactly.
+      const page = await getter.get(source.detail.extractor === "event-page-text" ? first.url : base);
       if (!page.ok) {
         problem ??= `the page for "${first.title}" couldn't be read (${page.message})`;
+        continue;
+      }
+      if (source.detail.extractor === "event-page-text") {
+        const read = extractEventPageText(page.text, source.detail.contentClass, source.detail.endMarker);
+        if (!read.recognized) {
+          problem ??= `the page for "${first.title}": ${read.reason}`;
+          continue;
+        }
+        // A page that isn't this event's (a redirect, a renamed event) adds nothing.
+        const same = relevant.filter((c) => withoutQuery(c.url) === base && titleSimilarity(c.title, read.title) >= SAME_TITLE);
+        if (!same.length) {
+          problem ??= `the page for "${first.title}" is titled "${read.title.slice(0, 80)}", so it wasn't used`;
+          continue;
+        }
+        replaced.add(base);
+        for (const c of same) detailed.push({ ...c, text: `${c.text}\n${read.text}` });
         continue;
       }
       const result = extractMecEventPage(page.text, page.finalUrl, source.id, timeZone, now);
@@ -182,7 +201,7 @@ function sameOrigin(a: string, b: string): boolean {
 const byStart = (a: Candidate, b: Candidate) => (a.startsAt ?? "9").localeCompare(b.startsAt ?? "9") || a.title.localeCompare(b.title);
 
 /** Fields of a collected listing that the source can change, compared to report updates. */
-const TRACKED = ["title", "startsAt", "endsAt", "timeConfirmed", "venueName", "address", "city", "lat", "lng", "minAge", "guardianRequiredUnder", "isCancelled"] as const;
+const TRACKED = ["title", "startsAt", "endsAt", "timeConfirmed", "venueName", "address", "city", "lat", "lng", "locationPrecision", "locationSource", "locationNote", "minAge", "guardianRequiredUnder", "isCancelled"] as const;
 
 function changedFields(before: Opportunity, after: Opportunity): string[] {
   const a = before as unknown as Record<string, unknown>;

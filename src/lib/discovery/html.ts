@@ -59,3 +59,12 @@ export function walkObjects(value: unknown, visit: (node: Record<string, unknown
 
 export const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
 export const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/** The HTML from the element carrying class `startClass` up to the first of `endMarkers`. */
+export function section(html: string, startClass: string, endMarkers: string[]): string | null {
+  // The element itself, not a mention of the class in the page's stylesheet.
+  const start = html.search(new RegExp(`<[a-z0-9]+\\b[^>]*class=["'][^"']*\\b${startClass}\\b`, "i"));
+  if (start < 0) return null;
+  const ends = endMarkers.map((m) => html.indexOf(m, start + startClass.length)).filter((i) => i > start);
+  return html.slice(start, ends.length ? Math.min(...ends) : start + 30_000);
+}

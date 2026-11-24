@@ -2,21 +2,38 @@ import { formatDistance } from "@/lib/geo";
 import { formatDateRange, formatTimeRange, isSameDay } from "@/lib/time";
 import type { DatedOpportunity, Opportunity } from "@/lib/types";
 
-/** Short location line for cards: "4 mi · Roswell", "About 6 mi · Atlanta" or "Multiple locations". */
+export const APPROXIMATE_LOCATION = "Approximate location";
+export const LOCATION_NOT_ANNOUNCED = "Location shared after sign-up";
+
+/**
+ * Short location line for cards: "4 mi · Roswell", "About 23 mi · Peoplestown ·
+ * Approximate location", "Location shared after sign-up · Inside I-285" or
+ * "Multiple locations". An unannounced site never shows a distance.
+ */
 export function locationSummary(opportunity: Opportunity, distance: number | null): string {
-  if (opportunity.locationPrecision === "multiple") return "Multiple locations";
-  if (distance === null) return opportunity.city;
-  const approximate = opportunity.locationPrecision === "area" && distance >= 1;
-  return `${approximate ? "About " : ""}${formatDistance(distance)} · ${opportunity.city}`;
+  switch (opportunity.locationPrecision) {
+    case "multiple":
+      return "Multiple locations";
+    case "undisclosed":
+      return `${LOCATION_NOT_ANNOUNCED} · ${opportunity.city}`;
+    case "area": {
+      const where = distance === null ? opportunity.city : `${distance >= 1 ? "About " : ""}${formatDistance(distance)} · ${opportunity.city}`;
+      return `${where} · ${APPROXIMATE_LOCATION}`;
+    }
+    default:
+      return distance === null ? opportunity.city : `${formatDistance(distance)} · ${opportunity.city}`;
+  }
 }
 
-/** Explains how precise a listing's map location is, or null for exact addresses. */
+/** Explains how precise a listing's location is, or null for exact addresses. */
 export function locationPrecisionNote(opportunity: Opportunity): string | null {
   switch (opportunity.locationPrecision) {
     case "place":
       return "Distance is measured to the venue; check the organizer's page for the exact meeting spot.";
     case "area":
-      return "Approximate location (neighborhood or ZIP code), so the distance is approximate.";
+      return `${APPROXIMATE_LOCATION}: the map point is ${opportunity.locationSource ?? "the center of the area"}, so the distance is approximate. The organizer's page has the exact spot.`;
+    case "undisclosed":
+      return `${opportunity.locationNote ?? "The organizer hasn't announced the site yet."} No distance is shown until the site is announced.`;
     case "multiple":
       return "Runs at several locations; choose one when you sign up.";
     default:

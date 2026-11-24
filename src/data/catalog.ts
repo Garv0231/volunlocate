@@ -476,6 +476,7 @@ export const CATALOG: Opportunity[] = [
     lat: 34.2234,
     lng: -84.1764,
     locationPrecision: "area",
+    locationSource: "the center of ZIP code 30040 (the street address couldn't be pinned down)",
     minAge: 0,
     guardianRequiredUnder: 16,
     ageNote: "Children under 16 are welcome with a parent or guardian, who registers with them on VolunteerHub.",
@@ -830,6 +831,7 @@ export const CATALOG: Opportunity[] = [
     lat: 33.9803,
     lng: -84.33,
     locationPrecision: "area",
+    locationSource: "the center of ZIP code 30350 (the street address couldn't be pinned down)",
     minAge: null,
     guardianRequiredUnder: 17,
     ageNote:

@@ -65,10 +65,7 @@ export function catalogProblems(listings: Opportunity[]): string[] {
       if (!o.image.alt.trim() || !o.image.credit.trim()) problems.push(`${label}: image needs alt text and credit`);
       if (!isOfficialHttpsUrl(o.image.sourceUrl)) problems.push(`${label}: image source URL must be https`);
     }
-    const hasCoords = o.lat !== null && o.lng !== null;
-    if (o.locationPrecision === "multiple" ? hasCoords : !hasCoords) {
-      problems.push(`${label}: multi-site listings have no coordinates; all others need them`);
-    }
+    problems.push(...locationProblems(o).map((p) => `${label}: ${p}`));
     if (o.kind === "event") {
       if (Number.isNaN(Date.parse(o.startsAt))) problems.push(`${label}: startsAt is not a valid date`);
       if (o.endsAt && Date.parse(o.endsAt) < Date.parse(o.startsAt)) problems.push(`${label}: ends before it starts`);
@@ -80,6 +77,29 @@ export function catalogProblems(listings: Opportunity[]): string[] {
 }
 
 /** Availability must say what was seen and when, or admit it wasn't checked. */
+/**
+ * The location tiers (see LocationPrecision): exact and venue locations have
+ * coordinates; approximate ones say where their coordinates come from; a site
+ * that hasn't been announced, or a multi-site program, never has coordinates.
+ */
+export function locationProblems(o: Opportunity): string[] {
+  const problems: string[] = [];
+  const hasCoords = o.lat !== null && o.lng !== null;
+  const noCoords = o.locationPrecision === "multiple" || o.locationPrecision === "undisclosed";
+  if (noCoords && hasCoords) problems.push(`${o.locationPrecision} listings never have coordinates`);
+  if (!noCoords && !hasCoords) problems.push(`${o.locationPrecision} listings need coordinates`);
+  if ((o.lat === null) !== (o.lng === null)) problems.push("lat and lng must both be set or both be null");
+  if (o.locationPrecision === "area" && !o.locationSource?.trim()) {
+    problems.push('approximate ("area") locations need a locationSource saying which official boundary the coordinates are the center of');
+  }
+  if (o.locationPrecision !== "area" && o.locationSource !== undefined) problems.push('locationSource is only for "area" locations');
+  if (o.locationPrecision === "undisclosed" && !o.locationNote?.trim()) {
+    problems.push("undisclosed locations need a locationNote with what the organizer says about the site");
+  }
+  if (o.locationPrecision !== "undisclosed" && o.locationNote !== undefined) problems.push('locationNote is only for "undisclosed" locations');
+  return problems;
+}
+
 export function availabilityProblems(o: Opportunity): string[] {
   const { status, checkedAt, detail, unconfirmedAt, unconfirmedReason } = o.availability;
   const problems: string[] = [];
