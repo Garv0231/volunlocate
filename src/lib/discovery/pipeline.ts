@@ -330,6 +330,11 @@ export async function runDiscovery(input: DiscoveryInput): Promise<DiscoveryResu
       removed.push({ entry, reason: "it has ended" });
     }
   }
+  // Something removed above isn't also "missing, check by hand".
+  const stillListed = new Set(entries.keys());
+  const missing = flaggedMissing.filter((e) => stillListed.has(e.discovery.key));
+  flaggedMissing.length = 0;
+  flaggedMissing.push(...missing);
 
   const watches: WatchRun[] = [];
   for (const watch of input.watches) {
