@@ -25,17 +25,17 @@ const find = (id: string): Opportunity => {
 };
 
 describe("due for a hand check", () => {
-  // Candler Park (Nov 21): "open", hand-checked 2026-10-19 → shown as current until Oct 26, 12:00 UTC.
-  const candler = find("trees-atlanta-candler-park-planting-2026-11-21");
+  // Grant Park (Dec 5): "open", hand-checked 2026-10-19 → shown as current until Oct 26, 12:00 UTC.
+  const grantPark = find("trees-atlanta-grant-park-planting-2026-12-05");
   const report = (now: Date) => buildReport(CATALOG, EMPTY, EMPTY, [], now, withSourceStatus);
 
   test(`lists hand-checked statuses that expire within ${HAND_CHECK_DUE_DAYS} days, with link, status and last confirmation`, () => {
     const now = new Date("2026-10-23T16:00:00Z");
-    const due = report(now).due.find((d) => d.includes(candler.id));
-    assert.ok(due, "Candler Park is due");
+    const due = report(now).due.find((d) => d.includes(grantPark.id));
+    assert.ok(due, "Grant Park is due");
     assert.match(due, /"Sign-up open", last confirmed Monday, October 19, 2026/);
     assert.match(due, /from Monday, October 26, 2026 unless re-checked/);
-    assert.ok(due.includes(candler.signup.url));
+    assert.ok(due.includes(grantPark.signup.url));
     assert.match(report(now).markdown, /### Due for a hand check \(openings within 3 days, details within 14\) \(\d+\)/);
   });
 
@@ -54,7 +54,7 @@ describe("due for a hand check", () => {
   });
 
   test("the details warning never applies to dated events or roles without a verification date", () => {
-    assert.equal(detailsDue(candler, new Date("2026-11-10T12:00:00Z")), null);
+    assert.equal(detailsDue(grantPark, new Date("2026-11-10T12:00:00Z")), null);
     const role = find("focus-volunteer");
     assert.equal(detailsDue({ ...role, lastVerifiedAt: null }, new Date("2027-02-05T12:00:00Z")), null);
     // FOCUS was re-verified on 2026-11-14, so its clock runs to Feb 12, 2027.
@@ -71,8 +71,8 @@ describe("due for a hand check", () => {
   });
 
   test("not due yet, already stale, or ending before the status expires: not listed", () => {
-    assert.equal(handCheckDue(candler, new Date("2026-10-22T11:00:00Z")), null, "more than 3 days ahead");
-    assert.equal(handCheckDue(candler, new Date("2026-10-27T12:00:00Z")), null, "already stale (reported under Needs review)");
+    assert.equal(handCheckDue(grantPark, new Date("2026-10-22T11:00:00Z")), null, "more than 3 days ahead");
+    assert.equal(handCheckDue(grantPark, new Date("2026-10-27T12:00:00Z")), null, "already stale (reported under Needs review)");
     // Open as of Oct 19 (stale after 7 days, on Oct 26), but the event ends at noon on Oct 24.
     const restoration = makeEvent({ id: "restoration", startsAt: "2026-10-24T13:00:00.000Z", endsAt: "2026-10-24T16:00:00.000Z" });
     assert.equal(restoration.availability.checkedAt, "2026-10-19");
@@ -86,7 +86,7 @@ describe("due for a hand check", () => {
     assert.ok(!due.includes("meals-by-grace"), "availability checked automatically");
     // Fulton's waitlist is phrase-checked automatically, so it isn't due even close to expiry.
     assert.ok(!report(new Date("2026-11-16T12:00:00Z")).due.join("\n").includes("fulton-county-library-volunteer"));
-    const unconfirmed = withSourceStatus(candler, {
+    const unconfirmed = withSourceStatus(grantPark, {
       unconfirmed: { status: "open", since: "2026-10-22T10:00:00Z", reason: "the page didn't say." },
     });
     assert.equal(handCheckDue(unconfirmed, now), null);
@@ -96,7 +96,7 @@ describe("due for a hand check", () => {
     const now = new Date("2026-10-23T16:00:00Z");
     assert.ok(report(now).due.length > 0);
     assert.equal(serializeStatus(applyChecks(CATALOG, EMPTY, [], now, withSourceStatus)), serializeStatus(EMPTY));
-    assert.equal(availabilityView(candler, now).status, "open");
+    assert.equal(availabilityView(grantPark, now).status, "open");
   });
 
   test("due checks keep the review issue open", () => {
@@ -216,7 +216,7 @@ describe("adult supervision without an age cutoff", () => {
   });
 
   test("precise guardian ages still win, and listings without a rule show nothing", () => {
-    assert.equal(supervisionLabel(find("trees-atlanta-candler-park-planting-2026-11-21")), "Under 16 needs a parent");
+    assert.equal(supervisionLabel(find("trees-atlanta-grant-park-planting-2026-12-05")), "Under 16 needs a parent");
     assert.equal(supervisionLabel({ guardianRequiredUnder: 18, childrenNeedAdult: true }), "Under 18 needs a parent");
     assert.equal(supervisionLabel(find("focus-volunteer")), null);
   });
