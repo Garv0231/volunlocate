@@ -180,10 +180,30 @@ export interface DiscoverySource {
 }
 
 /**
- * Neighborhoods Trees Atlanta names without a park (street plantings), as approximate
- * areas. Empty until each official boundary center has been looked up and confirmed.
+ * Neighborhoods Trees Atlanta names instead of a park (street plantings, or a site
+ * like Frazer Forest under its neighborhood's name), as approximate areas.
+ *
+ * Source: the City of Atlanta Department of City Planning's official "Neighborhood"
+ * layer, https://gis.atlantaga.gov/dpcd/rest/services/AdministrativeArea/GeopoliticalArea/FeatureServer/1
+ * (queried 2026-11-24 by exact NAME, outSR 4326; the server has no robots.txt). Each
+ * center is the polygon's area-weighted centroid, computed on a locally scaled
+ * projection. Checks: every center lies inside its polygon; the computed areas match
+ * the layer's own geometry area (Peoplestown 0.53, Vine City 0.51, Oakland City 0.99,
+ * East Atlanta 1.61, Lake Claire 0.49 sq mi; East Atlanta's stale SQMILES attribute
+ * says 1.46, but its Shape__Area of 44,804,306 sq ft is 1.61). Each neighborhood is
+ * about 0.5–1.6 sq mi, so a site is within roughly a mile of its center.
+ *
+ * Not here on purpose: "Decatur" (Agnes Scott Greenspace). It may mean the City of
+ * Decatur or the much larger area with Decatur mailing addresses, and the greenspace's
+ * own location isn't published, so it waits in review.
  */
-export const TREES_ATLANTA_AREAS: Area[] = [];
+export const TREES_ATLANTA_AREAS: Area[] = [
+  { names: ["Peoplestown"], label: "Peoplestown, Atlanta", lat: 33.72687, lng: -84.38664, source: "the center of the City of Atlanta's official Peoplestown neighborhood boundary" },
+  { names: ["Vine City"], label: "Vine City, Atlanta", lat: 33.75907, lng: -84.41014, source: "the center of the City of Atlanta's official Vine City neighborhood boundary" },
+  { names: ["Oakland City"], label: "Oakland City, Atlanta", lat: 33.7255, lng: -84.42675, source: "the center of the City of Atlanta's official Oakland City neighborhood boundary" },
+  { names: ["East Atlanta"], label: "East Atlanta, Atlanta", lat: 33.73447, lng: -84.33616, source: "the center of the City of Atlanta's official East Atlanta neighborhood boundary" },
+  { names: ["Lake Claire"], label: "Lake Claire, Atlanta", lat: 33.76532, lng: -84.32651, source: "the center of the City of Atlanta's official Lake Claire neighborhood boundary" },
+];
 
 const RIVERKEEPER_YOUTH =
   /Youth between the ages of 10 \(minimum age\) and 16 must have a Parent\/Guardian onsite under their supervision the duration of the cleanup\./i;

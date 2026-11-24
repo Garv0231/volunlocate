@@ -955,11 +955,54 @@ describe("location tiers in discovery", () => {
     const grant = { slug: "tree-planting-in-grant-park-a0VUd00000Y8znVMAR", title: "Tree Planting in Grant Park", when: "Sat Dec 05", time: "9am-12pm", area: "Peoplestown" };
     const result = await run({ sources: [withAreas], getter: pages({ [TREES_URL]: treesAtlantaCalendar([grant]) }) });
     assert.equal(only(result, "proposed").decision.listing.locationPrecision, "place");
-    // Without confirmed areas (the real list is empty for now), both wait in review.
-    assert.deepEqual(TREES_ATLANTA_AREAS, []);
-    const real = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([peoplestown, frazer]) }) });
-    assert.equal(decisions(real, "review").length, 2);
     assert.equal(findArea("Peoplestown", KFCB.areas ?? []), null);
+  });
+
+  test("Trees Atlanta's real areas: official Atlanta neighborhood centers, and nothing for \"Decatur\" (2026-11-24)", async () => {
+    // As the real calendar lists them: the area label, or (Peoplestown) only the title.
+    const real = await run({
+      getter: pages({
+        [TREES_URL]: treesAtlantaCalendar([
+          { ...peoplestown, area: "" },
+          frazer,
+          { slug: "tree-planting-in-vine-city-a0VUd00000Y8ykzMAB", title: "Tree Planting in Vine City", when: "Sat Dec 05", time: "9am-12pm", area: "Vine City" },
+          { slug: "tree-pruning-in-oakland-city-a0VUd00000YwkjdMAB", title: "Tree Pruning in Oakland City", when: "Sat Dec 05", time: "9am-11:30am", area: "Oakland City" },
+          { slug: "tree-planting-in-east-atlanta-a0VUd00000YwOG5MAN", title: "Tree Planting in East Atlanta", when: "Sat Dec 12", time: "9am-12pm", area: "East Atlanta" },
+          { slug: "forest-restoration-in-the-agnes-scott-greenspace-a0VUd00000YAGzBMAX", title: "Forest Restoration in the Agnes Scott Greenspace", when: "Sat Dec 12", time: "9am-12pm", area: "Decatur" },
+        ]),
+      }),
+    });
+    const proposed = decisions(real, "proposed").map((j) => (j.decision.kind === "proposed" ? j.decision.listing : null)!);
+    const where = Object.fromEntries(proposed.map((l) => [l.title, [l.venueName, l.city, l.locationPrecision, l.lat, l.lng]]));
+    assert.deepEqual(where, {
+      "Tree Planting in Peoplestown": [null, "Peoplestown, Atlanta", "area", 33.72687, -84.38664],
+      "Forest Restoration in Frazer Forest": ["Frazer Forest", "Lake Claire, Atlanta", "area", 33.76532, -84.32651],
+      "Tree Planting in Vine City": [null, "Vine City, Atlanta", "area", 33.75907, -84.41014],
+      "Tree Pruning in Oakland City": [null, "Oakland City, Atlanta", "area", 33.7255, -84.42675],
+      "Tree Planting in East Atlanta": [null, "East Atlanta, Atlanta", "area", 33.73447, -84.33616],
+    });
+    for (const l of proposed) {
+      assert.match(l.locationSource ?? "", /^the center of the City of Atlanta's official .+ neighborhood boundary$/, l.title);
+      assert.deepEqual(catalogProblems([l]), [], l.title);
+    }
+    // "Decatur" is ambiguous (city or mailing area), so Agnes Scott Greenspace waits in review.
+    assert.equal(only(real, "review").candidate.title, "Forest Restoration in the Agnes Scott Greenspace");
+    assert.equal(findArea("Decatur", TREES_ATLANTA_AREAS), null);
+    // A verified park in one of these neighborhoods is still listed at the park.
+    assert.equal(findPlace("Lake Claire Park", TREES_ATLANTA_PLACES)?.precision, "place");
+  });
+
+  test("every source's areas are in range, uniquely named, and say whose official boundary they're the center of", () => {
+    for (const s of SOURCES) {
+      const areas = s.areas ?? [];
+      const keys = areas.flatMap((a) => a.names.map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()));
+      assert.equal(new Set(keys).size, keys.length, s.id);
+      for (const a of areas) {
+        assert.ok(distanceMiles(REGION_CENTER, a) <= s.maxMiles, `${a.label} is out of ${s.id}'s range`);
+        assert.match(a.source, /^the center of .*\bofficial\b/, a.label);
+        assert.ok(!findPlace(a.names[0], s.places ?? []), `${a.label} is also a verified place`);
+      }
+    }
   });
 
   test("an approximate area still has to be within the source's range", async () => {
