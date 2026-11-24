@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DetailSkeleton, EventDetail } from "@/components/event-detail";
-import { site } from "@/config/site";
-import { getAllEventIds, getEventInfo } from "@/lib/events";
-import { canonical } from "@/lib/metadata";
+import { absoluteUrl } from "@/config/site-url";
+import { getAllEventIds, getEventById } from "@/lib/events";
+import { pageMetadata } from "@/lib/metadata";
+import { buildTime, eventJsonLd, isIndexable, listingDescription, listingTitle, serializeJsonLd } from "@/lib/seo";
 
 // The whole page comes from the catalog, so it must stay fully static. This also
 // makes the first request for an ID that isn't in the catalog wait for the page to
@@ -17,18 +18,19 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/events/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const info = getEventInfo(id);
-  if (!info) return { title: "Opportunity not found" };
-  const title = `${info.title} · ${info.organizer}`;
-  const description = info.summary;
-  return {
-    title,
-    description,
-    openGraph: { title, description, siteName: site.name, type: "website" },
-    twitter: { card: "summary", title, description },
+  const event = getEventById(id);
+  // Unknown IDs get the not-found page, which Next.js marks noindex.
+  if (!event) return { title: "Opportunity not found" };
+  return pageMetadata({
+    title: listingTitle(event),
+    description: listingDescription(event),
     // Links with ?zip=… (kept so "back" restores a search) are the same page.
-    ...canonical(`/events/${id}`),
-  };
+    path: `/events/${id}`,
+    image: event.image ? { url: event.image.url, alt: event.image.alt } : null,
+    // A listing the site no longer shows (ended, or not re-verified) stays reachable
+    // from old links but leaves search results. Pages are built with each deploy.
+    index: isIndexable(event, buildTime()),
+  });
 }
 
 // Every listing's page is prerendered (generateStaticParams), so the only IDs
@@ -37,9 +39,13 @@ export async function generateMetadata({ params }: PageProps<"/events/[id]">): P
 // starts streaming, its status can't change.
 export default async function EventPage({ params }: PageProps<"/events/[id]">) {
   const { id } = await params;
-  if (!getEventInfo(id)) notFound();
+  const event = getEventById(id);
+  if (!event) notFound();
+  // Structured data only when the listing's own fields can describe it accurately.
+  const jsonLd = eventJsonLd(event, absoluteUrl(`/events/${id}`));
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />}
       <Suspense fallback={<DetailSkeleton />}>
         <EventDetail id={id} />
       </Suspense>

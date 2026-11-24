@@ -4,14 +4,18 @@ import { Explorer } from "@/components/explorer";
 import { RiseText } from "@/components/rise-text";
 import { ExplorerSkeleton } from "@/components/skeletons";
 import { site } from "@/config/site";
-import { canonical } from "@/lib/metadata";
+import { siteUrl } from "@/config/site-url";
+import { pageMetadata } from "@/lib/metadata";
+import { serializeJsonLd, websiteJsonLd } from "@/lib/seo";
 
-// Filtered views (?zip=…&cat=…) are the same page as far as search engines go.
-export const metadata: Metadata = canonical("/");
+// Filtered views (?zip=…&cat=…) are the same page as far as search engines go, so
+// they share one canonical URL. The title is the layout's default (site.searchTitle).
+export const metadata: Metadata = pageMetadata({ description: site.searchDescription, path: "/" });
 
 export default function Home() {
   return (
     <div className="relative isolate">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd(siteUrl())) }} />
       {/* One faint blue glow behind the introduction; nothing else is decorative. */}
       <div
         aria-hidden
