@@ -41,7 +41,7 @@ npm run catalog:discover -- --write  # also updates src/data/collected.json and 
 | `src/components/` | UI components. |
 | `src/data/catalog.ts` | The curated catalog of real listings, with editing rules at the top. |
 | `src/data/collected.json` | Listings found by automatic discovery and accepted through a reviewed pull request. Written by the discovery run, not by hand. |
-| `src/data/discovery-sources.ts` | The official pages discovery reads, the rules for each, the verified place list, and how a find is worded as a listing. |
+| `src/data/discovery-sources.ts` | The official pages discovery reads, the rules for each, each source's verified places, and how a find is worded as a listing. |
 | `src/data/discovery-ignore.ts`, `src/data/discovery-state.json` | Finds we've decided not to list (with reasons), and each source's health. |
 | `src/lib/discovery/` | Automatic discovery: extractors, validation, duplicate detection, the run itself and its report. |
 | `.github/workflows/discovery.yml` | Runs automatic discovery weekly on GitHub Actions. |
@@ -349,7 +349,8 @@ request at a time per site, about 15 page requests a week in total).
 unverified (hinted at but not clear enough to publish), or not applicable; the report lists them
 per proposal. Ages are read only from explicit wording ("ages 13+", "under 16 must be accompanied
 by an adult"), and the sentence is quoted in the report. Locations come from the source's own
-coordinates, a source's fixed address, or the hand-checked `PLACES` list, never from a guess.
+coordinates, a source's fixed address, or that source's hand-checked `places`, never from a guess.
+Places are per source: another organization's "Legacy Park" may be a different park.
 **Sign-up is never marked open.** A proposed listing shows "Openings not confirmed" unless the
 source says outright that the event is full or that registration hasn't opened.
 
@@ -358,7 +359,7 @@ source says outright that the event is full or that registration hasn't opened.
 `src/data/discovery-state.json`, with the full report as its description; a person checks each
 proposal against its page and merges. It also keeps one issue, labelled `catalog-discovery`, listing
 what needs a person: finds that couldn't be validated, new program names, and sources in trouble.
-To clear an item, add the place to `PLACES` or the kind of event to the source's `listing()` (so it
+To clear an item, add the place to the source's `places` or the kind of event to the source's `listing()` (so it
 can be proposed next time), or add an ignore rule (so it's left out). Don't edit `collected.json`
 by hand: the next run would put it back.
 
@@ -381,7 +382,7 @@ a test, then switch to `propose`.
 
 **Limits.** Discovery proposes dated events only; ongoing roles need a person. It can't see open
 spots anywhere (Trees Atlanta's and VolunteerHub's sign-up systems disallow automated visits), so
-its listings never claim availability. Most Trees Atlanta projects are at places that aren't on
-the verified place list yet, so they wait in the review issue until someone adds coordinates.
+its listings never claim availability. Many Trees Atlanta projects are at parks that aren't among
+its verified places yet, so they wait in the review issue until someone adds coordinates.
 Sites can change their markup or start blocking automated requests at any time; the run reports
 that rather than guessing.

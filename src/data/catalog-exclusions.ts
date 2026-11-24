@@ -38,10 +38,10 @@ export const EXCLUSIONS: Exclusion[] = [
     reason: "Sign-up is by email or through third-party listings, with no dates, ages or locations on the page. The recycling center role, which has all of these, is listed.",
   },
   {
-    name: "Trees Atlanta weekend projects at other parks (Kirkwood, Legacy Park, Sylvan Hills, Lake Claire and others)",
+    name: "Trees Atlanta weekend projects at other parks (Kirkwood, Sylvan Hills, Frazer Forest and others)",
     organizer: "Trees Atlanta",
     url: "https://www.treesatlanta.org/get-involved/events/",
-    reason: "Their meeting places have no verified coordinates yet. Automatic discovery lists them for review; adding a place to PLACES in discovery-sources.ts lets them be proposed.",
+    reason: "Their meeting places have no verified coordinates yet. Automatic discovery lists them for review; adding a place to Trees Atlanta's places in discovery-sources.ts lets them be proposed.",
   },
   {
     name: "Puppy Socialization (ages 13–18 with a parent)",

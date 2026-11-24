@@ -1,4 +1,4 @@
-import { type DiscoverySource, type Place, PLACES, REGION_CENTER } from "@/data/discovery-sources";
+import { type DiscoverySource, type Place, REGION_CENTER } from "@/data/discovery-sources";
 import type { Candidate, CandidateLocation, Issue } from "@/lib/discovery/types";
 import { distanceMiles } from "@/lib/geo";
 import { zonedParts } from "@/lib/time";
@@ -15,14 +15,15 @@ export const MAX_DAYS_AHEAD = 400;
 const placeKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /**
- * A verified place by any of its names, from the source's own places first. A
- * trailing note in parentheses is ignored ("Grant Park (New Time)" is Grant
- * Park), but nothing else is loosened: the name has to be the place's name.
+ * A verified place by any of its names, from one source's own list only: the same
+ * name can be a different place for another organization. A trailing note in
+ * parentheses is ignored ("Grant Park (New Time)" is Grant Park), but nothing else
+ * is loosened: the name has to be the place's name.
  */
-export function findPlace(name: string | null, extra: Place[] = []): Place | null {
+export function findPlace(name: string | null, places: readonly Place[]): Place | null {
   if (!name) return null;
   const keys = new Set([placeKey(name), placeKey(name.replace(/\s*\([^()]*\)\s*$/, ""))]);
-  return [...extra, ...PLACES].find((p) => p.names.some((n) => keys.has(placeKey(n)))) ?? null;
+  return places.find((p) => p.names.some((n) => keys.has(placeKey(n)))) ?? null;
 }
 
 /**
@@ -39,7 +40,7 @@ export function resolveLocation(c: Candidate, source: DiscoverySource): Candidat
   // Atlanta's "Candler Park" neighborhood under "Tree Planting in Goldsboro Park")
   // never does: matching it once gave Goldsboro Park the name and coordinates of
   // Candler Park, a different park. Without a match, the candidate goes to review.
-  const place = source.fixedLocation ?? findPlace(location.name);
+  const place = source.fixedLocation ?? findPlace(location.name, source.places ?? []);
   if (!place) return { ...location, lat: null, lng: null, from: null, precision: null, venueName: location.name };
   return {
     name: location.name ?? place.venueName,
@@ -117,7 +118,7 @@ export function validateCandidate(c: Candidate, source: DiscoverySource, timeZon
     review(
       "unknown-location",
       location.name
-        ? `"${location.name}" isn't on the verified place list (PLACES in discovery-sources.ts), so it has no checked coordinates`
+        ? `"${location.name}" isn't among the verified places for ${source.name} (its \`places\` in discovery-sources.ts), so it has no checked coordinates`
         : "the source doesn't say where it is",
     );
   } else {
