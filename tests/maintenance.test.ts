@@ -24,6 +24,26 @@ const find = (id: string): Opportunity => {
   return o;
 };
 
+describe("ended events", () => {
+  // As on 2026-11-23: a discovered Keep Forsyth County Beautiful cleanup ended, and
+  // the report said to remove it from catalog.ts, where it never was.
+  const ended = { startsAt: "2026-11-23T18:00:00.000Z", endsAt: "2026-11-23T20:00:00.000Z" };
+  const curated = makeEvent({ id: "curated-ended", ...ended });
+  const collected = makeEvent({ id: "collected-ended", collectionMethod: "collected", ...ended });
+  const { actions } = buildReport([curated, collected], EMPTY, EMPTY, [], new Date("2026-11-24T12:00:00Z"), withSourceStatus);
+  const action = (id: string) => actions.find((a) => a.includes(`\`${id}\``));
+
+  test("a curated event that ended is to be removed from catalog.ts", () => {
+    assert.match(action(curated.id) ?? "", /ended 2026-11-23T20:00:00Z\. It's hidden on the site; remove it from catalog\.ts\.$/);
+  });
+
+  test("a discovered event that ended is left to the discovery run, not sent to catalog.ts", () => {
+    const text = action(collected.id) ?? "";
+    assert.match(text, /ended 2026-11-23T20:00:00Z\. It's hidden on the site; the next weekly discovery run removes it from src\/data\/collected\.json/);
+    assert.doesNotMatch(text, /catalog\.ts/);
+  });
+});
+
 describe("due for a hand check", () => {
   // Grant Park (Dec 5): "open", hand-checked 2026-10-19 → shown as current until Oct 26, 12:00 UTC.
   const grantPark = find("trees-atlanta-grant-park-planting-2026-12-05");
