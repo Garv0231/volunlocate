@@ -3,7 +3,8 @@ import { describe, test } from "node:test";
 import { CATALOG } from "@/data/catalog";
 import { COLLECTED, COLLECTED_ENTRIES } from "@/data/collected";
 import { IGNORED } from "@/data/discovery-ignore";
-import { type DiscoverySource, PLACES, ROLE_WATCHES, SOURCES } from "@/data/discovery-sources";
+import { type DiscoverySource, PLACES, REGION_CENTER, ROLE_WATCHES, SOURCES } from "@/data/discovery-sources";
+import { distanceMiles } from "@/lib/geo";
 import { LISTINGS } from "@/data/listings";
 import { manualAvailabilityReason } from "@/data/source-checks";
 import { catalogProblems } from "@/lib/catalog-rules";
@@ -375,11 +376,17 @@ describe("discovery run: what gets proposed", () => {
           { ...PLANTING, slug: "tour-a0V2", title: "Tree Tour: Grant Park", category: "education" },
           { ...PLANTING, slug: "care-a0V3", title: "Tree Care in Grant Park", when: "Tue Nov 17", time: "8am-11am" },
           { ...PLANTING, slug: "amb-a0V4", title: "Project Ambassador in Grant Park", time: "8:30am-12pm" },
+          // As on the real calendar (2026-11-24): a numbered training course, at a park that isn't verified.
+          { ...PLANTING, slug: "volunteer-training-pruning-103-in-chosewood-park-a0VUd00000Xnyo1MAB", title: "Volunteer Training: Pruning 103 in Chosewood Park", when: "Sat Dec 12", area: "Chosewood Park" },
         ]),
       }),
     });
     assert.deepEqual(decisions(result, "not-relevant").map((j) => j.candidate.title), ["Tree Care in Grant Park", "Tree Tour: Grant Park"]);
-    assert.match(only(result, "ignored").decision.reason, /helper role/);
+    const ignored = new Map(decisions(result, "ignored").map((j) => [j.candidate.title, j.decision.kind === "ignored" ? j.decision.reason : ""]));
+    assert.deepEqual([...ignored.keys()].sort(), ["Project Ambassador in Grant Park", "Volunteer Training: Pruning 103 in Chosewood Park"]);
+    assert.match(ignored.get("Project Ambassador in Grant Park")!, /helper role/);
+    assert.match(ignored.get("Volunteer Training: Pruning 103 in Chosewood Park")!, /training session/);
+    assert.equal(decisions(result, "review").length, 0, "not sent to review for its unverified park");
     assert.equal(result.collected.listings.length, 0);
   });
 });
@@ -460,17 +467,59 @@ describe("discovery run: what is held back", () => {
   });
 
   test("a place is identified by the venue's own name, never by the area label (Goldsboro Park, 2026-11-23)", async () => {
-    // As on the real calendar: the venue isn't on the verified list, but the area label is the name of another park.
-    const goldsboro = { slug: "tree-planting-in-goldsboro-park-a0VUd00000Y90bVMAR", title: "Tree Planting in Goldsboro Park", when: "Sat Dec 12", time: "9am-12pm", area: "Candler Park" };
-    const result = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([goldsboro]) }) });
+    // As Goldsboro Park was on the real calendar before it was verified: the venue isn't
+    // on the verified list, but the area label is the name of another park.
+    const unverified = { slug: "tree-planting-in-example-park-a0V9", title: "Tree Planting in Example Park", when: "Sat Dec 12", time: "9am-12pm", area: "Candler Park" };
+    const result = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([unverified]) }) });
     const issue = only(result, "review").decision.issues[0];
     assert.equal(issue.code, "unknown-location");
-    assert.match(issue.message, /"Goldsboro Park" isn't on the verified place list/);
+    assert.match(issue.message, /"Example Park" isn't on the verified place list/);
     assert.equal(result.collected.listings.length, 0, "never listed with Candler Park's name or coordinates");
     // A trailing note doesn't hide a verified venue, and the area label alone still identifies nothing.
     assert.equal(findPlace("Grant Park (New Time)")?.venueName, "Grant Park");
-    assert.equal(findPlace("Goldsboro Park"), null);
+    assert.equal(findPlace("Example Park"), null);
     assert.equal(findPlace("Candler Park Neighborhood"), null);
+  });
+
+  test("now that Goldsboro Park is verified, it's listed with its own name and coordinates, not Candler Park's", async () => {
+    const goldsboro = { slug: "tree-planting-in-goldsboro-park-a0VUd00000Y90bVMAR", title: "Tree Planting in Goldsboro Park", when: "Sat Dec 12", time: "9am-12pm", area: "Candler Park" };
+    const result = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([goldsboro]) }) });
+    const [listing] = result.collected.listings.map((e) => e.listing);
+    assert.ok(listing, "proposed");
+    assert.equal(listing.venueName, "Goldsboro Park");
+    assert.deepEqual([listing.lat, listing.lng, listing.locationPrecision], [33.77038, -84.34326, "place"]);
+    const candler = findPlace("Candler Park")!;
+    assert.notDeepEqual([listing.lat, listing.lng], [candler.lat, candler.lng]);
+    assert.deepEqual(catalogProblems([listing]), []);
+  });
+
+  test("the parks verified on 2026-11-24 are found by the names Trees Atlanta and OpenStreetMap use", () => {
+    const expected: [string, string, string][] = [
+      ["Lake Claire Park", "Lake Claire Park", "Atlanta"],
+      ["AD Williams Park", "AD Williams Park", "Atlanta"],
+      ["A.D. Williams Park", "AD Williams Park", "Atlanta"],
+      ["Connally Family Cemetery", "Connally Family Cemetery", "East Point"],
+      ["Connally Cemetery", "Connally Family Cemetery", "East Point"],
+      ["Legacy Park", "Legacy Park", "Decatur"],
+      ["Brownwood Park", "Brownwood Park", "Atlanta"],
+      ["Goldsboro Park", "Goldsboro Park", "Atlanta"],
+    ];
+    for (const [name, venue, city] of expected) {
+      const place = findPlace(name);
+      assert.equal(place?.venueName, venue, name);
+      assert.equal(place?.city, city, name);
+    }
+    // Left out on purpose: no verified location yet. A bare "Williams Park" isn't AD Williams Park.
+    for (const name of ["Frazer Forest", "Agnes Scott Greenspace", "Chosewood Park", "Williams Park"]) assert.equal(findPlace(name), null, name);
+  });
+
+  test("every verified place has a unique name, and is in range of the region", () => {
+    const keys = PLACES.flatMap((p) => p.names.map((n) => n.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()));
+    assert.equal(new Set(keys).size, keys.length, "a name that matches two places would make the match arbitrary");
+    for (const p of PLACES) {
+      assert.ok(distanceMiles(REGION_CENTER, p) <= 40, `${p.venueName} is ${distanceMiles(REGION_CENTER, p).toFixed(1)} miles out`);
+      assert.equal(new Set(PLACES.filter((q) => q.lat === p.lat && q.lng === p.lng)).size, 1, `${p.venueName} shares coordinates with another place`);
+    }
   });
 
   test("only Community Action Crew cleanups get cleanup wording (Anti-Litter TikToks, 2026-11-23)", async () => {

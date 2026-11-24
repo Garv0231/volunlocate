@@ -16,4 +16,10 @@ export const IGNORED: IgnoreRule[] = [
     reason:
       "a helper role (welcoming and checking in volunteers) attached to another project the same morning; the project itself is what's listed",
   },
+  {
+    sourceId: "trees-atlanta-calendar",
+    title: /^volunteer training\b/i,
+    reason:
+      "a training session in a numbered course (e.g. \"Pruning 103\"), not a service project anyone can join; nobody has verified its prerequisites",
+  },
 ];

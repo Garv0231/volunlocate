@@ -48,6 +48,16 @@ export const PLACES: Place[] = [
   { names: ["Morningside Nature Preserve"], venueName: "Morningside Nature Preserve", address: null, city: "Atlanta", zip: null, lat: 33.80543, lng: -84.35693, precision: "place" },
   { names: ["Loring Heights", "Loring Heights Park"], venueName: "Loring Heights Park", address: null, city: "Atlanta", zip: null, lat: 33.79867, lng: -84.39817, precision: "place" },
   { names: ["Atlanta Memorial Park"], venueName: "Atlanta Memorial Park", address: null, city: "Atlanta", zip: null, lat: 33.81288, lng: -84.40187, precision: "place" },
+  // Checked 2026-11-24 against OpenStreetMap, and against the area Trees Atlanta
+  // names for each: Lake Claire, Brookview Heights, East Point, Decatur, East
+  // Atlanta and Candler Park. OpenStreetMap calls AD Williams Park "Williams Park"
+  // (beside A D Williams Elementary) and Connally Family Cemetery "Connally Cemetery".
+  { names: ["Lake Claire Park"], venueName: "Lake Claire Park", address: null, city: "Atlanta", zip: null, lat: 33.76603, lng: -84.32628, precision: "place" },
+  { names: ["AD Williams Park", "A.D. Williams Park"], venueName: "AD Williams Park", address: null, city: "Atlanta", zip: null, lat: 33.78667, lng: -84.47735, precision: "place" },
+  { names: ["Connally Family Cemetery", "Connally Cemetery"], venueName: "Connally Family Cemetery", address: null, city: "East Point", zip: null, lat: 33.69255, lng: -84.46332, precision: "place" },
+  { names: ["Legacy Park"], venueName: "Legacy Park", address: null, city: "Decatur", zip: null, lat: 33.76785, lng: -84.27961, precision: "place" },
+  { names: ["Brownwood Park"], venueName: "Brownwood Park", address: null, city: "Atlanta", zip: null, lat: 33.73762, lng: -84.34692, precision: "place" },
+  { names: ["Goldsboro Park"], venueName: "Goldsboro Park", address: null, city: "Atlanta", zip: null, lat: 33.77038, lng: -84.34326, precision: "place" },
 ];
 
 /** The parts of a listing that are written, not extracted. */
