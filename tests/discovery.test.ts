@@ -14,6 +14,7 @@ import { extractMecEventPage } from "@/lib/discovery/extract/mec";
 import { extractTreesAtlantaCalendar } from "@/lib/discovery/extract/trees-atlanta";
 import { extractWixEvents } from "@/lib/discovery/extract/wix";
 import { comparableListing, findDuplicate, SAME_TITLE, titleSimilarity } from "@/lib/discovery/matching";
+import { findPlace } from "@/lib/discovery/validate";
 import { type DiscoveryInput, runDiscovery } from "@/lib/discovery/pipeline";
 import { buildDiscoveryReport, plain, summarize } from "@/lib/discovery/report";
 import type { CollectedFile, Decision, DiscoveryState } from "@/lib/discovery/types";
@@ -458,6 +459,34 @@ describe("discovery run: what is held back", () => {
     assert.ok(!PLACES.some((p) => p.names.includes("Sylvan Hills")));
   });
 
+  test("a place is identified by the venue's own name, never by the area label (Goldsboro Park, 2026-11-23)", async () => {
+    // As on the real calendar: the venue isn't on the verified list, but the area label is the name of another park.
+    const goldsboro = { slug: "tree-planting-in-goldsboro-park-a0VUd00000Y90bVMAR", title: "Tree Planting in Goldsboro Park", when: "Sat Dec 12", time: "9am-12pm", area: "Candler Park" };
+    const result = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([goldsboro]) }) });
+    const issue = only(result, "review").decision.issues[0];
+    assert.equal(issue.code, "unknown-location");
+    assert.match(issue.message, /"Goldsboro Park" isn't on the verified place list/);
+    assert.equal(result.collected.listings.length, 0, "never listed with Candler Park's name or coordinates");
+    // A trailing note doesn't hide a verified venue, and the area label alone still identifies nothing.
+    assert.equal(findPlace("Grant Park (New Time)")?.venueName, "Grant Park");
+    assert.equal(findPlace("Goldsboro Park"), null);
+    assert.equal(findPlace("Candler Park Neighborhood"), null);
+  });
+
+  test("only Community Action Crew cleanups get cleanup wording (Anti-Litter TikToks, 2026-11-23)", async () => {
+    const origin = "https://www.keepforsythcountybeautiful.org";
+    const tiktoks = wixEvent("community-action-crew-anti-litter-tiktoks-5", "Community Action Crew- Anti-Litter TikToks", "2027-02-16T18:00:00.000Z", "2027-02-16T20:00:00.000Z");
+    const cleanup = wixEvent("community-action-crew-litter-clean-up-15", "Community Action Crew- Litter Clean Up", "2027-01-05T18:00:00.000Z", "2027-01-05T20:00:00.000Z");
+    const result = await run({ sources: [KFCB], getter: pages({ [KFCB.url]: wixEventsPage(origin, [cleanup, tiktoks]) }) });
+    const review = only(result, "review");
+    assert.equal(review.candidate.title, "Community Action Crew- Anti-Litter TikToks");
+    assert.match(review.decision.issues[0].message, /isn't a cleanup/);
+    const proposed = only(result, "proposed").decision.listing;
+    assert.equal(proposed.sourceUrl, `${origin}/events/community-action-crew-litter-clean-up-15`);
+    assert.match(proposed.description, /This one meets at South Forsyth High School area\./);
+    assert.ok(!result.collected.listings.some((e) => e.listing.sourceUrl.includes("tiktoks")));
+  });
+
   test("a kind of project nobody has verified, and anything from a review-only source, is only reported", async () => {
     const odd = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ ...PLANTING, slug: "nursery-a0V6", title: "Nursery Care in Grant Park" }]) }) });
     assert.match(only(odd, "review").decision.issues[0].message, /"Nursery Care" is a kind of Trees Atlanta project nobody has verified yet/);
@@ -599,6 +628,16 @@ describe("discovery run: keeping collected listings right over time", () => {
     const two = await run({ collected: one.collected, now: later, getter: pages({ [TREES_URL]: failed(TREES_URL, "network", "network error") }) });
     assert.equal(two.collected.listings.length, 0);
     assert.equal(two.removed[0].reason, "it has ended");
+  });
+
+  test("an event that ended isn't also reported as missing (report of 2026-11-23)", async () => {
+    const one = await first();
+    // The source loads fine but no longer shows the (ended) event.
+    const later = new Date("2026-11-22T15:00:00Z");
+    const two = await run({ collected: one.collected, now: later, getter: pages({ [TREES_URL]: treesAtlantaCalendar([]) }) });
+    assert.deepEqual(two.removed.map((r) => r.reason), ["it has ended"]);
+    assert.equal(two.flaggedMissing.length, 0);
+    assert.doesNotMatch(buildDiscoveryReport(two, NO_STATE, later, TZ), /no longer shows it/);
   });
 });
 

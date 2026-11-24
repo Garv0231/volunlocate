@@ -14,11 +14,15 @@ export const MAX_DAYS_AHEAD = 400;
 
 const placeKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-/** A verified place by any of its names, from the source's own places first. */
+/**
+ * A verified place by any of its names, from the source's own places first. A
+ * trailing note in parentheses is ignored ("Grant Park (New Time)" is Grant
+ * Park), but nothing else is loosened: the name has to be the place's name.
+ */
 export function findPlace(name: string | null, extra: Place[] = []): Place | null {
   if (!name) return null;
-  const key = placeKey(name);
-  return [...extra, ...PLACES].find((p) => p.names.some((n) => placeKey(n) === key)) ?? null;
+  const keys = new Set([placeKey(name), placeKey(name.replace(/\s*\([^()]*\)\s*$/, ""))]);
+  return [...extra, ...PLACES].find((p) => p.names.some((n) => keys.has(placeKey(n)))) ?? null;
 }
 
 /**
@@ -31,7 +35,11 @@ export function resolveLocation(c: Candidate, source: DiscoverySource): Candidat
   if (location.lat !== null && location.lng !== null && location.from === "source") {
     return { ...location, venueName: location.name };
   }
-  const place = source.fixedLocation ?? findPlace(location.name) ?? findPlace(location.city);
+  // Only the venue's own name identifies a verified place. The area label (Trees
+  // Atlanta's "Candler Park" neighborhood under "Tree Planting in Goldsboro Park")
+  // never does: matching it once gave Goldsboro Park the name and coordinates of
+  // Candler Park, a different park. Without a match, the candidate goes to review.
+  const place = source.fixedLocation ?? findPlace(location.name);
   if (!place) return { ...location, lat: null, lng: null, from: null, precision: null, venueName: location.name };
   return {
     name: location.name ?? place.venueName,

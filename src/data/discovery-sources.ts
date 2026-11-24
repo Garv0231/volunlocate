@@ -250,10 +250,15 @@ export const SOURCES: DiscoverySource[] = [
     signupOnEventPage: true,
     listing(c, placeName) {
       if (!/\bcommunity action crew\b/i.test(c.title)) return `"${c.title}" is a kind of Keep Forsyth County Beautiful event nobody has verified yet`;
+      // Community Action Crew also runs other activities (e.g. "Anti-Litter TikToks"
+      // at a library). Only a session its own title calls a cleanup gets cleanup wording.
+      if (!/\b(clean ?-?up|litter pick ?-?up)\b/i.test(c.title)) {
+        return `"${c.title}" is a Community Action Crew activity that isn't a cleanup; only cleanups have verified wording`;
+      }
       return {
         title: "Community Action Crew Litter Cleanup",
         summary: "Join other high-school students for a litter cleanup with Keep Forsyth County Beautiful.",
-        description: `Community Action Crew is Keep Forsyth County Beautiful's monthly litter cleanup for Forsyth County high-school students, who can earn service hours. This cleanup is around the ${placeName}. A printable waiver is linked from the organization's events page.`,
+        description: `Community Action Crew is Keep Forsyth County Beautiful's monthly litter cleanup for Forsyth County high-school students, who can earn service hours. This one meets at ${placeName}. A printable waiver is linked from the organization's events page.`,
         category: "environment",
         tags: ["Outdoors", "Teens", "Service hours"],
         ageNote:
