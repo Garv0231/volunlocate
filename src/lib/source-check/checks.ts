@@ -451,7 +451,12 @@ export function buildReport(
       updates.push(`${name(o.id)}: no longer marked unconfirmed (confirmed again, or superseded by a hand check)`);
     }
     if (o.kind === "event" && eventEnd(o) <= now) {
-      actions.push(`${name(o.id)}: ended ${isoTimestamp(eventEnd(o))}. It's hidden on the site; remove it from catalog.ts.`);
+      // Discovered events live in collected.json, and the weekly discovery run removes them there.
+      const remove =
+        o.collectionMethod === "collected"
+          ? "the next weekly discovery run removes it from src/data/collected.json, so nothing needs doing"
+          : "remove it from catalog.ts";
+      actions.push(`${name(o.id)}: ended ${isoTimestamp(eventEnd(o))}. It's hidden on the site; ${remove}.`);
       continue;
     }
     const effective = withStatus(o, after);
