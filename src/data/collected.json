@@ -173,6 +173,64 @@
     },
     {
       "listing": {
+        "id": "trees-atlanta-forest-restoration-in-frazer-forest-2026-12-05",
+        "title": "Forest Restoration in Frazer Forest",
+        "summary": "Help restore the forest in Frazer Forest with Trees Atlanta.",
+        "description": "Forest Restoration in Frazer Forest is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says most of its forest restoration projects are best for ages 12 and up. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/10/6e4751db7df5bedf460494d63fe52638.jpg/v:1-width:720-fit:contain/6e4751db7df5bedf460494d63fe52638.webp?signature=2cdd8c37",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-frazer-forest-a0VUd00000YbfWrMAJ"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Forest restoration"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": "Frazer Forest",
+        "address": null,
+        "city": "Lake Claire, Atlanta",
+        "zip": null,
+        "lat": 33.76532,
+        "lng": -84.32651,
+        "locationPrecision": "area",
+        "locationSource": "the center of the City of Atlanta's official Lake Claire neighborhood boundary",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": 12,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-frazer-forest-a0VUd00000YbfWrMAJ",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-frazer-forest-a0VUd00000YbfWrMAJ",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-24",
+        "kind": "event",
+        "startsAt": "2026-12-05T14:00:00.000Z",
+        "endsAt": "2026-12-05T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-frazer-forest-a0VUd00000YbfWrMAJ",
+        "firstSeen": "2026-11-24"
+      }
+    },
+    {
+      "listing": {
         "id": "trees-atlanta-forest-restoration-in-legacy-park-2026-12-05",
         "title": "Forest Restoration in Legacy Park",
         "summary": "Help restore the forest in Legacy Park with Trees Atlanta.",
@@ -226,6 +284,180 @@
         "sourceId": "trees-atlanta-calendar",
         "key": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-legacy-park-a0VUd00000YQUi1MAH",
         "firstSeen": "2026-11-23"
+      }
+    },
+    {
+      "listing": {
+        "id": "trees-atlanta-tree-planting-in-peoplestown-2026-12-05",
+        "title": "Tree Planting in Peoplestown",
+        "summary": "Plant new trees in Peoplestown with Trees Atlanta.",
+        "description": "Tree Planting in Peoplestown is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says tree planting can be physically challenging, and that volunteers under 16 need a lot of help from adults to dig the holes. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/09/b2bd276b0c51f901b84e66dcac35433c.jpg/v:1-width:720-fit:contain/b2bd276b0c51f901b84e66dcac35433c.webp?signature=91e4cfbc",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-peoplestown-a0VUd00000XvTOxMAN"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Tree planting"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": null,
+        "address": null,
+        "city": "Peoplestown, Atlanta",
+        "zip": null,
+        "lat": 33.72687,
+        "lng": -84.38664,
+        "locationPrecision": "area",
+        "locationSource": "the center of the City of Atlanta's official Peoplestown neighborhood boundary",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": null,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-peoplestown-a0VUd00000XvTOxMAN",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-peoplestown-a0VUd00000XvTOxMAN",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-24",
+        "kind": "event",
+        "startsAt": "2026-12-05T14:00:00.000Z",
+        "endsAt": "2026-12-05T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-peoplestown-a0VUd00000XvTOxMAN",
+        "firstSeen": "2026-11-24"
+      }
+    },
+    {
+      "listing": {
+        "id": "trees-atlanta-tree-planting-in-vine-city-2026-12-05",
+        "title": "Tree Planting in Vine City",
+        "summary": "Plant new trees in Vine City with Trees Atlanta.",
+        "description": "Tree Planting in Vine City is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says tree planting can be physically challenging, and that volunteers under 16 need a lot of help from adults to dig the holes. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/09/7ad0e88471bb91ea7e9e2897c176ce1d-scaled.jpg/v:1-width:720-fit:contain/7ad0e88471bb91ea7e9e2897c176ce1d-scaled.webp?signature=488591a7",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-vine-city-a0VUd00000Y8ykzMAB"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Tree planting"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": null,
+        "address": null,
+        "city": "Vine City, Atlanta",
+        "zip": null,
+        "lat": 33.75907,
+        "lng": -84.41014,
+        "locationPrecision": "area",
+        "locationSource": "the center of the City of Atlanta's official Vine City neighborhood boundary",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": null,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-vine-city-a0VUd00000Y8ykzMAB",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-vine-city-a0VUd00000Y8ykzMAB",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-24",
+        "kind": "event",
+        "startsAt": "2026-12-05T14:00:00.000Z",
+        "endsAt": "2026-12-05T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-vine-city-a0VUd00000Y8ykzMAB",
+        "firstSeen": "2026-11-24"
+      }
+    },
+    {
+      "listing": {
+        "id": "trees-atlanta-tree-pruning-in-oakland-city-2026-12-05",
+        "title": "Tree Pruning in Oakland City",
+        "summary": "Help prune young trees in Oakland City with Trees Atlanta.",
+        "description": "Tree Pruning in Oakland City is a volunteer project on Trees Atlanta's events calendar. Volunteers prune young trees so they grow with good structure. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/10/2a7eac191eb81b71dee2218a67a089d7-scaled.jpg/v:1-width:720-fit:contain/2a7eac191eb81b71dee2218a67a089d7-scaled.webp?signature=bdbead94",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-pruning-in-oakland-city-a0VUd00000YwkjdMAB"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Tree pruning"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": null,
+        "address": null,
+        "city": "Oakland City, Atlanta",
+        "zip": null,
+        "lat": 33.7255,
+        "lng": -84.42675,
+        "locationPrecision": "area",
+        "locationSource": "the center of the City of Atlanta's official Oakland City neighborhood boundary",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": null,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/tree-pruning-in-oakland-city-a0VUd00000YwkjdMAB",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-pruning-in-oakland-city-a0VUd00000YwkjdMAB",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-24",
+        "kind": "event",
+        "startsAt": "2026-12-05T14:00:00.000Z",
+        "endsAt": "2026-12-05T16:30:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/tree-pruning-in-oakland-city-a0VUd00000YwkjdMAB",
+        "firstSeen": "2026-11-24"
       }
     },
     {
@@ -393,6 +625,122 @@
         "sourceId": "trees-atlanta-calendar",
         "key": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-legacy-park-a0VUd00000YQRCKMA5",
         "firstSeen": "2026-11-23"
+      }
+    },
+    {
+      "listing": {
+        "id": "trees-atlanta-forest-restoration-in-the-agnes-scott-greenspace-2026-12-12",
+        "title": "Forest Restoration in the Agnes Scott Greenspace",
+        "summary": "Help restore the forest in Agnes Scott Greenspace with Trees Atlanta.",
+        "description": "Forest Restoration in the Agnes Scott Greenspace is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says most of its forest restoration projects are best for ages 12 and up. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/09/6ec70d5205c6f3aab88e7f2a635d7693.jpg/v:1-width:720-fit:contain/6ec70d5205c6f3aab88e7f2a635d7693.webp?signature=2bc5e06f",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-the-agnes-scott-greenspace-a0VUd00000YAGzBMAX"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Forest restoration"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": null,
+        "address": null,
+        "city": "Agnes Scott Greenspace, Decatur",
+        "zip": null,
+        "lat": 33.77102,
+        "lng": -84.29621,
+        "locationPrecision": "area",
+        "locationSource": "the center of the City of Decatur's official boundary (the greenspace is on the south side of Agnes Scott College's campus in Decatur)",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": 12,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-the-agnes-scott-greenspace-a0VUd00000YAGzBMAX",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-the-agnes-scott-greenspace-a0VUd00000YAGzBMAX",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-24",
+        "kind": "event",
+        "startsAt": "2026-12-12T14:00:00.000Z",
+        "endsAt": "2026-12-12T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-the-agnes-scott-greenspace-a0VUd00000YAGzBMAX",
+        "firstSeen": "2026-11-24"
+      }
+    },
+    {
+      "listing": {
+        "id": "trees-atlanta-tree-planting-in-east-atlanta-2026-12-12",
+        "title": "Tree Planting in East Atlanta",
+        "summary": "Plant new trees in East Atlanta with Trees Atlanta.",
+        "description": "Tree Planting in East Atlanta is a volunteer project on Trees Atlanta's events calendar. Trees Atlanta says tree planting can be physically challenging, and that volunteers under 16 need a lot of help from adults to dig the holes. The meeting spot and what to bring are on the event page.",
+        "image": {
+          "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/10/ed4ae2d5fd3f22b7eb128a0e50c5297f.jpg/v:1-width:720-fit:contain/ed4ae2d5fd3f22b7eb128a0e50c5297f.webp?signature=51ceee8b",
+          "alt": "Trees Atlanta's photo for this project",
+          "credit": "Trees Atlanta",
+          "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-east-atlanta-a0VUd00000YwOG5MAN"
+        },
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "Tree planting"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Trees Atlanta",
+        "venueName": null,
+        "address": null,
+        "city": "East Atlanta, Atlanta",
+        "zip": null,
+        "lat": 33.73447,
+        "lng": -84.33616,
+        "locationPrecision": "area",
+        "locationSource": "the center of the City of Atlanta's official East Atlanta neighborhood boundary",
+        "minAge": null,
+        "maxAge": null,
+        "recommendedMinAge": null,
+        "guardianRequiredUnder": 16,
+        "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian. Trees Atlanta lists the recommended ages for each project on its event page.",
+        "signup": {
+          "url": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-east-atlanta-a0VUd00000YwOG5MAN",
+          "label": "Register on Trees Atlanta",
+          "site": "Trees Atlanta",
+          "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Open spots are shown in Trees Atlanta's sign-up system, which we can't check automatically, so we haven't confirmed whether any are left. The event page shows the current number."
+        },
+        "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-east-atlanta-a0VUd00000YwOG5MAN",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-24",
+        "kind": "event",
+        "startsAt": "2026-12-12T14:00:00.000Z",
+        "endsAt": "2026-12-12T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "trees-atlanta-calendar",
+        "key": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-east-atlanta-a0VUd00000YwOG5MAN",
+        "firstSeen": "2026-11-24"
       }
     },
     {
