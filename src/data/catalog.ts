@@ -29,6 +29,7 @@ const TIME_ZONE = "America/New_York";
 const VERIFIED_OCT_18_2026 = "2026-10-18";
 const CHECKED_OCT_19_2026 = "2026-10-19";
 const CHECKED_OCT_23_2026 = "2026-10-23";
+const CHECKED_NOV_24_2026 = "2026-11-24";
 const VERIFIED_NOV_14_2026 = "2026-11-14";
 
 // VolunteerHub's robots.txt disallows automated visits to its shift calendars
@@ -448,14 +449,17 @@ export const CATALOG: Opportunity[] = [
       site: "Humanitru",
       note: "The application opens the Center's Humanitru volunteer portal, where you create an account.",
     },
+    // Re-checked 2026-11-24: the Humanitru application page (robots.txt allows it)
+    // invites applications with an active "Sign up" button, and the volunteer page
+    // still states the under-18 and 12–15 group rules above.
     availability: {
       status: "open",
-      checkedAt: CHECKED_OCT_19_2026,
+      checkedAt: CHECKED_NOV_24_2026,
       detail:
         "The volunteer application was open. Specific opportunities aren't listed publicly: the Center emails them to volunteers after they apply.",
     },
     sourceUrl: "https://chattnaturecenter.org/support-us/volunteer/",
-    lastVerifiedAt: CHECKED_OCT_19_2026,
+    lastVerifiedAt: CHECKED_NOV_24_2026,
   }),
 
   ongoing({
