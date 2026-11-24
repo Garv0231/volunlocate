@@ -454,6 +454,59 @@
     },
     {
       "listing": {
+        "id": "chattahoochee-riverkeeper-atlanta-cleanup-2026-12-19",
+        "title": "Atlanta Cleanup",
+        "summary": "Pick up trash in or around the Chattahoochee River or a tributary with Chattahoochee Riverkeeper.",
+        "description": "Atlanta Cleanup is a volunteer cleanup on Chattahoochee Riverkeeper's events calendar. Riverkeeper says its cleanups involve getting in or around the river or a tributary, where the trash is, so expect to get dirty and possibly wet. Gloves and cleanup supplies are provided. The exact site is sent to registered volunteers about a week before.",
+        "image": null,
+        "category": "environment",
+        "tags": [
+          "Outdoors",
+          "River cleanup"
+        ],
+        "timeZone": "America/New_York",
+        "organizer": "Chattahoochee Riverkeeper",
+        "venueName": null,
+        "address": null,
+        "city": "Usually inside I-285",
+        "zip": null,
+        "lat": null,
+        "lng": null,
+        "locationPrecision": "undisclosed",
+        "locationNote": "Chattahoochee Riverkeeper sends the exact address to registered volunteers a week before the cleanup, and says it's generally inside I-285 (ITP), wherever recent rain has left the most trash.",
+        "minAge": 10,
+        "maxAge": null,
+        "recommendedMinAge": null,
+        "guardianRequiredUnder": 17,
+        "ageNote": "Chattahoochee Riverkeeper says: \"Youth between the ages of 10 (minimum age) and 16 must have a Parent/Guardian onsite under their supervision the duration of the cleanup. No drop-offs are permitted.\" We read this as 16 and under needing an adult on site.",
+        "signup": {
+          "url": "https://chattahoochee.org/event/atlanta-cleanup-25/",
+          "label": "Register on Chattahoochee Riverkeeper",
+          "site": "Chattahoochee Riverkeeper",
+          "note": "Register on the cleanup's event page. Everyone registers individually, including children who come with a parent. The exact site is sent to registered volunteers about a week before."
+        },
+        "availability": {
+          "status": "unverified",
+          "checkedAt": null,
+          "detail": "Registration is on Chattahoochee Riverkeeper's own form, which we can't check automatically, so we haven't confirmed whether places are left."
+        },
+        "sourceUrl": "https://chattahoochee.org/event/atlanta-cleanup-25/",
+        "collectionMethod": "collected",
+        "isCancelled": false,
+        "lastVerifiedAt": "2026-11-24",
+        "kind": "event",
+        "startsAt": "2026-12-19T14:00:00.000Z",
+        "endsAt": "2026-12-19T17:00:00.000Z",
+        "timeConfirmed": true
+      },
+      "discovery": {
+        "sourceId": "chattahoochee-riverkeeper-cleanups",
+        "key": "https://chattahoochee.org/event/atlanta-cleanup-25#2026-12-19",
+        "firstSeen": "2026-11-24"
+      }
+    },
+    {
+      "listing": {
         "id": "keep-forsyth-county-beautiful-community-action-crew-litter-cleanup-2027-01-05",
         "title": "Community Action Crew Litter Cleanup",
         "summary": "Join other high-school students for a litter cleanup with Keep Forsyth County Beautiful.",
@@ -498,10 +551,10 @@
         "sourceUrl": "https://www.keepforsythcountybeautiful.org/events/community-action-crew-litter-clean-up-15",
         "collectionMethod": "collected",
         "isCancelled": false,
-        "lastVerifiedAt": "2026-11-23",
+        "lastVerifiedAt": "2026-11-24",
         "kind": "event",
-        "startsAt": "2027-01-05T18:00:00.000Z",
-        "endsAt": "2027-01-05T20:00:00.000Z",
+        "startsAt": "2027-01-04T18:00:00.000Z",
+        "endsAt": "2027-01-04T20:00:00.000Z",
         "timeConfirmed": true
       },
       "discovery": {
