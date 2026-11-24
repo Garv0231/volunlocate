@@ -251,7 +251,8 @@ export function applyFilters(
 
     const distance = eventDistance(event, origin);
     // With a radius set, listings without a known location can't be shown as
-    // "nearby" — except multi-site programs, which run across the region.
+    // "nearby" — except multi-site programs, which run across the region. Events
+    // whose site isn't announced yet are counted instead (unannouncedHiddenByRadius).
     if (origin && filters.radius !== null && event.locationPrecision !== "multiple") {
       if (distance === null || distance > filters.radius) continue;
     }
@@ -271,6 +272,22 @@ export function applyFilters(
 }
 
 /** How many ongoing roles would match if a date filter weren't hiding them. */
+/**
+ * Events whose site hasn't been announced that the distance filter leaves out:
+ * they can't be shown as "within N miles", so the results say how many there are.
+ */
+export function unannouncedHiddenByRadius(
+  events: Opportunity[],
+  filters: Filters,
+  origin: LatLng | null,
+  now: Date,
+): number {
+  if (!origin || filters.radius === null) return 0;
+  return applyFilters(events, { ...filters, radius: null }, origin, now).filter(
+    (r) => r.event.locationPrecision === "undisclosed",
+  ).length;
+}
+
 export function ongoingHiddenByDate(
   events: Opportunity[],
   filters: Filters,

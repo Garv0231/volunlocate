@@ -1,7 +1,7 @@
 import { readAges } from "@/lib/discovery/ages";
 import { parseDateLine, WEEKDAY_RE, MONTH_RE, zonedDay, zonedRange } from "@/lib/discovery/dates";
 import { blankCandidate } from "@/lib/discovery/extract/shared";
-import { stripTags, withoutQuery } from "@/lib/discovery/html";
+import { section, stripTags, withoutQuery } from "@/lib/discovery/html";
 import type { Candidate, Extraction } from "@/lib/discovery/types";
 import { htmlToLines } from "@/lib/source-check/text";
 import { dateKey, zonedParts } from "@/lib/time";
@@ -15,15 +15,6 @@ import { dateKey, zonedParts } from "@/lib/time";
 // the next occurrence's exact time, which is used to cross-check the line.
 
 const LOOKS_LIKE_DATES = new RegExp(`^(?:${WEEKDAY_RE})s?\\b.*\\b(?:${MONTH_RE})\\b.*\\d`, "i");
-
-/** The HTML from the element carrying class `startClass` up to the first of `endMarkers`. */
-function section(html: string, startClass: string, endMarkers: string[]): string | null {
-  // The element itself, not a mention of the class in the page's stylesheet.
-  const start = html.search(new RegExp(`<[a-z0-9]+\\b[^>]*class=["'][^"']*\\b${startClass}\\b`, "i"));
-  if (start < 0) return null;
-  const ends = endMarkers.map((m) => html.indexOf(m, start + startClass.length)).filter((i) => i > start);
-  return html.slice(start, ends.length ? Math.min(...ends) : start + 30_000);
-}
 
 export function extractMecEventPage(html: string, pageUrl: string, sourceId: string, timeZone: string, now: Date): Extraction {
   const body = section(html, "mec-single-event-description", ["mec-event-export-module", "mec-event-social", "mec-events-meta-group"]);

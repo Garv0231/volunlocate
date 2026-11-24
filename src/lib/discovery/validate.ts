@@ -1,4 +1,4 @@
-import { type DiscoverySource, type Place, REGION_CENTER } from "@/data/discovery-sources";
+import { type Area, type DiscoverySource, type Place, REGION_CENTER } from "@/data/discovery-sources";
 import type { Candidate, CandidateLocation, Issue } from "@/lib/discovery/types";
 import { distanceMiles } from "@/lib/geo";
 import { zonedParts } from "@/lib/time";
@@ -21,17 +21,37 @@ const placeKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " "
  * is loosened: the name has to be the place's name.
  */
 export function findPlace(name: string | null, places: readonly Place[]): Place | null {
-  if (!name) return null;
-  const keys = new Set([placeKey(name), placeKey(name.replace(/\s*\([^()]*\)\s*$/, ""))]);
-  return places.find((p) => p.names.some((n) => keys.has(placeKey(n)))) ?? null;
+  return findByName(name, places);
 }
 
+/** A source's approximate area by any of its names, the same way places are matched. */
+export function findArea(name: string | null, areas: readonly Area[]): Area | null {
+  return findByName(name, areas);
+}
+
+function findByName<T extends { names: string[] }>(name: string | null, list: readonly T[]): T | null {
+  if (!name) return null;
+  const keys = new Set([placeKey(name), placeKey(name.replace(/\s*\([^()]*\)\s*$/, ""))]);
+  return list.find((p) => p.names.some((n) => keys.has(placeKey(n)))) ?? null;
+}
+
+export type ResolvedLocation = CandidateLocation & {
+  venueName: string | null;
+  /** For an approximate area: whose boundary center the coordinates are. */
+  source?: string;
+  /** For a site announced after sign-up: what the organizer says. */
+  note?: string;
+};
+
 /**
- * Where a candidate is, using only what's verified: the source's own coordinates,
- * the source's fixed address, or a place on our checked list. Coordinates are
+ * Where a candidate is, using only what's verified, in this order: the source's own
+ * coordinates; the source's fixed address or one of its checked places (by the
+ * venue's own name); one of its checked areas (by the venue or area name), as an
+ * approximate location; or, when the page names no site at all and says the site
+ * is sent after sign-up, an unannounced site with no coordinates. Coordinates are
  * never guessed from a name.
  */
-export function resolveLocation(c: Candidate, source: DiscoverySource): CandidateLocation & { venueName: string | null } {
+export function resolveLocation(c: Candidate, source: DiscoverySource): ResolvedLocation {
   const { location } = c;
   if (location.lat !== null && location.lng !== null && location.from === "source") {
     return { ...location, venueName: location.name };
@@ -41,7 +61,35 @@ export function resolveLocation(c: Candidate, source: DiscoverySource): Candidat
   // never does: matching it once gave Goldsboro Park the name and coordinates of
   // Candler Park, a different park. Without a match, the candidate goes to review.
   const place = source.fixedLocation ?? findPlace(location.name, source.places ?? []);
-  if (!place) return { ...location, lat: null, lng: null, from: null, precision: null, venueName: location.name };
+  if (!place) {
+    // An area may be named as the venue ("Tree Planting in Peoplestown") or as the
+    // area label under a venue that isn't verified ("Frazer Forest, Lake Claire").
+    const areas = source.areas ?? [];
+    const area = findArea(location.name, areas) ?? findArea(location.city, areas);
+    if (area) {
+      const venueIsArea = findArea(location.name, [area]) !== null;
+      return {
+        name: location.name,
+        address: null,
+        city: area.label,
+        zip: null,
+        lat: area.lat,
+        lng: area.lng,
+        from: "areas",
+        precision: "area",
+        venueName: venueIsArea ? null : location.name,
+        source: area.source,
+      };
+    }
+    // Only a page that names no site, and says outright that the site is sent later
+    // and where it generally is, gets an unannounced location.
+    const u = source.unannounced;
+    const nothingNamed = !location.name && !location.address && !location.city;
+    if (u && nothingNamed && u.statement.test(c.text) && u.region.test(c.text)) {
+      return { name: null, address: null, city: u.city, zip: null, lat: null, lng: null, from: "statement", precision: "undisclosed", venueName: null, note: u.note };
+    }
+    return { ...location, lat: null, lng: null, from: null, precision: null, venueName: location.name };
+  }
   return {
     name: location.name ?? place.venueName,
     address: place.address,
@@ -114,7 +162,10 @@ export function validateCandidate(c: Candidate, source: DiscoverySource, timeZon
   if (!(source.organizer || c.organizer || "").trim()) review("unknown-organizer", "the source doesn't say which organization runs it");
 
   const location = resolveLocation(c, source);
-  if (location.lat === null || location.lng === null) {
+  if (location.precision === "undisclosed") {
+    // No coordinates by design; the general area comes from the page itself. A person
+    // set up this source's unannounced-site rule for an area inside its range.
+  } else if (location.lat === null || location.lng === null) {
     review(
       "unknown-location",
       location.name

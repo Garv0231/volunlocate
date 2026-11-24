@@ -13,11 +13,11 @@ export interface Exclusion {
 export const EXCLUSIONS: Exclusion[] = [
   // Researched on 2026-11-14.
   {
-    name: "Atlanta Cleanup, December 19, 2026",
+    name: "Chattahoochee Riverkeeper cleanups announced as \"save the date\"",
     organizer: "Chattahoochee Riverkeeper",
-    url: "https://chattahoochee.org/event/atlanta-cleanup-25/",
+    url: "https://chattahoochee.org/events/category/cleanup/",
     reason:
-      "The event page says \"More details and registration information to come\": no cleanup site, ages or sign-up yet. Automatic discovery reports it for review each week.",
+      "Until a cleanup's page has its registration details (\"More details to come\"), it gives no ages or sign-up, so automatic discovery reports it for review. Once the page says the site is sent to registered volunteers and states the youth rules, it's listed with \"Location shared after sign-up\".",
   },
   {
     name: "Volunteer Orientation (monthly)",

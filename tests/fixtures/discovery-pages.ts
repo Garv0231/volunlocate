@@ -87,3 +87,34 @@ export function mecEventPage(options: { title: string; lines: string[]; calendar
     <div class="mec-single-event-organizer"><dd class="mec-organizer">Volunteer Specialist</dd></div>
   </body></html>`;
 }
+
+/**
+ * A Chattahoochee Riverkeeper event page as the site renders it (2026-11-24): the
+ * description in a `tribe-events-single` block, then a "Details" sidebar whose
+ * "Venue" box holds the organization's office address, which is not the site.
+ */
+export function riverkeeperEventPage(title: string, paragraphs: string[]): string {
+  return `<html><head><title>${title} - Chattahoochee Riverkeeper</title><style>.tribe-events-single { margin: 0; }</style></head><body>
+    <nav>Waterfest About Our Team Donate Now</nav>
+    <h1 class="has-cream-color">${title}</h1>
+    <div class="tribe-events-schedule"><h3><span>December 19</span> @ 9:00 am - 12:00 pm</h3></div>
+    <div class="tribe-events-single tribe-blocks-editor m-t-50">
+      <p>VOLUNTEER REGISTRATION OPEN</p><h2>Event Details</h2>
+      ${paragraphs.map((p) => `<p class="wp-block-paragraph">${p}</p>`).join("\n      ")}
+      <div class="wp-block-buttons"><div class="wp-block-button"><a class="wp-block-button__link" href="https://chattahoochee.wufoo.com/forms/w1y6536s019qzoo/">Register here</a></div></div>
+      <div class="wp-block-column">
+        <div class="title-container"><p class="title-container-label">Details</p></div>
+        <div class="title-container"><p class="title-container-label">Venue</p><p>Chattahoochee Riverkeeper, 6020 River View Road SE Suite 100 Smyrna, GA 30126</p></div>
+      </div>
+    </div>
+  </body></html>`;
+}
+
+/** The paragraphs of the Dec 19, 2026 Atlanta Cleanup page, verbatim. */
+export const RIVERKEEPER_ATLANTA_CLEANUP = [
+  "Chattahoochee Riverkeeper is pleased to host this last cleanup of 2026 to continue our efforts toward a Trash-Free Chattahoochee on Saturday, December 19 from 9am to 12pm. The exact address will be provided to registered volunteers a week before the event, but generally the cleanup is ITP. Rain events move the trash and we want to pick a location that needs our attention the most.",
+  "Gloves and cleanup supplies provided.",
+  "Will I get dirty and potentially wet? YES! Whether land based or paddling, all our cleanups involve getting in or around the river or a tributary &#8211; this is where the trash is.",
+  "YOUTH PARTICIPATION: Youth between the ages of 10 (minimum age) and 16 must have a Parent/Guardian onsite under their supervision the duration of the cleanup. No drop-offs are permitted.",
+  "This registration is for you only (and your children if applicable). Everyone must register individually. Thank you for volunteering!",
+];

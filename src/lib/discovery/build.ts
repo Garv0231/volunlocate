@@ -75,6 +75,8 @@ export function buildListing(
     lat: location.lat,
     lng: location.lng,
     locationPrecision: location.precision ?? "area",
+    ...(location.precision === "area" && location.source ? { locationSource: location.source } : {}),
+    ...(location.precision === "undisclosed" && location.note ? { locationNote: location.note } : {}),
     minAge,
     maxAge: null,
     recommendedMinAge: draft.ages?.recommendedMinAge ?? null,
@@ -97,7 +99,8 @@ export function buildListing(
     organization: "found",
     date: "found",
     "start and end time": c.timeConfirmed ? (c.endsAt ? "found" : "unverified") : "missing",
-    location: location.from ? "found" : "missing",
+    // A site that's only announced after sign-up isn't stated, even though it's listed.
+    location: location.from && location.from !== "statement" ? "found" : "missing",
     description: c.text.trim() ? "found" : "missing",
     "age requirements": minAge !== null || guardianRequiredUnder !== null ? "found" : "missing",
     "sign-up link": c.signupUrl ? "found" : "missing",

@@ -24,6 +24,7 @@ import {
   filtersToQuery,
   ongoingHiddenByDate,
   parseFilters,
+  unannouncedHiddenByRadius,
   patchQuery,
   type FilterPatch,
 } from "@/lib/filters";
@@ -45,6 +46,10 @@ export function Explorer() {
   );
   const hiddenOngoing = useMemo(
     () => (now ? ongoingHiddenByDate(getEvents(), filters, origin, now) : 0),
+    [now, filters, origin],
+  );
+  const hiddenUnannounced = useMemo(
+    () => (now ? unannouncedHiddenByRadius(getEvents(), filters, origin, now) : 0),
     [now, filters, origin],
   );
   // Filters run over the whole catalog; only the matching results are paged.
@@ -157,6 +162,16 @@ export function Explorer() {
                   className={textLink}
                 >
                   Show ongoing roles
+                </button>
+              </p>
+            )}
+            {hiddenUnannounced > 0 && (
+              <p className="mt-1 text-sm text-muted">
+                {hiddenUnannounced} more {hiddenUnannounced === 1 ? "event hasn't" : "events haven't"} announced a
+                location yet, so {hiddenUnannounced === 1 ? "it isn't" : "they aren't"} counted as within {filters.radius}{" "}
+                mi.{" "}
+                <button type="button" onClick={() => updateFilters({ radius: null })} className={textLink}>
+                  Show {hiddenUnannounced === 1 ? "it" : "them"}
                 </button>
               </p>
             )}

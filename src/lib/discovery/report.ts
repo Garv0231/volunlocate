@@ -129,9 +129,14 @@ export function buildDiscoveryReport(result: DiscoveryResult, previousState: Dis
             [
               `- ${head}`,
               `  - Listed as "${plain(l.title)}", ID \`${l.id}\`, page: ${link(c.url)}`,
+              ...(l.locationPrecision === "area"
+                ? [`  - Location: approximate, shown as "${plain(l.city)}": the map point is ${plain(l.locationSource ?? "")}`]
+                : l.locationPrecision === "undisclosed"
+                  ? [`  - Location: not announced, shown as "${plain(l.city)}" with no distance: ${plain(l.locationNote ?? "", 400)}`]
+                  : []),
               `  - Sign-up: ${link(l.signup.url)}${c.signupUrl ? "" : " (the source links no form, so the event page is used)"}`,
               `  - Availability shown: ${l.availability.status === "unverified" ? '"Openings not confirmed"' : `"${l.availability.status}"`}: ${l.availability.detail}`,
-              `  - Ages: ${l.minAge === null ? "no minimum stated" : l.minAge === 0 ? "all ages" : `${l.minAge}+`}${l.guardianRequiredUnder ? `, under ${l.guardianRequiredUnder} with an adult` : ""}${l.recommendedMinAge ? `, recommended ${l.recommendedMinAge}+` : ""}${c.ageEvidence ? `. Source wording: "${plain(c.ageEvidence, 300)}"` : " (from the organization's policy page, or not stated)"}`,
+              `  - Ages: ${l.minAge === null ? "no minimum stated" : l.minAge === 0 ? "all ages" : `${l.minAge}+`}${l.guardianRequiredUnder ? `, under ${l.guardianRequiredUnder} with an adult` : ""}${l.recommendedMinAge ? `, recommended ${l.recommendedMinAge}+` : ""}${c.ageEvidence ? `. Source wording: "${plain(c.ageEvidence, 300)}"` : l.ageNote ? `. Age note shown: "${plain(l.ageNote, 400)}"` : " (not stated)"}`,
               `  - Fields: ${fieldLine(decision.fields)}`,
             ].join("\n"),
           );

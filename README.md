@@ -183,8 +183,17 @@ listed" or "Time not announced yet").
 - **Photos** come only from the organization's own pages, are credited on the listing, and must
   match a host in `src/config/image-sources.ts`. Logo-only images aren't used; listings without
   a suitable photo show category artwork.
-- **Locations** record their precision: a street address, a named place such as a park, an
-  approximate area (neighborhood or ZIP code), or several sites.
+- **Locations** have one of four tiers, plus "several sites" for multi-site programs (see
+  `LocationPrecision` in `src/lib/types.ts`; `catalog:check` enforces them):
+  - *Exact* (`address`): a geocoded street address.
+  - *Venue* (`place`): a named place such as a park, with hand-checked coordinates.
+  - *Approximate* (`area`): the coordinates are the center of an officially published boundary the
+    source names (a ZIP code, city limits, an official neighborhood), never a map label or a guess.
+    `locationSource` says which, and cards say "Approximate location".
+  - *Not announced* (`undisclosed`): the organizer sends the site after sign-up. No coordinates,
+    ever; `locationNote` says what the organizer states. Cards say "Location shared after sign-up"
+    with no distance. A distance search never counts these as nearby; it says how many it left out,
+    with a link to show them.
 - `npm run catalog:check` lists gaps, approximate data and stale or expired listings, and exits
   with an error when a listing is malformed. Ended events and listings past re-verification are
   already hidden on the site, so they're listed under "Needs review" (add `--strict` to make them
@@ -315,14 +324,14 @@ cost of accuracy: when anything is unclear, it proposes nothing and says why.
 
 **Sources** (`SOURCES` in `src/data/discovery-sources.ts`). Each is an organization's own page,
 fetched only where its robots.txt allows, through the same polite fetcher as the daily check (one
-request at a time per site, about 15 page requests a week in total).
+request at a time per site, about 25 page requests a week in total).
 
 | Source | How it's read | What happens to a find |
 | --- | --- | --- |
 | Trees Atlanta events calendar | Its event cards (title, "Sat Nov 21 \| 9am-12pm \| Place"), up to 3 pages | Weekend volunteer projects of a verified kind (planting, restoration, pruning, tree care) at a verified place are proposed |
 | Chattahoochee Nature Center events | schema.org event data to find volunteer events, then each one's own page for its full list of dates | Habitat Restoration workdays are proposed, one listing per date |
 | Keep Forsyth County Beautiful events | The event data Wix embeds in the page | Community Action Crew cleanups are proposed |
-| Chattahoochee Riverkeeper cleanups | schema.org event data | Review-only: reported for a person, never proposed |
+| Chattahoochee Riverkeeper cleanups | schema.org event data, plus each cleanup's own page | Proposes cleanups whose page states the youth rule and that the site is sent to registered volunteers ("Location shared after sign-up"); save-the-date pages go to review |
 | NFCC and Dunwoody Nature Center volunteer pages | The names of the volunteer programs on the page | A name that isn't known is reported; ongoing roles are never listed automatically |
 
 **How a find is judged**, in order (`src/lib/discovery/pipeline.ts`):
@@ -350,7 +359,10 @@ unverified (hinted at but not clear enough to publish), or not applicable; the r
 per proposal. Ages are read only from explicit wording ("ages 13+", "under 16 must be accompanied
 by an adult"), and the sentence is quoted in the report. Locations come from the source's own
 coordinates, a source's fixed address, or that source's hand-checked `places`, never from a guess.
-Places are per source: another organization's "Legacy Park" may be a different park.
+Places are per source: another organization's "Legacy Park" may be a different park. A source's
+`areas` (confirmed official-boundary centers) give approximate locations for neighborhoods it names.
+A source's `unannounced` rule lists a cleanup as "Location shared after sign-up" only when the
+event's own page names no site and says both that the site is sent later and where it generally is.
 **Sign-up is never marked open.** A proposed listing shows "Openings not confirmed" unless the
 source says outright that the event is full or that registration hasn't opened.
 
@@ -383,6 +395,7 @@ a test, then switch to `propose`.
 **Limits.** Discovery proposes dated events only; ongoing roles need a person. It can't see open
 spots anywhere (Trees Atlanta's and VolunteerHub's sign-up systems disallow automated visits), so
 its listings never claim availability. Many Trees Atlanta projects are at parks that aren't among
-its verified places yet, so they wait in the review issue until someone adds coordinates.
+its verified places yet, or in neighborhoods without a confirmed boundary center in its `areas`,
+so they wait in the review issue until someone adds one.
 Sites can change their markup or start blocking automated requests at any time; the run reports
 that rather than guessing.
