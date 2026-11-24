@@ -5,9 +5,6 @@ import { securityHeaders } from "./src/config/security-headers";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  experimental: {
-    agentUpgrade: "security",
-  },
   // Don't advertise the framework in an "X-Powered-By" header.
   poweredByHeader: false,
   env: {
