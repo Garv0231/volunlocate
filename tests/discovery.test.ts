@@ -790,6 +790,14 @@ describe("the collected listings that are published", () => {
     assert.equal(new Set(LISTINGS.map((o) => o.id)).size, LISTINGS.length, "no ID is used twice across curated and collected");
   });
 
+  test("every proposing source's sign-up hosts say why openings aren't checked automatically", () => {
+    // Caught only when a source's first listing reached collected.json (Riverkeeper,
+    // 2026-11-24), so it's checked for every source up front.
+    for (const s of SOURCES.filter((x) => x.mode === "propose")) {
+      for (const host of s.allowedHosts) assert.ok(manualAvailabilityReason(`https://${host}/`), `${s.id}: no note for ${host}`);
+    }
+  });
+
   test("are marked as collected, come from a registered source, and never claim open sign-up", () => {
     for (const entry of COLLECTED_ENTRIES) {
       const { listing, discovery } = entry;

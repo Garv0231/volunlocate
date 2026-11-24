@@ -186,6 +186,13 @@ export const MANUAL_AVAILABILITY: { host: string; reason: string }[] = [
     reason: "RSVPs are taken in a form that loads with JavaScript on the event page; the page data doesn't say in a documented way whether places are left.",
   },
   {
+    // Discovered cleanups link their own event page for sign-up; the form it links to
+    // is on chattahoochee.wufoo.com, whose robots.txt is "Disallow: /" (2026-11-24).
+    host: "chattahoochee.org",
+    reason:
+      "Registration is on Chattahoochee Riverkeeper's Wufoo form, linked from each cleanup's page; Wufoo's robots.txt disallows automated visits, so whether places are left isn't checked.",
+  },
+  {
     host: "app.betterimpact.com",
     reason:
       "BetterImpact's application form asks automated tools not to index or process it (a noindex, nofollow, noai robots tag), and lifelineanimal.org shows automated visitors an anti-bot check.",
