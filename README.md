@@ -139,11 +139,10 @@ npm run catalog:discover -- --write  # also updates src/data/collected.json and 
   inline scripts and styles because pages are prerendered and Next.js's hydration scripts can't
   carry a per-request nonce; there's no user-generated HTML, no cookies and no third-party code.
   The `X-Powered-By` header is off.
-- **Search engines:** `/robots.txt` allows crawling; `/sitemap.xml` lists the explorer, the hour
-  tracker and each listing that was current when the site was built. The Saved page and all
-  not-found pages are `noindex`. Canonical links and the sitemap need the site's real address,
-  which comes from `SITE_URL` at build time (see "Deploying"); until it's set they're left out
-  rather than pointing at a made-up domain.
+- **Search engines:** `/robots.txt` allows crawling; `/sitemap.xml` lists the explorer and each
+  listing that was current when the site was built. The Saved and Volunteer hours pages and all
+  not-found pages are `noindex`. Canonical links and the sitemap use the production address
+  (see "Deploying" for how it's chosen and for Search Console verification).
 
 ## Deploying
 
@@ -151,10 +150,16 @@ The site is a standard Next.js app with no database, accounts or secrets. It nee
 runs the Next.js server (for image optimization and prerendering), such as Vercel, Netlify, or
 any Node.js host running `npm run build` and `npm start`.
 
-- **`SITE_URL`** (optional but recommended): the site's public address, e.g.
-  `SITE_URL=https://your-domain.example`, set where the site is **built**. It turns on canonical
-  links and the sitemap. It must be a plain `https://` origin. On Vercel, the project's
-  production domain is used automatically when `SITE_URL` isn't set.
+- **Production address:** the site is live at **https://volunlocate.vercel.app**, and canonical
+  links, the sitemap, robots.txt and link previews use it by default (`src/config/site-url.ts`).
+  On Vercel, the project's production domain (`VERCEL_PROJECT_PRODUCTION_URL`, set automatically)
+  takes over if a custom domain is added. To force another address, set **`SITE_URL`** (a plain
+  `https://` origin) where the site is **built**.
+- **`GOOGLE_SITE_VERIFICATION`** (optional): the `content` value of the
+  `<meta name="google-site-verification">` tag that Google Search Console gives you (pasting the
+  whole tag works too). Set it in the Vercel project's environment variables and redeploy; the
+  tag then appears on every page. It isn't a secret: it's published in the page. Values that
+  don't look like a token are ignored.
 - No other environment variables are needed. The catalog workflows use only GitHub's built-in
   token.
 - Listings and their "last confirmed" dates are part of the build, so the site should be rebuilt
@@ -164,6 +169,16 @@ any Node.js host running `npm run build` and `npm start`.
 - After deploying, check: the homepage loads with a ZIP code; an event page opens;
   `/robots.txt` and `/sitemap.xml` show the right domain; an unknown URL such as
   `/events/not-real` returns 404; and the browser console shows no Content-Security-Policy errors.
+
+**Search engines.** Every page has a title, description, canonical link and Open Graph/Twitter
+preview (`src/lib/metadata.ts`); event pages describe the listing from its own fields (date,
+location in its tier's words, organizer, summary) and use its photo, if it has one, as the
+preview image. `/sitemap.xml` lists the home page and every listing the site shows at build
+time, dated by its last confirmation; `/robots.txt` allows everything and points to it. The
+Saved and Volunteer hours pages are personal, so they're `noindex` and not in the sitemap, as
+are listings that have ended or gone stale. Dated events at an exact address or named venue
+carry Schema.org `Event` data; approximate, unannounced and multi-site listings don't, since
+a structured location would claim more than the listing knows.
 
 ## Maintaining the catalog
 

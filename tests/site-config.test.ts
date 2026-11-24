@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { IMAGE_SOURCES } from "@/config/image-sources";
 import { contentSecurityPolicy, securityHeaders } from "@/config/security-headers";
-import { absoluteUrl, siteUrl } from "@/config/site-url";
+import { absoluteUrl, googleSiteVerification, PRODUCTION_ORIGIN, siteUrl } from "@/config/site-url";
 import { CATALOG } from "@/data/catalog";
-import { buildTime, sitemapEntries } from "@/lib/seo";
+import { pageMetadata } from "@/lib/metadata";
+import { buildTime, eventJsonLd, isIndexable, listingDescription, listingTitle, serializeJsonLd, sitemapEntries, websiteJsonLd } from "@/lib/seo";
 import { makeEvent, makeOngoing } from "./fixtures/opportunities";
 
 // Security headers, the configured site URL, and what the sitemap lists.
@@ -60,10 +61,11 @@ describe("security headers", () => {
 });
 
 describe("site URL", () => {
-  test("nothing is made up when it isn't configured", () => {
-    assert.equal(siteUrl({}), null);
-    assert.equal(siteUrl({ SITE_URL: "  " }), null);
-    assert.equal(absoluteUrl("/hours", {}), null);
+  test("without configuration, it's the production site", () => {
+    assert.equal(PRODUCTION_ORIGIN, "https://volunlocate.vercel.app");
+    assert.equal(siteUrl({}), PRODUCTION_ORIGIN);
+    assert.equal(siteUrl({ SITE_URL: "  " }), PRODUCTION_ORIGIN);
+    assert.equal(absoluteUrl("/events/x", {}), "https://volunlocate.vercel.app/events/x");
   });
 
   test("SITE_URL is used as an origin, without a trailing slash", () => {
@@ -74,7 +76,7 @@ describe("site URL", () => {
 
   test("anything that isn't a plain https origin is ignored", () => {
     for (const bad of ["http://volunlocate.example", "volunlocate.example", "https://volunlocate.example/app", "https://user:pw@volunlocate.example", "javascript:alert(1)", "https://volunlocate.example/?x=1"]) {
-      assert.equal(siteUrl({ SITE_URL: bad }), null, bad);
+      assert.equal(siteUrl({ SITE_URL: bad }), PRODUCTION_ORIGIN, bad);
     }
   });
 
@@ -100,14 +102,20 @@ describe("sitemap", () => {
     assert.deepEqual(sitemapEntries(catalog, null, AT), []);
   });
 
-  test("lists the explorer, the hour tracker and listings that are still shown", () => {
+  test("lists the home page and listings that are still shown, events and ongoing roles alike", () => {
     const urls = sitemapEntries(catalog, ORIGIN, AT).map((e) => e.url);
-    assert.deepEqual(urls, [`${ORIGIN}/`, `${ORIGIN}/hours`, `${ORIGIN}/events/soon`, `${ORIGIN}/events/role`]);
+    assert.deepEqual(urls, [`${ORIGIN}/`, `${ORIGIN}/events/soon`, `${ORIGIN}/events/role`]);
   });
 
-  test("ended events, stale roles and the Saved page are never listed", () => {
+  test("ended events, stale roles, and the Saved and hours pages are never listed", () => {
     const urls = sitemapEntries(catalog, ORIGIN, AT).map((e) => e.url);
-    for (const absent of ["ended", "stale", "saved"]) assert.ok(!urls.some((u) => u.includes(absent)), absent);
+    for (const absent of ["ended", "stale", "saved", "hours"]) assert.ok(!urls.some((u) => u.includes(absent)), absent);
+  });
+
+  test("a listing that somehow appears twice is listed once; the home page has no made-up date", () => {
+    const entries = sitemapEntries([...catalog, makeEvent({ id: "soon", lastVerifiedAt: "2026-10-19" })], ORIGIN, AT);
+    assert.equal(entries.filter((e) => e.url.endsWith("/events/soon")).length, 1);
+    assert.equal(entries[0].lastModified, undefined);
   });
 
   test("every URL is absolute, on the site, and unique; dates come from the last verification", () => {
@@ -123,5 +131,108 @@ describe("sitemap", () => {
     assert.equal(buildTime({ BUILD_TIME: "2026-11-14T10:00:00.000Z" }).toISOString(), "2026-11-14T10:00:00.000Z");
     assert.ok(!Number.isNaN(buildTime({ BUILD_TIME: "garbage" }).getTime()));
     assert.ok(!Number.isNaN(buildTime({}).getTime()));
+  });
+});
+
+describe("search metadata", () => {
+  const AT = new Date("2026-10-20T12:00:00Z");
+
+  test("the Search Console token comes only from GOOGLE_SITE_VERIFICATION, and only when it looks like one", () => {
+    const token = "AbCdEf0123456789_-xyzAbCdEf0123456789xyzAB";
+    assert.equal(googleSiteVerification({}), null);
+    assert.equal(googleSiteVerification({ GOOGLE_SITE_VERIFICATION: token }), token);
+    // Pasting the whole tag from Search Console works too.
+    assert.equal(googleSiteVerification({ GOOGLE_SITE_VERIFICATION: `<meta name="google-site-verification" content="${token}" />` }), token);
+    for (const bad of ["short", "has spaces in it which tokens never do", '"><script>alert(1)</script>', "x".repeat(150)]) {
+      assert.equal(googleSiteVerification({ GOOGLE_SITE_VERIFICATION: bad }), null, bad);
+    }
+  });
+
+  test("page metadata: canonical and preview URLs on the production site, previews complete, noindex when asked", () => {
+    const m = pageMetadata({ title: "Volunteer hours", description: "d", path: "/hours", index: false });
+    assert.equal(m.alternates?.canonical, "https://volunlocate.vercel.app/hours");
+    assert.deepEqual(m.robots, { index: false, follow: true });
+    const og = m.openGraph as Record<string, unknown>;
+    assert.equal(og.url, "https://volunlocate.vercel.app/hours");
+    assert.equal(og.title, "Volunteer hours | VolunLocate");
+    assert.equal(og.siteName, "VolunLocate");
+    const home = pageMetadata({ description: "d", path: "/" });
+    assert.equal(home.robots, undefined, "public pages are indexable");
+    assert.equal((home.openGraph as Record<string, unknown>).title, "VolunLocate | Student Volunteer Opportunities in Alpharetta & North Atlanta");
+    const withImage = pageMetadata({ title: "t", description: "d", path: "/events/x", image: { url: "https://example.org/a.jpg", alt: "A photo" } });
+    assert.deepEqual((withImage.openGraph as Record<string, unknown>).images, [{ url: "https://example.org/a.jpg", alt: "A photo" }]);
+    assert.equal((withImage.twitter as Record<string, unknown>).card, "summary_large_image");
+  });
+
+  test("listing descriptions state when, where (in the listing's own location tier) and who, and nothing about openings", () => {
+    const event = makeEvent({ id: "e", title: "Creek Cleanup", summary: "Pick up litter along the creek.", city: "Roswell", venueName: "Big Creek Park", locationPrecision: "place" });
+    assert.equal(listingDescription(event), "Saturday, October 24, 2026 · Big Creek Park, Roswell · Example Org. Pick up litter along the creek.".replace("Example Org", event.organizer));
+    const approximate = makeEvent({ locationPrecision: "area", city: "Peoplestown, Atlanta", locationSource: "the center of x", venueName: null });
+    assert.match(listingDescription(approximate), / · Peoplestown, Atlanta \(approximate location\) · /);
+    const unannounced = makeEvent({ locationPrecision: "undisclosed", lat: null, lng: null, city: "Usually inside I-285", locationNote: "n", venueName: null });
+    assert.match(listingDescription(unannounced), / · location shared after sign-up \(usually inside I-285\) · /);
+    assert.match(listingDescription(makeOngoing({})), /^Ongoing volunteer role · /);
+    assert.match(listingDescription(makeEvent({ isCancelled: true })), /^Cancelled\. /);
+    for (const o of CATALOG) assert.doesNotMatch(listingDescription(o), /\b(spots? (left|open)|sign-up open|openings available)\b/i, o.id);
+  });
+
+  test("every listing has a unique page title and description; a series gets one title per date", () => {
+    const titles = CATALOG.map(listingTitle);
+    assert.equal(new Set(titles).size, titles.length, titles.filter((t, i) => titles.indexOf(t) !== i).join(" | "));
+    const descriptions = CATALOG.map(listingDescription);
+    assert.equal(new Set(descriptions).size, descriptions.length);
+    assert.equal(listingTitle(makeEvent({ title: "Creek Cleanup" })), "Creek Cleanup, Sat, Oct 24 · Trail Friends");
+    assert.equal(listingTitle(makeOngoing({ title: "Pantry Helper" })), "Pantry Helper · Trail Friends");
+    // When the venue is the organizer, the name isn't repeated.
+    assert.doesNotMatch(listingDescription(makeEvent({ venueName: "Trail Friends", locationPrecision: "place" })), /Trail Friends.*Trail Friends/);
+  });
+
+  test("a listing leaves search results once the site stops showing it", () => {
+    assert.equal(isIndexable(makeEvent({}), AT), true);
+    assert.equal(isIndexable(makeEvent({ startsAt: "2026-10-10T13:00:00.000Z", endsAt: "2026-10-10T15:00:00.000Z" }), AT), false);
+    assert.equal(isIndexable(makeOngoing({ lastVerifiedAt: "2026-06-01" }), AT), false);
+  });
+
+  test("Event structured data only for dated events at an exact address or named venue, from the listing's own fields", () => {
+    const url = "https://volunlocate.vercel.app/events/e";
+    const atAddress = makeEvent({ id: "e", address: "5343 Roberts Dr, Dunwoody, GA 30338", venueName: "Dunwoody Nature Center", city: "Dunwoody", zip: "30338", locationPrecision: "address" });
+    const ld = eventJsonLd(atAddress, url)!;
+    assert.equal(ld["@type"], "Event");
+    assert.equal(ld.startDate, atAddress.startsAt);
+    assert.equal(ld.endDate, atAddress.endsAt);
+    assert.equal(ld.url, url);
+    assert.equal(ld.eventStatus, "https://schema.org/EventScheduled");
+    assert.deepEqual((ld.location as Record<string, unknown>).address, "5343 Roberts Dr, Dunwoody, GA 30338");
+    for (const absent of ["offers", "performer", "isAccessibleForFree", "maximumAttendeeCapacity"]) assert.ok(!(absent in ld), absent);
+    // A venue without a street address: only its city and ZIP, as stated.
+    const venue = eventJsonLd(makeEvent({ address: null, venueName: "Grant Park", city: "Atlanta", zip: null, locationPrecision: "place" }), url)!;
+    assert.deepEqual((venue.location as Record<string, unknown>).address, { "@type": "PostalAddress", addressLocality: "Atlanta", addressCountry: "US" });
+    // No time announced: the date only.
+    assert.match(String(eventJsonLd(makeEvent({ timeConfirmed: false }), url)!.startDate), /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(eventJsonLd(makeEvent({ timeConfirmed: false }), url)!.endDate, undefined);
+    assert.equal(eventJsonLd(makeEvent({ isCancelled: true }), url)!.eventStatus, "https://schema.org/EventCancelled");
+    // Never for approximate, unannounced or multi-site locations, or ongoing roles.
+    assert.equal(eventJsonLd(makeEvent({ locationPrecision: "area", locationSource: "x" }), url), null);
+    assert.equal(eventJsonLd(makeEvent({ locationPrecision: "undisclosed", lat: null, lng: null, locationNote: "n" }), url), null);
+    assert.equal(eventJsonLd(makeEvent({ locationPrecision: "multiple", lat: null, lng: null }), url), null);
+    assert.equal(eventJsonLd(makeOngoing({}), url), null);
+  });
+
+  test("structured data can't break out of its script tag, and names the site", () => {
+    const evil = eventJsonLd(makeEvent({ title: "</script><script>alert(1)</script>" }), "https://volunlocate.vercel.app/events/x")!;
+    assert.doesNotMatch(serializeJsonLd(evil), /<\/?script/i);
+    const site = websiteJsonLd("https://volunlocate.vercel.app");
+    assert.deepEqual([site["@type"], site.name, site.url], ["WebSite", "VolunLocate", "https://volunlocate.vercel.app/"]);
+  });
+
+  test("every catalog listing gets accurate structured data or none", () => {
+    for (const o of CATALOG) {
+      const ld = eventJsonLd(o, `https://volunlocate.vercel.app/events/${o.id}`);
+      if (!ld) continue;
+      assert.equal(ld.name, o.title, o.id);
+      assert.ok(o.kind === "event" && (o.locationPrecision === "address" || o.locationPrecision === "place"), o.id);
+      const geo = (ld.location as Record<string, Record<string, number>>).geo;
+      assert.deepEqual([geo.latitude, geo.longitude], [o.lat, o.lng], o.id);
+    }
   });
 });

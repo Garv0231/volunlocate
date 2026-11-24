@@ -2,13 +2,16 @@ import { ShieldAlert } from "lucide-react";
 import type { Metadata } from "next";
 import { HourTracker } from "@/components/hour-tracker";
 import { PageIntro } from "@/components/page-intro";
-import { canonical } from "@/lib/metadata";
+import { pageMetadata } from "@/lib/metadata";
 
-export const metadata: Metadata = {
+// A personal log that's empty for anyone else, like the Saved page, so it's kept out
+// of search results (links on it are still followed) and out of the sitemap.
+export const metadata: Metadata = pageMetadata({
   title: "Volunteer hours",
   description: "Keep a private, self-reported log of your volunteer hours in this browser.",
-  ...canonical("/hours"),
-};
+  path: "/hours",
+  index: false,
+});
 
 export default function HoursPage() {
   return (

@@ -1,14 +1,14 @@
 import type { MetadataRoute } from "next";
 import { siteUrl } from "@/config/site-url";
 
-// Everything public may be crawled. Pages that shouldn't be indexed say so
-// themselves with a noindex tag (the Saved page, and every not-found page), which
-// only works if crawlers are allowed to fetch them. The sitemap is listed only
-// once the site URL is configured.
+// Everything public may be crawled, including the scripts, styles and images pages
+// need to render. Pages that shouldn't be in search results (Saved, Volunteer hours,
+// not-found pages) say so themselves with a noindex tag, which only works if
+// crawlers may fetch them, so nothing is disallowed here. robots.txt isn't a privacy
+// control: saved listings and hours never leave the visitor's browser anyway.
 export default function robots(): MetadataRoute.Robots {
-  const origin = siteUrl();
   return {
     rules: [{ userAgent: "*", allow: "/" }],
-    ...(origin ? { sitemap: `${origin}/sitemap.xml` } : {}),
+    sitemap: `${siteUrl()}/sitemap.xml`,
   };
 }

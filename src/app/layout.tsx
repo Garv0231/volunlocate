@@ -4,7 +4,7 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { SaveWarning } from "@/components/save-warning";
 import { site } from "@/config/site";
-import { siteUrl } from "@/config/site-url";
+import { googleSiteVerification, siteUrl } from "@/config/site-url";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,17 +17,27 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const defaultTitle = `${site.name} · ${site.tagline}`;
-
-const origin = siteUrl();
+// Set GOOGLE_SITE_VERIFICATION where the site is built to add Search Console's
+// verification tag (README "Deploying"). Nothing is added until it's set.
+const googleVerification = googleSiteVerification();
 
 export const metadata: Metadata = {
-  // Only when the production URL is configured; relative links work without it.
-  ...(origin ? { metadataBase: new URL(origin) } : {}),
-  title: { default: defaultTitle, template: `%s · ${site.name}` },
-  description: site.description,
-  openGraph: { title: defaultTitle, description: site.description, siteName: site.name, type: "website" },
-  twitter: { card: "summary", title: defaultTitle, description: site.description },
+  // Relative URLs in metadata (canonical links, previews) resolve against the production site.
+  metadataBase: new URL(siteUrl()),
+  applicationName: site.name,
+  title: { default: site.searchTitle, template: `%s | ${site.name}` },
+  description: site.searchDescription,
+  keywords: [...site.keywords],
+  openGraph: {
+    type: "website",
+    siteName: site.name,
+    locale: "en_US",
+    url: "/",
+    title: site.searchTitle,
+    description: site.searchDescription,
+  },
+  twitter: { card: "summary", title: site.searchTitle, description: site.searchDescription },
+  ...(googleVerification ? { verification: { google: googleVerification } } : {}),
 };
 
 // The site is dark-only (see globals.css); this matches the browser chrome.
