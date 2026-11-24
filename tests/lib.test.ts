@@ -421,6 +421,7 @@ describe("curated catalog", () => {
       "Trees Atlanta": ["www.treesatlanta.org"],
       "Dunwoody Nature Center": ["dunwoodynature.app.neoncrm.com"],
       "Foster Care Support Foundation": ["www.fostercares.org"],
+      "Keep Forsyth County Beautiful": ["www.keepforsythcountybeautiful.org"],
       FOCUS: ["focus-ga.my.site.com"],
       "Keep North Fulton Beautiful": ["keepnorthfultonbeautiful.org"],
     };

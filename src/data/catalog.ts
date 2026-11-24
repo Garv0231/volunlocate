@@ -734,6 +734,54 @@ export const CATALOG: Opportunity[] = [
     lastVerifiedAt: CHECKED_OCT_23_2026,
   }),
 
+  // Verified 2026-11-24 on the event page (robots.txt allows it):
+  // https://www.keepforsythcountybeautiful.org/events/community-action-crew-anti-litter-tiktoks-5
+  // Date and time from the page's event data (Feb 16, 2027, 1:00–3:00 PM Eastern). Its
+  // description: "Getting the word out about litter is as important as picking it up.
+  // In small groups, you'll brainstorm, create, and film short anti-litter TikToks.
+  // Props provided." "Registration will open 1 month prior to the event." A signed
+  // waiver is required, and service hours need students to arrive on time and stay
+  // until the end. The venue and map point are the organizer's own (its event data).
+  // OpenStreetMap doesn't list the library, so the point couldn't be cross-checked,
+  // and the description also mentions "the Community Building next to the basketball
+  // court", so the listing points to the event page for the exact meeting spot
+  // ("place" precision) instead of claiming one.
+  event({
+    id: "keep-forsyth-county-beautiful-anti-litter-tiktoks-2027-02-16",
+    title: "Community Action Crew: Anti-Litter TikToks",
+    summary: "Brainstorm, create and film short anti-litter TikTok videos in small groups with Keep Forsyth County Beautiful.",
+    description:
+      "Community Action Crew is Keep Forsyth County Beautiful's monthly service event for Forsyth County high-school students, who can earn service hours. This session is about spreading the word on litter: in small groups, volunteers brainstorm, create and film short anti-litter TikToks, with props provided. Bring a signed waiver, which is linked from the organization's events page. To earn service hours, students must arrive on time and stay until the end.",
+    category: "environment",
+    tags: ["Teens", "Service hours"],
+    date: "2027-02-16",
+    time: ["13:00", "15:00"],
+    organizer: "Keep Forsyth County Beautiful",
+    venueName: "Forsyth County Public Library – Denmark",
+    address: "530 Fowler Rd, Alpharetta, GA 30004",
+    city: "Alpharetta",
+    zip: "30004",
+    lat: 34.14281,
+    lng: -84.227925,
+    locationPrecision: "place",
+    minAge: null,
+    ageNote:
+      "Keep Forsyth County Beautiful describes Community Action Crew as an event for Forsyth County high-school students. It doesn't state an age requirement.",
+    signup: {
+      url: "https://www.keepforsythcountybeautiful.org/events/community-action-crew-anti-litter-tiktoks-5",
+      label: "RSVP on the event page",
+      site: "Keep Forsyth County Beautiful's site",
+      note: "Registration opens on the event page one month before the event. Bring the signed waiver from Keep Forsyth County Beautiful's events page.",
+    },
+    availability: {
+      status: "not-yet-open",
+      checkedAt: CHECKED_NOV_24_2026,
+      detail: "The event page says registration will open one month before the event.",
+    },
+    sourceUrl: "https://www.keepforsythcountybeautiful.org/events/community-action-crew-anti-litter-tiktoks-5",
+    lastVerifiedAt: CHECKED_NOV_24_2026,
+  }),
+
   // Verified: https://www.fostercares.org/volunteer (tasks, locations, hours, age
   // rules) and the Fulton County Library youth volunteer flyer (May 2026), which
   // states the same age rules for youth volunteers.
