@@ -1,36 +1,83 @@
 {
   "listings": {
+    "acfb-marietta-community-food-center": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
+    "acfb-stone-mountain-community-food-center": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
+    "chattahoochee-nature-center-volunteer": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
+    "dunwoody-nature-center-second-saturday-2026-12-12": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
     "forsyth-library-summer-volunteen": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z",
       "availability": {
         "status": "not-yet-open",
-        "confirmedAt": "2026-11-08T16:42:44Z"
+        "confirmedAt": "2026-11-23T22:04:55Z"
       }
     },
+    "foster-care-support-foundation-volunteer": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
     "fulton-county-library-volunteer": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z",
       "availability": {
         "status": "waitlist",
-        "confirmedAt": "2026-11-08T16:42:44Z"
+        "confirmedAt": "2026-11-23T22:04:55Z"
       }
+    },
+    "furkids-cat-shelter-caretaker": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
     },
     "meals-by-grace-pantry": {
       "availability": {
         "status": "open",
         "confirmedAt": "2026-11-14T23:15:33Z",
         "detail": "The Meals by Grace calendar showed at least one upcoming pantry shift open for registration."
+      },
+      "unconfirmed": {
+        "status": "open",
+        "since": "2026-11-23T22:04:55Z",
+        "reason": "every shift on the calendar was full, and later dates weren't posted yet."
       }
     },
     "meals-by-grace-sunday-delivery": {
       "availability": {
         "status": "open",
-        "confirmedAt": "2026-11-14T23:15:33Z",
+        "confirmedAt": "2026-11-23T22:04:55Z",
         "detail": "The Meals by Grace calendar showed at least one upcoming Sunday Service shift open for registration."
       }
     },
+    "nfcc-student-childcare": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
+    "nfcc-student-pantry-thrift": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
+    "nfcc-thrift-donor-door": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
     "sweep-the-hooch-2027": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z",
       "availability": {
         "status": "not-yet-open",
-        "confirmedAt": "2026-11-08T16:42:44Z"
+        "confirmedAt": "2026-11-23T22:04:55Z"
       }
+    },
+    "trees-atlanta-grant-park-planting-2026-12-05": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
+    "trees-atlanta-loring-heights-planting-2026-12-12": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
+    "trees-atlanta-memorial-park-restoration-2026-12-12": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
+    "trees-atlanta-morningside-restoration-2026-12-05": {
+      "detailsVerifiedAt": "2026-11-23T22:04:55Z"
     }
   }
 }
