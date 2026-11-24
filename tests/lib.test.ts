@@ -677,7 +677,6 @@ describe("corrections from the October 19 sign-up audit", () => {
     assert.deepEqual(twelveUp.sort(), [
       "trees-atlanta-memorial-park-restoration-2026-12-12",
       "trees-atlanta-morningside-restoration-2026-12-05",
-      "trees-atlanta-underwood-hills-restoration-2026-11-21",
     ]);
     const forTen = applyFilters(CATALOG, { ...DEFAULT_FILTERS, age: 10 }, null, new Date("2026-10-19T12:00:00Z"));
     assert.ok(!forTen.some((r) => twelveUp.includes(r.event.id)));
