@@ -335,21 +335,21 @@ export async function runDiscovery(input: DiscoveryInput): Promise<DiscoveryResu
     // Listings this source used to show and didn't this time. Only judged when the
     // source was read completely; a failure or a partial read proves nothing.
     if (gathered.outcome.status === "ok") {
-      const carried = [...entries.values()].filter(
-        (e) => e.discovery.sourceId === source.id && !(e.listing.kind === "event" && eventEnd(e.listing) <= now),
-      );
-      const absent = carried.filter((entry) => {
-        if (gathered.seenKeys.has(entry.discovery.key)) return false;
-        const start = entry.listing.kind === "event" ? Date.parse(entry.listing.startsAt) : NaN;
-        // Beyond what the listing reached this run: not expected to be visible yet.
-        return !(gathered.horizon !== null && !Number.isNaN(start) && start > gathered.horizon);
+      // The source's listings this read should have shown: not ended, and not
+      // beyond what the listing reached this run.
+      const expected = [...entries.values()].filter((e) => {
+        if (e.discovery.sourceId !== source.id) return false;
+        if (e.listing.kind !== "event") return true;
+        const start = Date.parse(e.listing.startsAt);
+        return eventEnd(e.listing) > now && !(gathered.horizon !== null && !Number.isNaN(start) && start > gathered.horizon);
       });
-      if (absent.length >= MASS_MISSING.min && absent.length > carried.length * MASS_MISSING.share) {
+      const absent = expected.filter((e) => !gathered.seenKeys.has(e.discovery.key)).length;
+      if (absent >= MASS_MISSING.min && absent > expected.length * MASS_MISSING.share) {
         gathered.outcome = {
           status: "incomplete",
           pages: gathered.outcome.pages,
           found: gathered.outcome.found,
-          reason: `${absent.length} of the ${carried.length} listings it carries are missing at once, which looks like a page problem rather than ${absent.length} cancellations; nothing was flagged or removed`,
+          reason: `${absent} of the ${expected.length} listings it should show are missing at once, which looks like a page problem rather than ${absent} cancellations; nothing was flagged or removed`,
         };
       }
     }

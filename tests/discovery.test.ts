@@ -712,7 +712,7 @@ describe("discovery run: keeping collected listings right over time", () => {
       assert.deepEqual(result.collected, collected, "listings untouched, no missing flags set");
       assert.equal(result.runs[0].outcome.status, "incomplete");
       assert.equal(result.state.sources[TREES.id].status, "incomplete");
-      assert.match(buildDiscoveryReport(result, NO_STATE, later, TZ), /4 of the 4 listings it carries are missing at once/);
+      assert.match(buildDiscoveryReport(result, NO_STATE, later, TZ), /4 of the 4 listings it should show are missing at once/);
       assert.equal(summarize(result, later).sourcesNeedingAttention, 1);
 
       // Two runs in a row of the same thing still removes nothing.
@@ -743,6 +743,17 @@ describe("discovery run: keeping collected listings right over time", () => {
       const result = await run({ collected, now: later, getter: pages({ [TREES_URL]: treesAtlantaCalendar(FOUR.slice(3)) }) });
       assert.equal(result.runs[0].outcome.status, "ok");
       assert.deepEqual(result.removed.map((r) => r.reason), ["it has ended", "it has ended", "it has ended"]);
+      assert.equal(result.flaggedMissing.length, 0);
+    });
+
+    test("listings beyond what this read reached don't dilute the threshold", async () => {
+      // Four near listings plus four in December; this read covers only one page, ending Nov 29.
+      const far = FOUR.map((e, i) => ({ ...e, slug: `far-${i}-a0V5${i}`, when: ["Sat Dec 5", "Sun Dec 6", "Sat Dec 12", "Sun Dec 13"][i] }));
+      const collected = (await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([...FOUR, ...far]) }) })).collected;
+      assert.equal(collected.listings.length, 8);
+      const limited: DiscoverySource = { ...TREES, maxPages: 1 };
+      const result = await run({ sources: [limited], collected, getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ ...FOUR[3] }], 2) }) });
+      assert.equal(result.runs[0].outcome.status, "incomplete", "3 of the 4 visible listings are gone");
       assert.equal(result.flaggedMissing.length, 0);
     });
   });
