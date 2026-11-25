@@ -1,0 +1,45 @@
+# Watches the site's automation and keeps ONE issue, labelled "automation-alert",
+# open while anything is wrong: the daily catalog check, weekly discovery or CI on
+# main failing, or a schedule that stopped producing successful runs. GitHub
+# notifies the repository's watchers when the issue opens, when its problems
+# change, and when it closes. See src/lib/automation/monitor.ts.
+#
+# It runs after each of those workflows finishes, and once a day on its own
+# schedule, so a schedule that silently stops is still noticed.
+name: Automation monitor
+on:
+  workflow_run:
+    workflows: ["Catalog check", "Discovery", "CI"]
+    types: [completed]
+  schedule:
+    # A different hour from the other workflows, so one delay doesn't hide another.
+    - cron: "29 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: automation-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read # read recent workflow runs
+      issues: write # open, update or close the alert issue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check the automation and sync the alert issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node --import ./tests/register.mjs scripts/monitor.mts
