@@ -3,7 +3,7 @@ import { isAgeEligible } from "@/lib/age";
 import { CATEGORIES, isCategoryId, type CategoryId } from "@/lib/categories";
 import { distanceMiles, normalizeZip, type LatLng } from "@/lib/geo";
 import { compareByDate, eventEnd, isCurrent } from "@/lib/opportunities";
-import { addDays, dateKey, weekday } from "@/lib/time";
+import { addDays, dateKey, weekday, zonedTime } from "@/lib/time";
 import type { DatedOpportunity, Opportunity } from "@/lib/types";
 
 export const RADIUS_OPTIONS = [5, 10, 15, 25, 50] as const;
@@ -30,6 +30,12 @@ export interface Filters {
   radius: number | null;
   /** Date filters apply to dated events; ongoing roles have no date to match. */
   when: When;
+  /**
+   * A specific calendar date ("YYYY-MM-DD", Eastern Time like every listing), or
+   * null. When set it replaces `when`: events on that day match, including
+   * multi-day events that span it.
+   */
+  date: string | null;
   type: OpportunityType;
   categories: CategoryId[];
   /** The student's age; null shows every event. */
@@ -44,6 +50,7 @@ export const DEFAULT_FILTERS: Filters = {
   zip: null,
   radius: site.defaultRadiusMiles,
   when: "any",
+  date: null,
   type: "all",
   categories: [],
   age: null,
@@ -61,13 +68,34 @@ interface ParamsLike {
   get(name: string): string | null;
 }
 
+/** A real calendar date as "YYYY-MM-DD", or null. */
+export function parseDateKey(value: string | null): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [y, m, d] = value.split("-").map(Number);
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  // Rejects dates like 2026-02-30, which Date would roll into March.
+  return probe.getUTCFullYear() === y && probe.getUTCMonth() === m - 1 && probe.getUTCDate() === d ? value : null;
+}
+
+/** "Sat, Dec 5" for a date key, read as that calendar day (not shifted by time zones). */
+export function formatDateKey(key: string): string {
+  return zonedTime(key, "12:00", site.timeZone).toLocaleDateString("en-US", {
+    timeZone: site.timeZone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 export function parseFilters(params: ParamsLike): Filters {
   const radiusParam = params.get("radius");
   const radius =
     radiusParam === "any"
       ? null
       : RADIUS_OPTIONS.find((r) => String(r) === radiusParam) ?? DEFAULT_FILTERS.radius;
-  const when = WHEN_OPTIONS.find((w) => w.id === params.get("when"))?.id ?? "any";
+  const date = parseDateKey(params.get("date"));
+  // A specific date replaces the date ranges, so only one of them is ever in effect.
+  const when = date ? "any" : (WHEN_OPTIONS.find((w) => w.id === params.get("when"))?.id ?? "any");
   const type = TYPE_OPTIONS.find((t) => t.id === params.get("type"))?.id ?? "all";
   const categories = (params.get("cat") ?? "").split(",").filter(isCategoryId);
   const age = AGE_OPTIONS.find((a) => String(a) === params.get("age")) ?? null;
@@ -75,6 +103,7 @@ export function parseFilters(params: ParamsLike): Filters {
     zip: normalizeZip(params.get("zip") ?? ""),
     radius,
     when,
+    date,
     type,
     categories,
     age,
@@ -97,7 +126,8 @@ export function filtersToQuery(f: Filters): string {
   const params = new URLSearchParams();
   if (f.zip) params.set("zip", f.zip);
   if (f.radius !== DEFAULT_FILTERS.radius) params.set("radius", f.radius === null ? "any" : String(f.radius));
-  if (f.when !== "any") params.set("when", f.when);
+  if (f.date) params.set("date", f.date);
+  else if (f.when !== "any") params.set("when", f.when);
   if (f.type !== "all") params.set("type", f.type);
   if (f.categories.length) params.set("cat", f.categories.join(","));
   if (f.age !== null) params.set("age", String(f.age));
@@ -110,7 +140,7 @@ export function filtersToQuery(f: Filters): string {
 export type FilterPatch = Partial<Filters> | ((current: Filters) => Partial<Filters>);
 
 /** Query parameters the filters own. Any other parameter in a URL is left alone. */
-const FILTER_PARAMS = new Set(["zip", "radius", "when", "type", "cat", "age", "q", "sort", "page"]);
+const FILTER_PARAMS = new Set(["zip", "radius", "when", "date", "type", "cat", "age", "q", "sort", "page"]);
 
 /**
  * Applies a patch to the filters in `search` (the current URL query) and returns
@@ -137,7 +167,7 @@ export function toggleCategory(categories: CategoryId[], id: CategoryId): Catego
 
 export function activeFilterCount(f: Filters): number {
   return (
-    (f.when !== "any" ? 1 : 0) +
+    (f.when !== "any" || f.date ? 1 : 0) +
     (f.type !== "all" ? 1 : 0) +
     f.categories.length +
     (f.age !== null ? 1 : 0) +
@@ -172,7 +202,9 @@ export function activeFilters(f: Filters): ActiveFilter[] {
   if (f.type !== "all") {
     chips.push({ key: "type", label: TYPE_OPTIONS.find((t) => t.id === f.type)!.label, remove: { type: "all" } });
   }
-  if (f.when !== "any") {
+  if (f.date) {
+    chips.push({ key: "date", label: `On ${formatDateKey(f.date)}`, remove: { date: null } });
+  } else if (f.when !== "any") {
     chips.push({ key: "when", label: WHEN_OPTIONS.find((w) => w.id === f.when)!.label, remove: { when: "any" } });
   }
   if (f.age !== null) chips.push({ key: "age", label: f.age === 18 ? "Age 18+" : `Age ${f.age}`, remove: { age: null } });
@@ -192,8 +224,9 @@ export function isFilterSet(f: Filters, key: "radius" | "when" | "type" | "age" 
   return f[key] !== DEFAULT_FILTERS[key];
 }
 
-/** Inclusive date-key range for a "when" filter, or null for any date. */
-function dateRange(when: When, todayKey: string): [string, string] | null {
+/** Inclusive date-key range for the date filters, or null for any date. A specific date wins. */
+function dateRange(when: When, todayKey: string, date: string | null = null): [string, string] | null {
+  if (date) return [date, date];
   switch (when) {
     case "week":
       return [todayKey, addDays(todayKey, 6)];
@@ -238,7 +271,7 @@ export function applyFilters(
   now: Date,
 ): EventResult[] {
   // "Ongoing roles" ignores the date filter, since those roles have no date.
-  const range = filters.type === "ongoing" ? null : dateRange(filters.when, dateKey(now, site.timeZone));
+  const range = filters.type === "ongoing" ? null : dateRange(filters.when, dateKey(now, site.timeZone), filters.date);
 
   const results: EventResult[] = [];
   for (const event of events) {
@@ -271,7 +304,6 @@ export function applyFilters(
   );
 }
 
-/** How many ongoing roles would match if a date filter weren't hiding them. */
 /**
  * Events whose site hasn't been announced that the distance filter leaves out:
  * they can't be shown as "within N miles", so the results say how many there are.
@@ -288,14 +320,42 @@ export function unannouncedHiddenByRadius(
   ).length;
 }
 
+/** How many ongoing roles would match if a date filter weren't hiding them. */
 export function ongoingHiddenByDate(
   events: Opportunity[],
   filters: Filters,
   origin: LatLng | null,
   now: Date,
 ): number {
-  if (filters.when === "any" || filters.type !== "all") return 0;
-  return applyFilters(events, { ...filters, when: "any", type: "ongoing" }, origin, now).length;
+  if ((filters.when === "any" && !filters.date) || filters.type !== "all") return 0;
+  return applyFilters(events, { ...filters, when: "any", date: null, type: "ongoing" }, origin, now).length;
+}
+
+export interface RadiusChoice {
+  /** Miles, or null for any distance. */
+  radius: number | null;
+  /** Results with this distance and every other current filter. */
+  count: number;
+}
+
+/**
+ * The distance choices worth offering for the student's ZIP code and other filters.
+ * Each count runs the same filtering as the results with only the distance swapped,
+ * so the selected distance never hides its own alternatives. Distances that would
+ * show nothing are left out, except the one already selected (so the control can
+ * still display it). "Any distance" is always offered, and is last.
+ */
+export function radiusChoices(
+  events: Opportunity[],
+  filters: Filters,
+  origin: LatLng | null,
+  now: Date,
+): RadiusChoice[] {
+  const count = (radius: number | null) => applyFilters(events, { ...filters, radius }, origin, now).length;
+  const ranges = RADIUS_OPTIONS.map((radius) => ({ radius: radius as number, count: count(radius) })).filter(
+    (c) => c.count > 0 || c.radius === filters.radius,
+  );
+  return [...ranges, { radius: null, count: count(null) }];
 }
 
 export interface CategoryFacet {

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { CATALOG } from "@/data/catalog";
+import { directionsFor } from "@/lib/directions";
 import { eventDetailModel, safeExternalUrl } from "@/lib/event-detail";
+import { getEvents } from "@/lib/events";
 import { getEventById, getEventInfo } from "@/lib/events";
 import type { AvailabilityStatus, Opportunity } from "@/lib/types";
 import { makeEvent, makeOngoing } from "./fixtures/opportunities";
@@ -110,11 +112,16 @@ describe("event detail: when sign-up isn't offered", () => {
 });
 
 describe("event detail: distance and event IDs", () => {
-  test("distance is shown from the student's ZIP, except for multi-site programs", () => {
-    assert.equal(model(makeEvent(), ROSWELL, "30075").distanceLabel, "Under 1 mi from 30075");
-    assert.match(model(makeEvent(), DOWNTOWN, "30303").distanceLabel ?? "", /^About \d+ mi from 30303$/);
+  test("distance says it's straight-line from the ZIP code's center, except for multi-site programs", () => {
+    assert.equal(model(makeEvent(), ROSWELL, "30075").distanceLabel, "Under 1 mi straight-line from ZIP 30075");
+    assert.match(model(makeEvent(), DOWNTOWN, "30303").distanceLabel ?? "", /^About \d+ mi straight-line from ZIP 30303$/);
+    assert.equal(
+      model(makeEvent(), DOWNTOWN, "30303").distanceNote,
+      "Measured in a straight line from the center of ZIP 30303, so the driving distance is usually longer.",
+    );
     assert.equal(model(makeEvent({ locationPrecision: "multiple" }), DOWNTOWN, "30303").distanceLabel, null);
     assert.equal(model(makeEvent()).distanceLabel, null, "no ZIP, no distance");
+    assert.equal(model(makeEvent()).distanceNote, null);
   });
 
   test("every catalog ID resolves, and unknown IDs resolve to nothing (the route shows 404)", () => {
@@ -125,6 +132,87 @@ describe("event detail: distance and event IDs", () => {
     for (const id of ["does-not-exist", "", "../saved", "TREES-ATLANTA"]) {
       assert.equal(getEventById(id), null, id);
       assert.equal(getEventInfo(id), null, id);
+    }
+  });
+});
+
+describe("event detail: sign-up is the organizer's own, and honest about openings", () => {
+  test("every current catalog listing links to its own listed sign-up URL, never a shared one", () => {
+    const now = new Date("2026-11-25T12:00:00Z");
+    for (const o of getEvents()) {
+      const m = eventDetailModel(o, now, null, null);
+      if (!m.showSignup) continue;
+      assert.equal(m.signupHref, o.signup.url, o.id);
+      assert.ok(m.action.label.trim(), o.id);
+      // Only a confirmed open (or waitlist) gets the solid "go" button.
+      assert.equal(m.action.primary, m.availability.status === "open" || m.availability.status === "waitlist", o.id);
+    }
+  });
+
+  test("not yet open is never presented as open, and says so", () => {
+    const m = model(withStatus("not-yet-open"));
+    assert.notEqual(m.availability.status, "open");
+    assert.equal(m.action.primary, false);
+    assert.ok(m.notices.some((n) => n.text === "Sign-up isn't open yet."));
+  });
+
+  test("a missing or unusable URL never produces a sign-up button", () => {
+    for (const url of ["", "http://example.org", "javascript:alert(1)", "not a url"]) {
+      const m = model({ ...makeEvent(), signup: { ...makeEvent().signup, url } });
+      assert.equal(m.showSignup, false, url);
+      assert.equal(m.signupHref, null, url);
+    }
+  });
+});
+
+describe("directions: only to a verified destination", () => {
+  test("a published street address is used as the destination, for Google Maps and Apple Maps", () => {
+    const o = makeEvent({ address: "5343 Roberts Dr, Dunwoody, GA 30338", locationPrecision: "address" });
+    const d = directionsFor(o)!;
+    assert.equal(d.destination, "5343 Roberts Dr, Dunwoody, GA 30338");
+    assert.equal(d.google, "https://www.google.com/maps/dir/?api=1&destination=5343%20Roberts%20Dr%2C%20Dunwoody%2C%20GA%2030338");
+    assert.equal(d.apple, "https://maps.apple.com/?daddr=5343%20Roberts%20Dr%2C%20Dunwoody%2C%20GA%2030338");
+  });
+
+  test("a named venue without an address uses its hand-checked coordinates", () => {
+    const d = directionsFor(makeEvent({ address: null, venueName: "Grant Park", locationPrecision: "place", lat: 33.73586, lng: -84.37093 }))!;
+    assert.equal(d.destination, "Grant Park");
+    assert.equal(d.google, "https://www.google.com/maps/dir/?api=1&destination=33.73586%2C-84.37093");
+    assert.equal(d.apple, "https://maps.apple.com/?daddr=33.73586%2C-84.37093");
+  });
+
+  test("an approximate map point (neighborhood, city or ZIP center) is never a destination", () => {
+    // A neighborhood center, with no address: no directions.
+    assert.equal(directionsFor(makeEvent({ address: null, venueName: null, locationPrecision: "area", locationSource: "the center of x" })), null);
+    // A ZIP-center map point, but the organizer publishes the street address: route to the address, not the point.
+    const zipCenter = makeEvent({ address: "5235 Union Hill Rd, Cumming, GA 30040", locationPrecision: "area", locationSource: "the center of ZIP code 30040", lat: 34.2234, lng: -84.1764 });
+    const d = directionsFor(zipCenter)!;
+    assert.match(d.google, /destination=5235%20Union%20Hill%20Rd/);
+    assert.doesNotMatch(d.google + d.apple, /34\.2234|-84\.1764/);
+  });
+
+  test("sites shared after sign-up and multi-site programs get no directions; nor do events that have ended", () => {
+    assert.equal(directionsFor(makeEvent({ locationPrecision: "undisclosed", lat: null, lng: null, address: null, locationNote: "n" })), null);
+    assert.equal(directionsFor(makeEvent({ locationPrecision: "multiple", lat: null, lng: null, address: null })), null);
+    const ended = makeEvent({ address: "1 Main St, Roswell, GA", startsAt: "2026-10-10T13:00:00.000Z", endsAt: "2026-10-10T15:00:00.000Z" });
+    assert.equal(model(ended).directions, null);
+  });
+
+  test("across the catalog, directions only ever use the listing's own address or venue coordinates", () => {
+    for (const o of getEvents()) {
+      const d = directionsFor(o);
+      if (!d) continue;
+      const decoded = decodeURIComponent(new URL(d.google).searchParams.get("destination")!);
+      if (o.address) assert.equal(decoded, o.address, o.id);
+      else {
+        assert.equal(o.locationPrecision, "place", o.id);
+        assert.equal(decoded, `${o.lat},${o.lng}`, o.id);
+      }
+      assert.ok(d.google.startsWith("https://www.google.com/maps/dir/?api=1&destination=") && d.apple.startsWith("https://maps.apple.com/?daddr="), o.id);
+    }
+    // Every approximate listing without an address, and every unannounced one, has none.
+    for (const o of getEvents().filter((x) => (x.locationPrecision === "area" && !x.address) || x.locationPrecision === "undisclosed")) {
+      assert.equal(directionsFor(o), null, o.id);
     }
   });
 });

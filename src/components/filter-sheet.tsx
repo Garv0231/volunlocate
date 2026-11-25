@@ -4,7 +4,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { CategoryChips, FilterSelects } from "@/components/filter-bar";
 import { button } from "@/components/ui";
-import type { CategoryFacet, FilterPatch, Filters } from "@/lib/filters";
+import type { CategoryFacet, FilterPatch, Filters, RadiusChoice } from "@/lib/filters";
 
 const SHEET_ZIP_HINT_ID = "sheet-zip-hint";
 
@@ -18,6 +18,8 @@ export function FilterSheet({
   filters,
   hasLocation,
   facets,
+  radiusChoices,
+  today,
   resultCount,
   activeCount,
   onChange,
@@ -27,6 +29,8 @@ export function FilterSheet({
   filters: Filters;
   hasLocation: boolean;
   facets: CategoryFacet[] | null;
+  radiusChoices: RadiusChoice[] | null;
+  today: string | null;
   resultCount: number | null;
   /** Filters set inside the sheet, shown on the button. */
   activeCount: number;
@@ -119,6 +123,8 @@ export function FilterSheet({
           <FilterSelects
             filters={filters}
             hasLocation={hasLocation}
+            radiusChoices={radiusChoices}
+            today={today}
             onChange={onChange}
             zipHintId={SHEET_ZIP_HINT_ID}
             showLabels

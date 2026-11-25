@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Select } from "@/components/select";
 import { chip, textLink } from "@/components/ui";
 import {
@@ -10,8 +11,10 @@ import {
   WHEN_OPTIONS,
   activeFilters,
   isFilterSet,
+  parseDateKey,
   toggleCategory,
   type CategoryFacet,
+  type RadiusChoice,
   type FilterPatch,
   type Filters,
   type OpportunityType,
@@ -26,6 +29,8 @@ import {
 export function FilterSelects({
   filters,
   hasLocation,
+  radiusChoices,
+  today,
   onChange,
   zipHintId,
   showLabels = false,
@@ -33,6 +38,13 @@ export function FilterSelects({
 }: {
   filters: Filters;
   hasLocation: boolean;
+  /**
+   * Distance choices with counts for the current ZIP code and filters (see
+   * radiusChoices), or null before they're known or without a ZIP code.
+   */
+  radiusChoices: RadiusChoice[] | null;
+  /** Today's date ("YYYY-MM-DD"), the earliest date that can be picked; null until known. */
+  today: string | null;
   onChange: (patch: FilterPatch) => void;
   /** Id of visible text explaining why distance and sort need a ZIP code, while they do. */
   zipHintId?: string;
@@ -55,10 +67,16 @@ export function FilterSelects({
         describedBy={zipHint}
         showLabel={showLabels}
         onChange={(v) => onChange({ radius: v === "any" ? null : Number(v) })}
-        options={[
-          ...RADIUS_OPTIONS.map((r) => ({ value: String(r), label: `Within ${r} mi` })),
-          { value: "any", label: "Any distance" },
-        ]}
+        options={
+          hasLocation && radiusChoices
+            ? // Only distances with something to show, with counts; "Any distance" always.
+              radiusChoices.map((c) =>
+                c.radius === null
+                  ? { value: "any", label: `Any distance (${c.count})` }
+                  : { value: String(c.radius), label: `Within ${c.radius} mi (${c.count})` },
+              )
+            : [...RADIUS_OPTIONS.map((r) => ({ value: String(r), label: `Within ${r} mi` })), { value: "any", label: "Any distance" }]
+        }
       />
       <Select
         label="Type of opportunity"
@@ -67,20 +85,11 @@ export function FilterSelects({
         showLabel={showLabels}
         // Ongoing roles have no date, so a date filter would only linger unseen.
         onChange={(v) =>
-          onChange(v === "ongoing" ? { type: "ongoing", when: "any" } : { type: v as OpportunityType })
+          onChange(v === "ongoing" ? { type: "ongoing", when: "any", date: null } : { type: v as OpportunityType })
         }
         options={TYPE_OPTIONS.map((t) => ({ value: t.id, label: t.label }))}
       />
-      <Select
-        label="Date"
-        value={filters.type === "ongoing" ? "any" : filters.when}
-        disabled={filters.type === "ongoing"}
-        active={isFilterSet(filters, "when")}
-        title={filters.type === "ongoing" ? "Ongoing roles aren't tied to a date" : undefined}
-        showLabel={showLabels}
-        onChange={(v) => onChange({ when: v as When })}
-        options={WHEN_OPTIONS.map((w) => ({ value: w.id, label: w.label }))}
-      />
+      <DateFilter filters={filters} today={today} onChange={onChange} showLabel={showLabels} />
       <Select
         label="Your age"
         value={filters.age === null ? "" : String(filters.age)}
@@ -106,6 +115,93 @@ export function FilterSelects({
           { value: "nearest", label: "Nearest first" },
         ]}
       />
+    </div>
+  );
+}
+
+/**
+ * The date filter: a menu of ranges plus "Pick a date…", which turns the control
+ * into the browser's own date picker for one calendar day, with a button to clear
+ * it and return to the menu. Ongoing roles have no date, so it's disabled for them.
+ */
+function DateFilter({
+  filters,
+  today,
+  onChange,
+  showLabel,
+}: {
+  filters: Filters;
+  today: string | null;
+  onChange: (patch: FilterPatch) => void;
+  showLabel: boolean;
+}) {
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  // "Pick a date…" shows the empty picker until a date is chosen.
+  const [picking, setPicking] = useState(false);
+  const ongoing = filters.type === "ongoing";
+  const showPicker = !ongoing && (filters.date !== null || picking);
+
+  useEffect(() => {
+    if (!picking || filters.date) return;
+    input.current?.focus();
+    try {
+      // Opens the calendar where supported; it follows the menu choice, a user action.
+      input.current?.showPicker?.();
+    } catch {
+      // Not allowed or not supported: the focused field still works.
+    }
+  }, [picking, filters.date]);
+
+  if (!showPicker) {
+    return (
+      <Select
+        label="Date"
+        value={ongoing ? "any" : filters.when}
+        disabled={ongoing}
+        active={isFilterSet(filters, "when")}
+        title={ongoing ? "Ongoing roles aren't tied to a date" : undefined}
+        showLabel={showLabel}
+        onChange={(v) => (v === "pick" ? setPicking(true) : onChange({ when: v as When, date: null }))}
+        options={[...WHEN_OPTIONS.map((w) => ({ value: w.id, label: w.label })), { value: "pick", label: "Pick a date…" }]}
+      />
+    );
+  }
+  const highlighted = filters.date !== null;
+  return (
+    <div className="block">
+      <label htmlFor={id} className={showLabel ? "label-mono mb-1.5 block text-subtle" : "sr-only"}>
+        Date
+      </label>
+      <span className="flex items-center gap-1.5">
+        <input
+          ref={input}
+          id={id}
+          type="date"
+          value={filters.date ?? ""}
+          min={today ?? undefined}
+          onChange={(e) => {
+            // Once a date is chosen the URL decides what's shown, so removing it
+            // elsewhere (its chip, "Clear all") brings the menu back.
+            setPicking(false);
+            onChange({ date: parseDateKey(e.target.value), when: "any" });
+          }}
+          className={`h-11 w-full min-w-0 rounded-xl border px-3 text-base font-medium [color-scheme:dark] sm:h-10 sm:text-sm ${
+            highlighted ? "border-brand/60 bg-brand-soft text-brand-strong" : "border-line-control bg-surface-muted text-ink"
+          }`}
+        />
+        <button
+          type="button"
+          aria-label="Clear the date and show all dates"
+          onClick={() => {
+            setPicking(false);
+            onChange({ date: null, when: "any" });
+          }}
+          className="press grid size-11 shrink-0 place-items-center rounded-xl border border-line-control bg-surface-muted text-muted hover:text-ink sm:size-10"
+        >
+          <X aria-hidden className="size-4" />
+        </button>
+      </span>
     </div>
   );
 }

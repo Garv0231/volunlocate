@@ -12,14 +12,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AgeLabel } from "@/components/age-label";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { EventCover } from "@/components/event-cover";
 import { Notice } from "@/components/notice";
 import { Reveal } from "@/components/reveal";
 import { FavoriteButton } from "@/components/favorite-button";
-import { button } from "@/components/ui";
+import { button, textLink } from "@/components/ui";
 import { site } from "@/config/site";
 import { useNow } from "@/hooks/use-now";
 import { supervisionLabel } from "@/lib/age";
@@ -33,11 +33,15 @@ import { formatLongDate, formatLongDateRange, formatTimeRange } from "@/lib/time
 import type { Opportunity } from "@/lib/types";
 import { lookupZip } from "@/lib/zip";
 
-// Layout: the cover and title first, then the facts as tiles, then the
-// description. The sign-up action appears once per screen size: beside the title
-// on wide screens, and in a bar that sticks to the bottom of the screen on
-// phones and tablets. The bar is `sticky` at the end of the article, so once the
-// article ends it rests in its own space and never covers the footer.
+// Layout: the cover and title, then "How to sign up" (the organizer's own sign-up
+// link, with what we know about openings), then the facts as tiles, then the
+// description. Testers missed the sign-up link when it was only in a bar at the
+// bottom of phone screens, so the panel is near the top on every screen size, and
+// the Openings tile links to sign-up too. On phones and tablets a bar with the
+// same link sticks to the bottom of the screen whenever the panel's button isn't
+// on screen (below the fold on a short phone, or scrolled past). The bar is
+// `sticky` at the end of the article, so once the article ends it rests in its
+// own space and never covers the footer.
 
 export function EventDetail({ id }: { id: string }) {
   const searchParams = useSearchParams();
@@ -46,6 +50,17 @@ export function EventDetail({ id }: { id: string }) {
   const event = getEventById(id);
   const origin = filters.zip ? lookupZip(filters.zip) : null;
   const query = filtersToQuery(filters);
+  const signupButton = useRef<HTMLDivElement>(null);
+  // Whether the panel's sign-up button is on screen; the phone bar only appears when it isn't.
+  // Without IntersectionObserver, the bar always shows, as it did before.
+  const [buttonInView, setButtonInView] = useState(() => typeof IntersectionObserver !== "undefined");
+  useEffect(() => {
+    const el = signupButton.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setButtonInView(entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [now, id]);
 
   if (!now) return <DetailSkeleton />;
   if (!event) {
@@ -94,16 +109,7 @@ export function EventDetail({ id }: { id: string }) {
             </div>
           )}
 
-          {/* Wide screens: the one sign-up action, beside the title. */}
-          <div className="mt-6 hidden lg:block">
-            <ActionPanel event={event} model={model} />
-          </div>
-          {/* Narrow screens without a sign-up bar still need a way to save. */}
-          {!model.showSignup && (
-            <div className="mt-6 lg:hidden">
-              <FavoriteButton eventId={event.id} title={event.title} variant="full" />
-            </div>
-          )}
+          <SignupPanel buttonRef={signupButton} event={event} model={model} className="mt-6" />
         </div>
       </header>
 
@@ -113,9 +119,9 @@ export function EventDetail({ id }: { id: string }) {
         </h2>
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <WhenTile event={event} />
-          <WhereTile event={event} distanceLabel={model.distanceLabel} />
+          <WhereTile event={event} model={model} />
           <AgesTile event={event} />
-          {model.showSignup && <OpeningsTile model={model} />}
+          {model.showSignup && <OpeningsTile event={event} model={model} />}
         </dl>
       </Reveal>
 
@@ -159,8 +165,8 @@ export function EventDetail({ id }: { id: string }) {
         </div>
       </Reveal>
 
-      {/* Phones and tablets: the sign-up action stays in reach while reading. */}
-      {model.showSignup && (
+      {/* Phones and tablets: whenever the panel's button is off screen, the action stays in reach. */}
+      {model.showSignup && !buttonInView && (
         <div className="sticky bottom-0 z-20 -mx-4 mt-10 border-t border-line bg-bg/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:-mx-6 sm:px-6 lg:hidden">
           <div className="flex items-center gap-2">
             <SignupLink event={event} model={model} className="min-w-0 flex-1" />
@@ -196,23 +202,52 @@ function SignupLink({
   );
 }
 
-function ActionPanel({ event, model }: { event: Opportunity; model: EventDetailModel }) {
+/**
+ * "How to sign up": what we know about openings, where registration happens, and
+ * the organizer's own link for this listing. Without a usable link (cancelled,
+ * ended, or no working URL) the notices above say why, and only Save remains.
+ */
+function SignupPanel({
+  buttonRef,
+  event,
+  model,
+  className = "",
+}: {
+  /** Attached to the sign-up button's wrapper, so the phone bar can tell when it's off screen. */
+  buttonRef: React.Ref<HTMLDivElement>;
+  event: Opportunity;
+  model: EventDetailModel;
+  className?: string;
+}) {
+  if (!model.showSignup) {
+    return (
+      <div className={className}>
+        <FavoriteButton eventId={event.id} title={event.title} variant="full" />
+      </div>
+    );
+  }
   return (
-    <div className="space-y-3">
-      {model.showSignup && (
-        <>
-          <div className="flex items-center gap-2 text-sm text-muted">
-            <AvailabilityBadge view={model.availability} />
-            {model.availability.checkedOn && !model.availability.outdated && !model.availability.unconfirmedOn && (
-              <span>Checked {model.availability.checkedOn}</span>
-            )}
-          </div>
-          <SignupLink event={event} model={model} className="w-full" />
-          {model.action.note && <p className="text-sm leading-relaxed text-muted">{model.action.note}</p>}
-        </>
-      )}
-      <FavoriteButton eventId={event.id} title={event.title} variant="full" />
-    </div>
+    <section aria-labelledby="signup-heading" className={`rounded-2xl border border-line bg-surface p-4 sm:p-5 ${className}`}>
+      <h2 id="signup-heading" className="label-mono text-subtle">
+        How to sign up
+      </h2>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2 text-sm text-muted">
+        <AvailabilityBadge view={model.availability} />
+        {model.availability.checkedOn && !model.availability.outdated && !model.availability.unconfirmedOn && (
+          <span>Checked {model.availability.checkedOn}</span>
+        )}
+      </div>
+      {/* The button comes before the explanation so it's on screen sooner on phones. */}
+      <div ref={buttonRef} className="mt-3">
+        <SignupLink event={event} model={model} className="w-full" />
+      </div>
+      <p className="mt-3 text-sm leading-relaxed text-muted">
+        Registration is on {event.signup.site}, not on {site.name}.{model.action.note ? ` ${model.action.note}` : ""}
+      </p>
+      <div className="mt-3">
+        <FavoriteButton eventId={event.id} title={event.title} variant="full" />
+      </div>
+    </section>
   );
 }
 
@@ -253,19 +288,29 @@ function WhenTile({ event }: { event: Opportunity }) {
   );
 }
 
-function WhereTile({ event, distanceLabel }: { event: Opportunity; distanceLabel: string | null }) {
+function WhereTile({ event, model }: { event: Opportunity; model: EventDetailModel }) {
   const precisionNote = locationPrecisionNote(event);
+  const { distanceLabel, distanceNote, directions } = model;
   return (
     <Tile icon={MapPin} label="Where">
       {event.locationPrecision === "undisclosed" && <span className="block font-medium">{LOCATION_NOT_ANNOUNCED}</span>}
       {event.venueName && <span className="block font-medium">{event.venueName}</span>}
       <span className="block text-muted">{event.address ?? event.city}</span>
-      {distanceLabel && (
-        <span className="mt-1 block font-medium" title="Straight-line distance from the center of your ZIP code">
-          {distanceLabel}
+      {distanceLabel && <span className="mt-1 block font-medium">{distanceLabel}</span>}
+      {distanceNote && <span className="block text-xs text-subtle">{distanceNote}</span>}
+      {precisionNote && <span className="mt-1 block text-xs text-subtle">{precisionNote}</span>}
+      {/* Only to a verified address or venue: never to an approximate point. */}
+      {directions && (
+        <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-muted">Directions:</span>
+          <a href={directions.google} target="_blank" rel="noopener noreferrer" className={textLink}>
+            Google Maps<span className="sr-only"> to {directions.destination} (opens in a new tab)</span>
+          </a>
+          <a href={directions.apple} target="_blank" rel="noopener noreferrer" className={textLink}>
+            Apple Maps<span className="sr-only"> to {directions.destination} (opens in a new tab)</span>
+          </a>
         </span>
       )}
-      {precisionNote && <span className="mt-1 block text-xs text-subtle">{precisionNote}</span>}
     </Tile>
   );
 }
@@ -283,10 +328,10 @@ function AgesTile({ event }: { event: Opportunity }) {
   );
 }
 
-function OpeningsTile({ model }: { model: EventDetailModel }) {
+function OpeningsTile({ event, model }: { event: Opportunity; model: EventDetailModel }) {
   const { availability, action } = model;
   return (
-    <Tile icon={CircleDot} label="Openings">
+    <Tile icon={CircleDot} label="Openings & sign-up">
       <AvailabilityBadge view={availability} />
       <span className="mt-2 block text-muted">{availability.detail}</span>
       <span className="mt-1 block text-xs text-subtle">
@@ -298,8 +343,17 @@ function OpeningsTile({ model }: { model: EventDetailModel }) {
               ? "Not re-checked recently."
               : `Not checked by ${site.name}.`}
       </span>
-      {/* On wide screens this note sits under the sign-up button instead. */}
-      {action.note && <span className="mt-2 block text-muted lg:hidden">{action.note}</span>}
+      {/* The same organizer link as "How to sign up", next to what we know about openings. */}
+      <a
+        href={model.signupHref!}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${textLink} mt-3 inline-flex items-center gap-1.5`}
+      >
+        {action.label}
+        <ExternalLink aria-hidden className="size-3.5 shrink-0" />
+        <span className="sr-only">(opens {event.signup.site} in a new tab)</span>
+      </a>
     </Tile>
   );
 }

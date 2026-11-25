@@ -26,9 +26,11 @@ import {
   parseFilters,
   unannouncedHiddenByRadius,
   patchQuery,
+  radiusChoices as distanceChoices,
   type FilterPatch,
 } from "@/lib/filters";
 import { paginate } from "@/lib/pagination";
+import { dateKey } from "@/lib/time";
 import { lookupZip } from "@/lib/zip";
 
 export function Explorer() {
@@ -48,6 +50,12 @@ export function Explorer() {
     () => (now ? ongoingHiddenByDate(getEvents(), filters, origin, now) : 0),
     [now, filters, origin],
   );
+  // Distances worth offering for this ZIP code, given every other filter.
+  const radiusChoices = useMemo(
+    () => (now && origin ? distanceChoices(getEvents(), filters, origin, now) : null),
+    [now, filters, origin],
+  );
+  const today = now ? dateKey(now, site.timeZone) : null;
   const hiddenUnannounced = useMemo(
     () => (now ? unannouncedHiddenByRadius(getEvents(), filters, origin, now) : 0),
     [now, filters, origin],
@@ -106,6 +114,8 @@ export function Explorer() {
             filters={filters}
             hasLocation={origin !== null}
             facets={facets}
+            radiusChoices={radiusChoices}
+            today={today}
             resultCount={results?.length ?? null}
             activeCount={sheetActiveCount}
             onChange={updateFilters}
@@ -119,6 +129,8 @@ export function Explorer() {
       <FilterSelects
         filters={filters}
         hasLocation={origin !== null}
+        radiusChoices={radiusChoices}
+        today={today}
         onChange={updateFilters}
         zipHintId={filters.zip ? undefined : ZIP_HINT_ID}
         className="mt-2 hidden gap-2 md:flex md:flex-wrap lg:grid lg:grid-cols-5"
@@ -152,6 +164,12 @@ export function Explorer() {
                   : " · add your ZIP code to see distances"}
               {page.pageCount > 1 && ` · page ${page.page} of ${page.pageCount}`}
             </h2>
+            {origin && (
+              <p className="mt-1 text-sm text-muted">
+                Distances are straight-line from the center of ZIP {filters.zip}, so driving distances are usually
+                longer. Each listing&apos;s page links to directions where its location is known.
+              </p>
+            )}
             {hiddenOngoing > 0 && (
               <p className="mt-1 text-sm text-muted">
                 {hiddenOngoing} ongoing {hiddenOngoing === 1 ? "role isn't" : "roles aren't"} tied to a date, so
