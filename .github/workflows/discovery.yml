@@ -81,6 +81,15 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Shadow mode: reports what automatic publishing would do with these changes.
+      # It publishes nothing, and its failure never stops the pull request.
+      - name: Assess the publishing policy (shadow mode)
+        if: steps.diff.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          node --import ./tests/register.mjs scripts/publish-policy.mts --kind discovery --base HEAD --summary "$RUNNER_TEMP/summary.json" --report "$RUNNER_TEMP/policy.md" --json "$RUNNER_TEMP/policy.json"
+          cat "$RUNNER_TEMP/policy.md" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Build the site
         if: steps.diff.outputs.changed == 'true'
         run: npm run build
@@ -115,6 +124,7 @@ jobs:
             echo "**Before merging**, open each proposed listing's page and check the title, date, place and age wording in the report below. If a listing shouldn't be published, add a rule to \`src/data/discovery-ignore.ts\` instead of editing the JSON, so the next run doesn't propose it again."
             echo
             cat "$RUNNER_TEMP/report.md"
+            if [ -f "$RUNNER_TEMP/policy.md" ]; then echo; cat "$RUNNER_TEMP/policy.md"; fi
           } > "$RUNNER_TEMP/pr-body.md"
 
       - name: Sync the pull request
