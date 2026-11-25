@@ -55,7 +55,7 @@ const commits = [...merged, ...extra.map(([, sha]) => [git("rev-parse", sha).tri
   a[1].localeCompare(b[1]),
 );
 
-const totals = { routine: 0, verified: 0 };
+const totals = { routine: 0, validated: 0 };
 for (const [sha, date] of commits) {
   const files = git("diff-tree", "--no-commit-id", "--name-only", "-r", sha).split("\n").filter(Boolean);
   const now = new Date(date);
@@ -82,14 +82,14 @@ for (const [sha, date] of commits) {
     });
   }
   const routine = wouldPublish(verdict, "routine");
-  const verified = wouldPublish(verdict, "verified");
+  const validated = wouldPublish(verdict, "validated");
   if (routine) totals.routine++;
-  if (verified) totals.verified++;
+  if (validated) totals.validated++;
   const counts = TIERS.map((t) => `${verdict.changes.filter((c) => c.tier === t).length} ${t}`).join(", ");
-  console.log(`\n#${prOf.get(sha) ?? "?"} ${kind} ${sha.slice(0, 9)} (${date.slice(0, 10)}): ${counts}; run tier ${runTier(verdict)}; auto at routine: ${routine ? "YES" : "no"}; at verified: ${verified ? "YES" : "no"}`);
+  console.log(`\n#${prOf.get(sha) ?? "?"} ${kind} ${sha.slice(0, 9)} (${date.slice(0, 10)}): ${counts}; run tier ${runTier(verdict)}; auto at routine: ${routine ? "YES" : "no"}; at validated: ${validated ? "YES" : "no"}`);
   for (const b of verdict.blockers) console.log(`  blocker: ${b}`);
   for (const c of verdict.changes) console.log(`  ${c.tier.padEnd(8)} ${c.id}: ${c.what} (${c.why})`);
 }
 console.log(
-  `\n${commits.length} bot runs (${merged.length} merged, ${extra.length} superseded). Would have published automatically: ${totals.routine} at the routine level, ${totals.verified} at the verified level.`,
+  `\n${commits.length} bot runs (${merged.length} merged, ${extra.length} superseded). Would have published automatically: ${totals.routine} at the routine level, ${totals.validated} at the validated level.`,
 );

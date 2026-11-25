@@ -377,15 +377,19 @@ them, and puts each change in a tier:
 
 - **routine**: nothing a visitor sees changes except a "last confirmed" date, or an ended event
   leaves (the site already hides it). Bookkeeping such as source health counts here.
-- **verified**: a visible change that passed every rule and claims nothing new: a new listing
-  at a verified place from a source that already has listings, a wording change, or a status
-  downgraded to "Openings not confirmed".
+- **validated**: a visible change that passed every automated rule and claims nothing new: a new
+  listing at a verified place from a source that already has listings, a wording change, or a
+  status downgraded to "Openings not confirmed".
 - **review**: everything else. That includes:
   - any change to when, where, ages, sign-up or availability, and any cancellation;
   - removing a listing that hasn't ended;
   - a new source's first listing;
   - approximate or unannounced places;
   - anything the policy doesn't recognize.
+
+"Validated" describes the form of a change (its dates, places, links and ages pass the rules),
+never its content. Whether a listing describes the right event, in the organizer's own terms, is
+only established by a person comparing it with the organizer's page. Every policy report says so.
 
 A whole run is held for a person if any source failed or wasn't read completely, if its summary
 is missing, or if it's bigger than the caps (`CAPS`).
@@ -396,8 +400,8 @@ up to 2026-11-24:
 
 - **Routine level:** it would have published 1 run automatically. That run contained only
   confirmation dates, and none of those listings was later corrected.
-- **Verified level:** it would have published 19 runs. It would also have rated a mislabeled
-  listing as "verified": the Nov 23 run turned KFCB's "Anti-Litter TikToks" session into a
+- **Validated level:** it would have published 19 runs. It would also have rated a mislabeled
+  listing as "validated": the Nov 23 run turned KFCB's "Anti-Litter TikToks" session into a
   "Litter Cleanup" with cleanup wording. A person caught it, and a code fix followed. Only an
   unrelated review item held that run back.
 

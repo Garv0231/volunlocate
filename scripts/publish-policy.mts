@@ -72,6 +72,6 @@ const jsonPath = argValue("--json");
 if (jsonPath) {
   writeFileSync(
     jsonPath,
-    JSON.stringify({ kind, tier: runTier(verdict), routine: wouldPublish(verdict, "routine"), verified: wouldPublish(verdict, "verified"), ...verdict }, null, 2),
+    JSON.stringify({ kind, tier: runTier(verdict), routine: wouldPublish(verdict, "routine"), validated: wouldPublish(verdict, "validated"), ...verdict }, null, 2),
   );
 }
