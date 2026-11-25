@@ -365,6 +365,46 @@ its own schedule (04:29 UTC), so a schedule that silently stops is still noticed
 - It needs only `actions: read` and `issues: write`, for that job alone. If the monitor itself
   fails, GitHub's own failed-workflow email is the fallback.
 
+## Publishing policy (shadow mode)
+
+Every bot change is still merged by a person. The publishing policy
+(`src/lib/automation/publish-policy.ts`) works out which changes *could* safely go live without
+one, and both bot workflows add its verdict to the pull request and the run summary. It runs
+in **shadow mode**: it publishes and merges nothing, and nothing acts on its verdict.
+
+It judges the data files themselves (before and after the run), not the pipeline's account of
+them, and puts each change in a tier:
+
+- **routine**: nothing a visitor sees changes except a "last confirmed" date, or an ended event
+  leaves (the site already hides it). Bookkeeping such as source health counts here.
+- **verified**: a visible change that passed every rule and claims nothing new: a new listing
+  at a verified place from a source that already has listings, a wording change, or a status
+  downgraded to "Openings not confirmed".
+- **review**: everything else. That includes:
+  - any change to when, where, ages, sign-up or availability, and any cancellation;
+  - removing a listing that hasn't ended;
+  - a new source's first listing;
+  - approximate or unannounced places;
+  - anything the policy doesn't recognize.
+
+A whole run is held for a person if any source failed or wasn't read completely, if its summary
+is missing, or if it's bigger than the caps (`CAPS`).
+
+**Evidence so far.** `scripts/backtest-policy.mts` replays the policy over every bot run in the
+history, both merged runs and runs a later run replaced, and prints each verdict. On the 29 runs
+up to 2026-11-24:
+
+- **Routine level:** it would have published 1 run automatically. That run contained only
+  confirmation dates, and none of those listings was later corrected.
+- **Verified level:** it would have published 19 runs. It would also have rated a mislabeled
+  listing as "verified": the Nov 23 run turned KFCB's "Anti-Litter TikToks" session into a
+  "Litter Cleanup" with cleanup wording. A person caught it, and a code fix followed. Only an
+  unrelated review item held that run back.
+
+So new listings and wording changes are **not** safe to publish without a person. Validation
+can't tell when a listing is the wrong *kind* of event. Enabling the routine level is a
+separate decision, made only after more shadow runs agree.
+
 ## Automatic discovery
 
 The daily check above only re-checks listings we already have. Discovery looks for ones we don't:
