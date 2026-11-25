@@ -4,7 +4,9 @@
 //
 //   npm run catalog:update                       # check and print the report (changes nothing)
 //   npm run catalog:update -- --write            # also update src/data/source-status.json
-//   npm run catalog:update -- --write --report out.md --summary out.json
+//   npm run catalog:update -- --write --report out.md --summary out.json --commit-message msg.txt
+//
+// RUN_URL, when set, is added to the commit message so each commit links its run.
 //
 // It never changes a date, age, description or link, never removes a listing, and
 // never treats a failed request as evidence of anything. Availability is only set
@@ -14,7 +16,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { LISTINGS as CATALOG } from "@/data/listings";
 import { ROBOTS_EXCEPTIONS } from "@/data/source-checks";
 import { catalogProblems } from "@/lib/catalog-rules";
-import { applyChecks, buildReport, runChecks, serializeStatus } from "@/lib/source-check/checks";
+import { applyChecks, buildReport, catalogCommitMessage, runChecks, serializeStatus } from "@/lib/source-check/checks";
 import { PoliteFetcher } from "@/lib/source-check/fetcher";
 import { type SourceStatusFile, withSourceStatus } from "@/lib/source-status";
 
@@ -64,4 +66,6 @@ if (summaryPath) {
     }),
   );
 }
+const messagePath = argValue("--commit-message");
+if (messagePath) writeFileSync(messagePath, catalogCommitMessage(report.updates, process.env.RUN_URL || undefined));
 console.log(changed ? "source-status.json has updates." : "No changes to source-status.json.");

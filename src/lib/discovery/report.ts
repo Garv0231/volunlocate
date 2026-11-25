@@ -215,3 +215,61 @@ export function buildDiscoveryReport(result: DiscoveryResult, previousState: Dis
   section("Source health", health, "Every source was read without problems.");
   return lines.join("\n");
 }
+
+/** Page text made safe for one line of a commit message: no mentions or issue links. */
+function commitText(text: string | null | undefined, max = 120): string {
+  const line = (text ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  const cut = line.length > max ? `${line.slice(0, max - 1)}…` : line;
+  return cut.replace(/[@#]/g, "$&​");
+}
+
+/**
+ * The commit message for a discovery run's changes: a subject that counts them, then
+ * one line per listing added, changed, flagged or removed (with its source and the
+ * reason), and each source that wasn't read completely. So the history of
+ * collected.json says what changed and why without opening the run.
+ */
+export function discoveryCommitMessage(result: DiscoveryResult, timeZone: string, runUrl?: string): string {
+  const added: string[] = [];
+  const updated: string[] = [];
+  for (const run of result.runs) {
+    for (const { candidate, decision } of run.judged) {
+      if (decision.kind === "proposed") {
+        added.push(`- ${decision.listing.id}: ${commitText(decision.listing.title)}, ${commitText(when(candidate, timeZone))} (from ${run.source.id})`);
+      } else if (decision.kind === "updated") {
+        updated.push(`- ${decision.listing.id}: ${decision.changes.join(", ")} (from ${run.source.id})`);
+      }
+    }
+  }
+  const removed = result.removed.map((r) => `- ${r.entry.listing.id}: ${commitText(r.reason)}`);
+  const flagged = result.flaggedMissing.map((e) => `- ${e.listing.id} (from ${e.discovery.sourceId})`);
+  const attention = [
+    ...result.runs.map((r) => [r.source.id, r.outcome] as const),
+    ...result.watches.map((w) => [w.watch.id, w.outcome] as const),
+  ]
+    .filter(([, o]) => o.status !== "ok")
+    .map(([id, o]) => `- ${id}: ${commitText(outcomeLabel(o).replace(/\\(.)/g, "$1"), 200)}`);
+
+  const counts = [
+    added.length && `add ${added.length}`,
+    updated.length && `update ${updated.length}`,
+    removed.length && `remove ${removed.length}`,
+  ].filter(Boolean);
+  const subject = counts.length
+    ? `Discovery: ${counts.join(", ")} collected listing${added.length + updated.length + removed.length === 1 ? "" : "s"}`
+    : flagged.length
+      ? `Discovery: flag ${flagged.length} listing${flagged.length === 1 ? "" : "s"} the source no longer shows`
+      : "Discovery: record source health (no listing changes)";
+
+  const lines = [subject, ""];
+  const block = (title: string, items: string[]) => {
+    if (items.length) lines.push(`${title}:`, ...items, "");
+  };
+  block("Added", added);
+  block("Updated", updated);
+  block("Removed", removed);
+  block("Not shown by their source this run (removed if still missing next run)", flagged);
+  block("Sources not read completely (nothing of theirs was flagged or removed)", attention);
+  if (runUrl) lines.push(`Automatic discovery: ${runUrl}`, "");
+  return `${lines.join("\n").trimEnd()}\n`;
+}

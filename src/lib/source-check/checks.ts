@@ -523,3 +523,20 @@ export function buildReport(
   ].join("\n");
   return { actions, warnings, confirmed, updates, manualOnly, due, markdown };
 }
+
+/**
+ * The commit message for a catalog check's changes to source-status.json: a subject
+ * that counts them, then each change on its own line, so the file's history says
+ * what was re-confirmed or changed without opening the run.
+ */
+export function catalogCommitMessage(updates: readonly string[], runUrl?: string): string {
+  const subject = updates.length
+    ? `Catalog check: ${updates.length} update${updates.length === 1 ? "" : "s"} to listing status`
+    : "Catalog check: update listing status";
+  const lines = [subject, ""];
+  if (updates.length) {
+    lines.push("Changes:", ...updates.map((u) => `- ${u.replace(/`/g, "").replace(/\s+/g, " ").replace(/[@#]/g, "$&​")}`), "");
+  }
+  if (runUrl) lines.push(`Automatic catalog check: ${runUrl}`, "");
+  return `${lines.join("\n").trimEnd()}\n`;
+}
