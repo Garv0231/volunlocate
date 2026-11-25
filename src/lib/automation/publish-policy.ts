@@ -140,6 +140,8 @@ function classifyUpdate(before: CollectedEntry, after: CollectedEntry): Pick<Pol
   const unknown = fields.filter((f) => !WORDING_FIELDS.has(f) && f !== "availability" && f !== "lastVerifiedAt");
   if (unknown.length) return { tier: "review", what, why: `changes ${unknown.join(", ")}, which the policy doesn't classify` };
   const wording = fields.filter((f) => WORDING_FIELDS.has(f));
+  // Same status: only its "checked" date may move without a person seeing new words.
+  if (availability && before.listing.availability.detail !== after.listing.availability.detail) wording.push("availability wording");
   if (wording.length) return { tier: "verified", what, why: `wording only (${wording.join(", ")})` };
   return { tier: "routine", what, why: fields.length ? "only confirmation dates change" : "bookkeeping only; nothing on the site changes" };
 }

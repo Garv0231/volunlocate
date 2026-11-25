@@ -95,6 +95,10 @@ describe("publishing policy: discovery changes", () => {
   test("wording is 'verified', confirmation dates and bookkeeping are 'routine'", () => {
     assert.equal(discovery(file(EXISTING), file(collectedEvent("existing", { summary: "New words" }))).changes[0].tier, "verified");
     assert.equal(discovery(file(EXISTING), file(collectedEvent("existing", { lastVerifiedAt: "2026-11-25" }))).changes[0].tier, "routine");
+    const reworded = { status: "unverified" as const, checkedAt: null, detail: "Different words." };
+    assert.equal(discovery(file(EXISTING), file(collectedEvent("existing", { availability: reworded }))).changes[0].tier, "verified");
+    const rechecked = { ...EXISTING.listing.availability, checkedAt: "2026-11-25" };
+    assert.equal(discovery(file(EXISTING), file(collectedEvent("existing", { availability: rechecked }))).changes[0].tier, "routine");
     const flagged = { ...EXISTING, discovery: { ...EXISTING.discovery, missingSince: "2026-11-25" } };
     assert.equal(discovery(file(EXISTING), file(flagged)).changes[0].tier, "routine", "missingSince isn't shown on the site");
     const state = discovery(file(EXISTING), file(EXISTING), {
