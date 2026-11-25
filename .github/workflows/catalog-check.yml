@@ -53,7 +53,9 @@ jobs:
       - run: npm ci
 
       - name: Check official pages
-        run: npm run catalog:update -- --write --report "$RUNNER_TEMP/report.md" --summary "$RUNNER_TEMP/summary.json"
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: npm run catalog:update -- --write --report "$RUNNER_TEMP/report.md" --summary "$RUNNER_TEMP/summary.json" --commit-message "$RUNNER_TEMP/commit-message.txt"
 
       - name: Add the report to the run summary
         if: always()
@@ -82,14 +84,13 @@ jobs:
 
       - name: Push the results branch
         if: steps.diff.outputs.changed == 'true'
-        env:
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
           git add "$STATUS_FILE"
-          git commit --quiet -m "Re-confirm listings from official pages" -m "Automatic catalog check: $RUN_URL"
+          # The message lists each change to source-status.json.
+          git commit --quiet -F "$RUNNER_TEMP/commit-message.txt"
 
           # The branch only ever holds this bot's latest results, so it's replaced each
           # time. Skip the push when it already has exactly these results.

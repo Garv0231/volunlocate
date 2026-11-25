@@ -19,7 +19,7 @@ import { comparableListing, findDuplicate, SAME_TITLE, titleSimilarity } from "@
 import { findArea, findPlace } from "@/lib/discovery/validate";
 import { locationSummary } from "@/lib/display";
 import { type DiscoveryInput, runDiscovery } from "@/lib/discovery/pipeline";
-import { buildDiscoveryReport, plain, summarize } from "@/lib/discovery/report";
+import { buildDiscoveryReport, discoveryCommitMessage, plain, summarize } from "@/lib/discovery/report";
 import type { CollectedFile, Decision, DiscoveryState } from "@/lib/discovery/types";
 import { availabilityView } from "@/lib/availability";
 import { failed, jsonLdPage, mecEventPage, pages, RIVERKEEPER_ATLANTA_CLEANUP, riverkeeperEventPage, treesAtlantaCalendar, wixEvent, wixEventsPage } from "./fixtures/discovery-pages";
@@ -693,6 +693,60 @@ describe("discovery run: keeping collected listings right over time", () => {
     assert.equal(back.removed.filter((r) => r.entry.listing.id.includes("grant-park")).length, 0);
   });
 
+  describe("a source that suddenly loses most of its listings is held, never emptied", () => {
+    // Four verified parks on four different dates, so none is a duplicate of another.
+    const FOUR = [
+      ["Grant Park", "Sat Nov 21"],
+      ["Candler Park", "Sun Nov 22"],
+      ["Goldsboro Park", "Sat Nov 28"],
+      ["Brownwood Park", "Sun Nov 29"],
+    ].map(([area, when], i) => ({ ...PLANTING, slug: `park-${i}-a0V2${i}`, title: `Tree Planting in ${area}`, area, when }));
+    const listedFour = async () => (await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar(FOUR) }) })).collected;
+
+    test("an empty calendar that still loads flags and removes nothing, and is reported as a page problem", async () => {
+      const collected = await listedFour();
+      assert.equal(collected.listings.length, 4);
+      const later = new Date("2026-11-11T15:00:00Z");
+      const result = await run({ collected, now: later, getter: pages({ [TREES_URL]: treesAtlantaCalendar([]) }) });
+      assert.deepEqual([result.flaggedMissing.length, result.removed.length], [0, 0]);
+      assert.deepEqual(result.collected, collected, "listings untouched, no missing flags set");
+      assert.equal(result.runs[0].outcome.status, "incomplete");
+      assert.equal(result.state.sources[TREES.id].status, "incomplete");
+      assert.match(buildDiscoveryReport(result, NO_STATE, later, TZ), /4 of the 4 listings it carries are missing at once/);
+      assert.equal(summarize(result, later).sourcesNeedingAttention, 1);
+
+      // Two runs in a row of the same thing still removes nothing.
+      const again = await run({ collected: result.collected, state: result.state, now: new Date("2026-11-17T15:00:00Z"), getter: pages({ [TREES_URL]: treesAtlantaCalendar([]) }) });
+      assert.deepEqual([again.flaggedMissing.length, again.removed.length, again.collected.listings.length], [0, 0, 4]);
+    });
+
+    test("three of four missing at once is held too", async () => {
+      const collected = await listedFour();
+      const result = await run({ collected, getter: pages({ [TREES_URL]: treesAtlantaCalendar(FOUR.slice(0, 1)) }) });
+      assert.equal(result.flaggedMissing.length, 0);
+      assert.equal(result.runs[0].outcome.status, "incomplete");
+    });
+
+    test("ordinary churn (one or two gone) is still flagged as usual", async () => {
+      const collected = await listedFour();
+      for (const kept of [3, 2]) {
+        const result = await run({ collected, getter: pages({ [TREES_URL]: treesAtlantaCalendar(FOUR.slice(0, kept)) }) });
+        assert.equal(result.runs[0].outcome.status, "ok");
+        assert.equal(result.flaggedMissing.length, 4 - kept);
+      }
+    });
+
+    test("events that have ended don't count toward the threshold, and still drop out by date", async () => {
+      // Three end by Nov 23; the fourth (Nov 29) is still on the calendar then.
+      const collected = await listedFour();
+      const later = new Date("2026-11-29T05:00:00Z");
+      const result = await run({ collected, now: later, getter: pages({ [TREES_URL]: treesAtlantaCalendar(FOUR.slice(3)) }) });
+      assert.equal(result.runs[0].outcome.status, "ok");
+      assert.deepEqual(result.removed.map((r) => r.reason), ["it has ended", "it has ended", "it has ended"]);
+      assert.equal(result.flaggedMissing.length, 0);
+    });
+  });
+
   test("an event beyond what the listing reached this run isn't treated as missing", async () => {
     const far = { ...PLANTING, slug: "far-a0V10", when: "Sat Dec 12" };
     const one = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([far]) }) });
@@ -1013,5 +1067,48 @@ describe("location tiers in discovery", () => {
     const far: DiscoverySource = { ...TREES, areas: [{ names: ["Peoplestown"], label: "Far away", lat: 32.08, lng: -81.09, source: "the center of a boundary in Savannah" }] };
     const result = await run({ sources: [far], getter: pages({ [TREES_URL]: treesAtlantaCalendar([peoplestown]) }) });
     assert.equal(only(result, "rejected").decision.issues[0].code, "too-far");
+  });
+});
+
+describe("bot commit messages say what changed and why", () => {
+  const CANDLER = { ...PLANTING, slug: "candler-a0V40", title: "Tree Planting in Candler Park", area: "Candler Park", when: "Sun Nov 22" };
+  const RUN = "https://github.com/example/repo/actions/runs/1";
+
+  test("each listing added, updated, flagged or removed is named with its source and reason", async () => {
+    const one = await run({ getter: pages({ [TREES_URL]: treesAtlantaCalendar([PLANTING, CANDLER]) }) });
+    const added = discoveryCommitMessage(one, TZ, RUN);
+    const [subject, blank] = added.split("\n");
+    assert.equal(subject, "Discovery: add 2 collected listings");
+    assert.equal(blank, "");
+    assert.match(added, /^- trees-atlanta-tree-planting-in-grant-park-2026-11-21: Tree Planting in Grant Park, Saturday, November 21, 2026, 9:00 AM.*\(from trees-atlanta-calendar\)$/m);
+    assert.match(added, /\nAutomatic discovery: https:\/\/github\.com\/example\/repo\/actions\/runs\/1\n$/);
+
+    const moved = { ...PLANTING, time: "10am-1pm" };
+    const two = await run({ collected: one.collected, state: one.state, getter: pages({ [TREES_URL]: treesAtlantaCalendar([moved]) }) });
+    const changed = discoveryCommitMessage(two, TZ);
+    assert.equal(changed.split("\n")[0], "Discovery: update 1 collected listing");
+    assert.match(changed, /^Updated:\n- trees-atlanta-tree-planting-in-grant-park-2026-11-21: startsAt, endsAt \(from trees-atlanta-calendar\)$/m);
+    assert.match(changed, /^Not shown by their source this run \(removed if still missing next run\):\n- trees-atlanta-tree-planting-in-candler-park/m);
+    assert.doesNotMatch(changed, /Automatic discovery:/, "no run link outside a workflow");
+
+    const three = await run({ collected: two.collected, state: two.state, now: new Date("2026-11-17T15:00:00Z"), getter: pages({ [TREES_URL]: treesAtlantaCalendar([moved]) }) });
+    assert.match(discoveryCommitMessage(three, TZ), /^Removed:\n- trees-atlanta-tree-planting-in-candler-park[^:]*: the source hasn't shown it since 2026-11-10$/m);
+  });
+
+  test("a source that wasn't read completely is named, and a health-only change says so", async () => {
+    const result = await run({ getter: pages({ [TREES_URL]: failed(TREES_URL, "blocked", "access refused for @someone, see #12") }) });
+    const message = discoveryCommitMessage(result, TZ);
+    assert.equal(message.split("\n")[0], "Discovery: record source health (no listing changes)");
+    assert.match(message, /^- trees-atlanta-calendar: blocked by the site \(access refused for @\u200b+someone, see #\u200b12\)$/m, "outside text can't mention people or link issues");
+  });
+
+  test("both bot workflows commit with the generated message", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const [file, script] of [["discovery.yml", "catalog:discover"], ["catalog-check.yml", "catalog:update"]]) {
+      const yml = readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8");
+      assert.match(yml, new RegExp(`npm run ${script} -- .*--commit-message "\\$RUNNER_TEMP/commit-message.txt"`), file);
+      assert.match(yml, /git commit --quiet -F "\$RUNNER_TEMP\/commit-message\.txt"/, file);
+      assert.doesNotMatch(yml, /git commit[^\n]* -m /, `${file} has no fixed commit message left`);
+    }
   });
 });

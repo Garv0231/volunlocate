@@ -4,7 +4,9 @@
 //
 //   npm run catalog:discover                  # read the sources and print the report (changes nothing)
 //   npm run catalog:discover -- --write       # also update src/data/collected.json and discovery-state.json
-//   npm run catalog:discover -- --write --report out.md --summary out.json
+//   npm run catalog:discover -- --write --report out.md --summary out.json --commit-message msg.txt
+//
+// RUN_URL, when set, is added to the commit message so each commit links its run.
 //
 // It never edits the curated catalog, never marks sign-up as open, and never
 // removes a listing because a source failed. See README "Automatic discovery".
@@ -16,7 +18,7 @@ import { DISCOVERY_TIME_ZONE, ROLE_WATCHES, SOURCES } from "@/data/discovery-sou
 import { ROBOTS_EXCEPTIONS } from "@/data/source-checks";
 import { catalogProblems } from "@/lib/catalog-rules";
 import { runDiscovery } from "@/lib/discovery/pipeline";
-import { buildDiscoveryReport, summarize } from "@/lib/discovery/report";
+import { buildDiscoveryReport, discoveryCommitMessage, summarize } from "@/lib/discovery/report";
 import type { CollectedFile, DiscoveryState } from "@/lib/discovery/types";
 import { PoliteFetcher } from "@/lib/source-check/fetcher";
 
@@ -74,4 +76,6 @@ if (summaryPath) {
   // `actions` is what keeps the review issue open (see reviewItemCount in github-sync.ts).
   writeFileSync(summaryPath, JSON.stringify({ ...summary, actions: summary.review + summary.sourcesNeedingAttention, changed }));
 }
+const messagePath = argValue("--commit-message");
+if (messagePath) writeFileSync(messagePath, discoveryCommitMessage(result, DISCOVERY_TIME_ZONE, process.env.RUN_URL || undefined));
 console.log(changed ? "collected.json or discovery-state.json has updates." : "No changes to collected.json or discovery-state.json.");

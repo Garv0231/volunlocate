@@ -431,6 +431,17 @@ events are dropped. A listing whose source loaded completely but no longer shows
 first, and removed only if the next run doesn't find it either. A run with nothing new changes no
 files, so it opens no pull request.
 
+**Bulk-removal guard.** If a source loads but at least 3 of its current listings, and more than
+half of them, are missing at once (`MASS_MISSING` in `src/lib/discovery/pipeline.ts`), that looks
+like a page problem rather than a wave of cancellations. The read is treated as incomplete: nothing
+is flagged or removed, and the source is reported as needing attention until a person checks the
+page. Events that have ended don't count; they're dropped by date as usual.
+
+**Audit trail.** Each bot commit says what it changed: discovery commits list every listing added,
+updated, flagged or removed (with its source and the reason) and any source that wasn't read
+completely; catalog-check commits list every change to `source-status.json`. Both link the run.
+So `git log src/data/collected.json` is a record of why each listing came and went.
+
 **When a source fails.** A failed request, a timeout, a robots.txt refusal, an anti-bot page or a
 page whose structure changed is never read as "the events are gone": that source's existing
 listings are left exactly as they are, and the problem is in the report and the issue. Anti-bot

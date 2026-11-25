@@ -7,6 +7,7 @@ import { availabilityProblems } from "@/lib/catalog-rules";
 import {
   applyChecks,
   buildReport,
+  catalogCommitMessage,
   evaluatePhraseCheck,
   evaluateTreesAtlanta,
   type ListingCheck,
@@ -560,5 +561,28 @@ describe("catalog review cleanup (2026-11-08)", () => {
     assert.equal(furkids.sourceUrl, "https://furkids.org/volunteer/youth-opportunities/");
     const check = PHRASE_CHECKS.find((c) => c.listingIds.includes(furkids.id))!;
     assert.equal(check.url, furkids.sourceUrl);
+  });
+});
+
+describe("catalog check commit messages", () => {
+  test("each change to source-status.json gets its own line, and the run is linked", () => {
+    const message = catalogCommitMessage(
+      ["Tree Planting (Trees Atlanta, `tree-planting`): details re-verified 2026-11-25", "Meals (Meals by Grace, `meals`): availability changed from \"open\" to \"full\" (2026-11-25)"],
+      "https://github.com/example/repo/actions/runs/2",
+    );
+    assert.equal(
+      message,
+      [
+        "Catalog check: 2 updates to listing status",
+        "",
+        "Changes:",
+        "- Tree Planting (Trees Atlanta, tree-planting): details re-verified 2026-11-25",
+        '- Meals (Meals by Grace, meals): availability changed from "open" to "full" (2026-11-25)',
+        "",
+        "Automatic catalog check: https://github.com/example/repo/actions/runs/2",
+        "",
+      ].join("\n"),
+    );
+    assert.equal(catalogCommitMessage([]), "Catalog check: update listing status\n");
   });
 });

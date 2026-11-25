@@ -34,7 +34,19 @@ import type { Opportunity } from "@/lib/types";
 //   existing listings stay exactly as they are, and the failure is reported.
 // - A listing is removed only when it has ended, when the source itself marks it
 //   cancelled, or when the source loaded completely on two runs in a row without it.
+// - A "complete" read that's suddenly missing much of what the source carried
+//   (MASS_MISSING) is treated as incomplete instead: a page that loads but lost
+//   its listings must never empty the source two runs later.
 // - Nothing is proposed with an unresolved question; those go to manual review.
+
+/**
+ * The circuit breaker for listings missing from a source that loaded completely:
+ * when at least `min` of them, and more than `share` of the source's current
+ * listings, are missing at once, the read is downgraded to incomplete. Nothing is
+ * flagged or removed, and the source's health reports it for a person to check.
+ * Ended events don't count: they're removed by date regardless.
+ */
+export const MASS_MISSING = { min: 3, share: 0.5 } as const;
 
 export interface PageGetter {
   get(url: string): Promise<FetchOutcome>;
@@ -322,6 +334,25 @@ export async function runDiscovery(input: DiscoveryInput): Promise<DiscoveryResu
 
     // Listings this source used to show and didn't this time. Only judged when the
     // source was read completely; a failure or a partial read proves nothing.
+    if (gathered.outcome.status === "ok") {
+      const carried = [...entries.values()].filter(
+        (e) => e.discovery.sourceId === source.id && !(e.listing.kind === "event" && eventEnd(e.listing) <= now),
+      );
+      const absent = carried.filter((entry) => {
+        if (gathered.seenKeys.has(entry.discovery.key)) return false;
+        const start = entry.listing.kind === "event" ? Date.parse(entry.listing.startsAt) : NaN;
+        // Beyond what the listing reached this run: not expected to be visible yet.
+        return !(gathered.horizon !== null && !Number.isNaN(start) && start > gathered.horizon);
+      });
+      if (absent.length >= MASS_MISSING.min && absent.length > carried.length * MASS_MISSING.share) {
+        gathered.outcome = {
+          status: "incomplete",
+          pages: gathered.outcome.pages,
+          found: gathered.outcome.found,
+          reason: `${absent.length} of the ${carried.length} listings it carries are missing at once, which looks like a page problem rather than ${absent.length} cancellations; nothing was flagged or removed`,
+        };
+      }
+    }
     if (gathered.outcome.status === "ok") {
       for (const entry of [...entries.values()].filter((e) => e.discovery.sourceId === source.id)) {
         if (gathered.seenKeys.has(entry.discovery.key)) continue;
