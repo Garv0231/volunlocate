@@ -11,18 +11,22 @@ import type { Opportunity } from "@/lib/types";
 // Tiers, from safest:
 // - routine: nothing a visitor sees changes, except a "last confirmed" date or an
 //   ended event leaving (it's already hidden by date). Bookkeeping files count here.
-// - verified: a visible change from an established source that passed every
-//   validation rule and claims nothing new (a new listing, a reworded summary, a
+// - validated: a visible change from an established source that passed every
+//   automated validation rule and claims nothing new (a new listing, a reworded summary, a
 //   status downgraded to "not confirmed").
 // - review: anything that changes when or where something happens, who may come,
 //   where to sign up, or whether there are openings; a cancellation; any removal of
 //   a listing that hasn't ended; a new source's first listing; and anything the
 //   policy doesn't recognize.
+// "Validated" is about form, never content: dates, places, links and ages passed
+// the rules, but nobody has checked that the listing describes the right event
+// (the Nov 23 run passed a TikTok-video session off as a litter cleanup). Only a
+// person's review establishes that a listing's content is accurate.
 // Run-level blockers (a source that failed or wasn't read completely, a change bigger
 // than the caps) send the whole run to review, whatever its changes are.
 
-export type Tier = "routine" | "verified" | "review";
-export const TIERS: readonly Tier[] = ["routine", "verified", "review"];
+export type Tier = "routine" | "validated" | "review";
+export const TIERS: readonly Tier[] = ["routine", "validated", "review"];
 
 export interface PolicyChange {
   /** The data file the change is in. */
@@ -124,7 +128,7 @@ function classifyAddition(entry: CollectedEntry, established: boolean): Pick<Pol
   }
   if (o.availability.status !== "unverified") return { tier: "review", why: `it claims availability ("${o.availability.status}")` };
   if (o.kind === "event" && !o.timeConfirmed) return { tier: "review", why: "its time isn't confirmed" };
-  return { tier: "verified", why: "a validated listing at a verified place, from a source that already has listings" };
+  return { tier: "validated", why: "it passed validation, at a verified place, from a source that already has listings; its content isn't checked" };
 }
 
 function classifyUpdate(before: CollectedEntry, after: CollectedEntry): Pick<PolicyChange, "tier" | "what" | "why"> {
@@ -142,7 +146,7 @@ function classifyUpdate(before: CollectedEntry, after: CollectedEntry): Pick<Pol
   const wording = fields.filter((f) => WORDING_FIELDS.has(f));
   // Same status: only its "checked" date may move without a person seeing new words.
   if (availability && before.listing.availability.detail !== after.listing.availability.detail) wording.push("availability wording");
-  if (wording.length) return { tier: "verified", what, why: `wording only (${wording.join(", ")})` };
+  if (wording.length) return { tier: "validated", what, why: `wording only (${wording.join(", ")})` };
   return { tier: "routine", what, why: fields.length ? "only confirmation dates change" : "bookkeeping only; nothing on the site changes" };
 }
 
@@ -228,7 +232,7 @@ function classifyStatusEntry(
   if (!same(before?.unconfirmed ?? null, after.unconfirmed ?? null)) {
     if (!after.unconfirmed) return { tier: "review", what, why: `"Openings not confirmed" is lifted, so "${o.availability.status}" is shown again` };
     if (!before?.unconfirmed || before.unconfirmed.status !== after.unconfirmed.status) {
-      return { tier: "verified", what, why: `"${after.unconfirmed.status}" is no longer confirmed, so the site shows "Openings not confirmed" (a claim withdrawn, none made)` };
+      return { tier: "validated", what, why: `"${after.unconfirmed.status}" is no longer confirmed, so the site shows "Openings not confirmed" (a claim withdrawn, none made)` };
     }
   }
   const known = new Set(["detailsVerifiedAt", "availability", "unconfirmed"]);
@@ -278,9 +282,13 @@ export function policyReport(verdict: PolicyVerdict): string {
     lines.push("No changes to publish.");
     return `${lines.join("\n")}\n`;
   }
-  const say = (level: "routine" | "verified") =>
+  const say = (level: "routine" | "validated") =>
     `- With **${level}** changes enabled: ${wouldPublish(verdict, level) ? "**would publish** automatically" : "would wait for a person"}`;
-  lines.push(say("routine"), say("verified"), "", `Changes: ${counts}.`, "");
+  lines.push(say("routine"), say("validated"), "", `Changes: ${counts}.`, "");
+  lines.push(
+    "\"Validated\" means a change passed the automated checks (dates, places, links, ages). It doesn't mean anyone confirmed the listing describes the right event: that still takes a person comparing it with the organizer's page.",
+    "",
+  );
   if (verdict.blockers.length) {
     lines.push("**Held for a person, whatever the changes:**", ...verdict.blockers.map((b) => `- ${cell(b)}`), "");
   }

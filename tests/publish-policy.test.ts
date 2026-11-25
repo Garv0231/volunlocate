@@ -42,11 +42,11 @@ const tiers = (v: PolicyVerdict) => Object.fromEntries(v.changes.map((c) => [c.i
 const EXISTING = collectedEvent("existing");
 
 describe("publishing policy: discovery changes", () => {
-  test("a validated listing at a verified place from an established source is 'verified', never 'routine'", () => {
+  test("a validated listing at a verified place from an established source is 'validated', never 'routine'", () => {
     const v = discovery(file(EXISTING), file(EXISTING, collectedEvent("new")));
-    assert.deepEqual(tiers(v), { new: "verified" });
+    assert.deepEqual(tiers(v), { new: "validated" });
     assert.equal(wouldPublish(v, "routine"), false);
-    assert.equal(wouldPublish(v, "verified"), true);
+    assert.equal(wouldPublish(v, "validated"), true);
   });
 
   test("new listings that need a person: a new source, an approximate or unannounced place, an availability claim, an unconfirmed time, a cancellation", () => {
@@ -62,7 +62,7 @@ describe("publishing policy: discovery changes", () => {
       const v = discovery(file(EXISTING), file(EXISTING, entry));
       assert.equal(v.changes[0].tier, "review", entry.listing.id);
       assert.match(v.changes[0].why, why);
-      assert.equal(wouldPublish(v, "verified"), false);
+      assert.equal(wouldPublish(v, "validated"), false);
     }
   });
 
@@ -92,11 +92,11 @@ describe("publishing policy: discovery changes", () => {
     }
   });
 
-  test("wording is 'verified', confirmation dates and bookkeeping are 'routine'", () => {
-    assert.equal(discovery(file(EXISTING), file(collectedEvent("existing", { summary: "New words" }))).changes[0].tier, "verified");
+  test("wording is 'validated', confirmation dates and bookkeeping are 'routine'", () => {
+    assert.equal(discovery(file(EXISTING), file(collectedEvent("existing", { summary: "New words" }))).changes[0].tier, "validated");
     assert.equal(discovery(file(EXISTING), file(collectedEvent("existing", { lastVerifiedAt: "2026-11-25" }))).changes[0].tier, "routine");
     const reworded = { status: "unverified" as const, checkedAt: null, detail: "Different words." };
-    assert.equal(discovery(file(EXISTING), file(collectedEvent("existing", { availability: reworded }))).changes[0].tier, "verified");
+    assert.equal(discovery(file(EXISTING), file(collectedEvent("existing", { availability: reworded }))).changes[0].tier, "validated");
     const rechecked = { ...EXISTING.listing.availability, checkedAt: "2026-11-25" };
     assert.equal(discovery(file(EXISTING), file(collectedEvent("existing", { availability: rechecked }))).changes[0].tier, "routine");
     const flagged = { ...EXISTING, discovery: { ...EXISTING.discovery, missingSince: "2026-11-25" } };
@@ -166,13 +166,13 @@ describe("publishing policy: catalog check changes", () => {
     assert.equal(check(status(null), observed("open", "3 shifts open")).changes[0].tier, "review");
   });
 
-  test("withdrawing a claim ('Openings not confirmed') is verified; lifting it needs a person", () => {
+  test("withdrawing a claim ('Openings not confirmed') is validated; lifting it needs a person", () => {
     const confirmed = status({ availability: { status: "open", confirmedAt: "2026-11-20T10:00:00Z" } });
     const unconfirmed = status({
       availability: { status: "open", confirmedAt: "2026-11-20T10:00:00Z" },
       unconfirmed: { status: "open", since: "2026-11-25T10:00:00Z", reason: "The page no longer says shifts are open." },
     });
-    assert.equal(check(confirmed, unconfirmed).changes[0].tier, "verified");
+    assert.equal(check(confirmed, unconfirmed).changes[0].tier, "validated");
     assert.equal(check(unconfirmed, confirmed).changes[0].tier, "review");
   });
 
@@ -198,9 +198,10 @@ describe("publishing policy: shadow mode", () => {
     const report = policyReport(v);
     assert.match(report, /Automatic publishing is \*\*off\*\*/);
     assert.match(report, /nothing was published/);
-    assert.match(report, /With \*\*verified\*\* changes enabled: would wait for a person/);
+    assert.match(report, /With \*\*validated\*\* changes enabled: would wait for a person/);
     assert.match(report, /Held for a person, whatever the changes/);
-    assert.match(report, /\| verified \| `new` \| new listing "A \/ B @​someone" \|/, "table-safe and mention-safe");
+    assert.match(report, /doesn't mean anyone confirmed the listing describes the right event/, "validation is never presented as content review");
+    assert.match(report, /\| validated \| `new` \| new listing "A \/ B @​someone" \|/, "table-safe and mention-safe");
   });
 
   test("both bot workflows run the policy in shadow mode only, without new permissions", () => {
