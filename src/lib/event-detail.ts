@@ -1,4 +1,5 @@
 import { availabilityNotice, type AvailabilityView, availabilityView, signupAction } from "@/lib/availability";
+import { type Directions, directionsFor } from "@/lib/directions";
 import { formatDistance, type LatLng } from "@/lib/geo";
 import { eventDistance } from "@/lib/filters";
 import { isCurrent } from "@/lib/opportunities";
@@ -22,8 +23,12 @@ export interface EventDetailModel {
   availability: AvailabilityView;
   /** Shown in order near the title: cancellation, age of the listing, then availability. */
   notices: DetailNotice[];
-  /** "About 14 mi from 30009", or null without a ZIP code or for multi-site programs. */
+  /** "About 14 mi straight-line from ZIP 30009", or null without a ZIP code or for multi-site programs. */
   distanceLabel: string | null;
+  /** What the distance measures, shown under it, or null when there's no distance. */
+  distanceNote: string | null;
+  /** Google Maps and Apple Maps links to a verified destination, or null (see directionsFor). */
+  directions: Directions | null;
 }
 
 /** The URL unchanged if it's a valid https link, else null. */
@@ -77,11 +82,25 @@ export function eventDetailModel(
     notices.push({ tone: availability.status === "full" || availability.status === "none-listed" ? "warn" : "info", text: notice });
   }
 
+  // Distances are straight lines from the center of the student's ZIP code, so they
+  // say so: a tester read them as driving distances, which are usually longer.
   const distance = eventDistance(event, origin);
-  const distanceLabel =
-    distance !== null && zip && event.locationPrecision !== "multiple"
-      ? `${distance < 1 ? "" : "About "}${formatDistance(distance)} from ${zip}`
-      : null;
+  const shown = distance !== null && zip && event.locationPrecision !== "multiple";
+  const distanceLabel = shown ? `${distance < 1 ? "" : "About "}${formatDistance(distance)} straight-line from ZIP ${zip}` : null;
+  const distanceNote = shown
+    ? `Measured in a straight line from the center of ZIP ${zip}, so the driving distance is usually longer.`
+    : null;
 
-  return { current, showSignup, signupHref, action: signupAction(event, now), availability, notices, distanceLabel };
+  return {
+    current,
+    showSignup,
+    signupHref,
+    action: signupAction(event, now),
+    availability,
+    notices,
+    distanceLabel,
+    distanceNote,
+    // Only for listings that are still on; an ended event needs no route.
+    directions: current || event.kind === "ongoing" ? directionsFor(event) : null,
+  };
 }

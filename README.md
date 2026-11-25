@@ -66,8 +66,21 @@ npm run catalog:discover -- --write  # also updates src/data/collected.json and 
 ## How it works
 
 - **Distance:** straight-line miles from the Census center point of the student's ZIP code to
-  the event, rounded to whole miles. No geocoding request is made when someone searches. A ZIP
+  the event, rounded to whole miles, and labeled as straight-line on the page ("About 14 mi
+  straight-line from ZIP 30009"). No geocoding request is made when someone searches. A ZIP
   center can be a mile or more from a student's home, and driving distance is usually longer.
+  The Distance filter offers only distances with results under the other filters, each with its
+  count, and always "Any distance" (`radiusChoices` in `src/lib/filters.ts`).
+- **Directions:** a listing's page links to Google Maps and Apple Maps (no API key) only for a
+  verified destination: a street address the organizer publishes, or a named venue's checked
+  coordinates (`src/lib/directions.ts`). Approximate areas, sites shared after sign-up and
+  multi-site programs get none. Travel times aren't shown: the free routing services carry no
+  reliability guarantee and the search only knows a ZIP code's center, while the map apps route
+  from the visitor's real location.
+- **Signing up:** each listing's page has "How to sign up" near the top, with the openings
+  status, where registration happens and the organizer's own link for that listing; the
+  Openings tile links there too. On phones, a bar with the same link appears whenever that
+  button is off screen.
 - **Filters** live in the URL (`/?zip=30009&cat=environment&age=14`), so searches can be shared
   and survive a reload. Changing a filter replaces the URL; moving between result pages adds a
   history entry, so Back returns to the previous page. Other query parameters on a shared link
@@ -82,7 +95,9 @@ npm run catalog:discover -- --write  # also updates src/data/collected.json and 
 - **Two kinds of listings:** dated events (one listing per occurrence) and ongoing roles, such as
   weekly pantry shifts, which have a schedule instead of a date (`src/lib/types.ts`). Date filters
   apply to dated events only; the results note how many ongoing roles a date filter is hiding.
-  Events spanning several days match any date range they overlap. Ongoing roles drop off the site
+  Besides the ranges (this weekend, next 7 or 30 days), "Pick a date…" filters to one calendar
+  day in Eastern Time (`?date=2026-12-05`), with a button to clear it. Events spanning several
+  days match any date range or day they overlap. Ongoing roles drop off the site
   when their details haven't been re-verified for 90 days (`src/lib/opportunities.ts`).
 - **Openings vs. programs:** a listing can be a real, ongoing program while its sign-up page has
   nothing open. Each listing records what its sign-up page showed and when (`availability`):

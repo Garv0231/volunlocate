@@ -11,7 +11,13 @@ import {
   patchQuery,
   type Filters,
   unannouncedHiddenByRadius,
+  formatDateKey,
+  ongoingHiddenByDate,
+  parseDateKey,
+  filtersToQuery,
+  radiusChoices,
 } from "@/lib/filters";
+import { logoScrollsToTop } from "@/lib/navigation";
 import { makeEvent, makeOngoing } from "./fixtures/opportunities";
 
 // Homepage exploration: category counts, active-filter chips and the URL. All
@@ -204,5 +210,127 @@ describe("events whose site isn't announced", () => {
   test("multi-site programs are still shown inside a distance search (unchanged)", () => {
     const multi = makeEvent({ id: "multi", lat: null, lng: null, locationPrecision: "multiple" });
     assert.ok(applyFilters([multi], within, ROSWELL, NOW).some((r) => r.event.id === "multi"));
+  });
+});
+
+describe("distance choices follow the ZIP code and the other filters", () => {
+  const near = { ...DEFAULT_FILTERS, zip: "30075", radius: 15 } satisfies Filters;
+  const counts = (filters: Filters, origin = ROSWELL as typeof ROSWELL | null) =>
+    radiusChoices(EVENTS, filters, origin, NOW).map((c) => [c.radius, c.count]);
+
+  test("each distance's count is what choosing it would show; Any distance is always offered, last", () => {
+    const choices = radiusChoices(EVENTS, near, ROSWELL, NOW);
+    assert.equal(choices.at(-1)?.radius, null);
+    for (const c of choices) {
+      assert.equal(c.count, applyFilters(EVENTS, { ...near, radius: c.radius }, ROSWELL, NOW).length, String(c.radius));
+    }
+    // Roswell fixtures are under a mile away and downtown is about 21 miles: 5–15 mi show the Roswell ones,
+    // 25 and 50 also show downtown, and Any shows everything current.
+    assert.deepEqual(counts(near), [[5, 4], [10, 4], [15, 4], [25, 5], [50, 5], [null, 5]]);
+  });
+
+  test("the selected distance never hides its own alternatives", () => {
+    assert.deepEqual(counts({ ...near, radius: 5 }), counts({ ...near, radius: 50 }));
+    assert.deepEqual(counts({ ...near, radius: null }), counts(near));
+  });
+
+  test("distances with nothing to show are dropped, except the one selected; larger ones are kept", () => {
+    // Only the downtown event matches this keyword, about 21 miles away.
+    const downtownOnly = { ...near, radius: null, categories: ["environment" as const], query: "" };
+    const far = radiusChoices(EVENTS.filter((e) => e.id === "env-downtown"), downtownOnly, ROSWELL, NOW);
+    assert.deepEqual(far.map((c) => c.radius), [25, 50, null]);
+    // With the default 15 mi selected, it stays visible (with 0) so the control can show it.
+    const defaultSelected = radiusChoices(EVENTS.filter((e) => e.id === "env-downtown"), { ...downtownOnly, radius: 15 }, ROSWELL, NOW);
+    assert.deepEqual(defaultSelected.map((c) => [c.radius, c.count]), [[15, 0], [25, 1], [50, 1], [null, 1]]);
+    const selected = radiusChoices(EVENTS.filter((e) => e.id === "env-downtown"), { ...downtownOnly, radius: 5 }, ROSWELL, NOW);
+    assert.deepEqual(selected.map((c) => [c.radius, c.count]), [[5, 0], [25, 1], [50, 1], [null, 1]]);
+  });
+
+  test("other filters change the counts the same way they change the results", () => {
+    assert.deepEqual(counts({ ...near, categories: ["hunger"] }), [[5, 2], [10, 2], [15, 2], [25, 2], [50, 2], [null, 2]]);
+    assert.deepEqual(counts({ ...near, query: "zzz-nothing" }), [[15, 0], [null, 0]]);
+  });
+
+  test("unannounced sites count only under Any distance, multi-site programs under every distance", () => {
+    const unannounced = makeEvent({ id: "u", lat: null, lng: null, locationPrecision: "undisclosed", locationNote: "n", city: "Inside I-285" });
+    const multi = makeEvent({ id: "m", lat: null, lng: null, locationPrecision: "multiple" });
+    const choices = radiusChoices([unannounced, multi], near, ROSWELL, NOW);
+    assert.deepEqual(choices.map((c) => [c.radius, c.count]), [[5, 1], [10, 1], [15, 1], [25, 1], [50, 1], [null, 2]]);
+  });
+});
+
+describe("a specific date", () => {
+  const onDate = (date: string, events = EVENTS) =>
+    applyFilters(events, { ...DEFAULT_FILTERS, date }, null, NOW).map((r) => r.event.id).sort();
+
+  test("dates are read as calendar dates, and only real ones", () => {
+    assert.equal(parseDateKey("2026-10-24"), "2026-10-24");
+    for (const bad of ["2026-02-30", "2026-13-01", "24-10-2026", "2026-10-24T00:00", "", null]) assert.equal(parseDateKey(bad), null, String(bad));
+    // Shown as that calendar day, never shifted a day by time zones.
+    assert.equal(formatDateKey("2026-10-24"), "Sat, Oct 24");
+    assert.equal(formatDateKey("2026-12-31"), "Thu, Dec 31");
+  });
+
+  test("events on that date match; ongoing roles have no date, as with the other date filters", () => {
+    assert.deepEqual(onDate("2026-10-24"), ["community-park", "env-downtown", "env-roswell"]);
+    assert.deepEqual(onDate("2026-10-25"), []);
+    // The hidden ongoing roles are counted, so the page can offer to show them.
+    assert.equal(ongoingHiddenByDate(EVENTS, { ...DEFAULT_FILTERS, date: "2026-10-24" }, null, NOW), 2);
+  });
+
+  test("a multi-day event matches every day it spans, in Eastern Time", () => {
+    const fair = makeEvent({ id: "fair", startsAt: "2026-10-30T13:00:00.000Z", endsAt: "2026-11-01T21:00:00.000Z" });
+    assert.deepEqual(onDate("2026-10-30", [fair]), ["fair"]);
+    assert.deepEqual(onDate("2026-10-31", [fair]), ["fair"]);
+    assert.deepEqual(onDate("2026-11-01", [fair]), ["fair"]);
+    assert.deepEqual(onDate("2026-11-02", [fair]), []);
+    // An evening event at 11 PM Eastern is on that Eastern date, though it's the next day in UTC.
+    const late = makeEvent({ id: "late", startsAt: "2026-10-28T03:00:00.000Z", endsAt: "2026-10-28T03:30:00.000Z" });
+    assert.deepEqual(onDate("2026-10-27", [late]), ["late"]);
+    assert.deepEqual(onDate("2026-10-28", [late]), []);
+  });
+
+  test("each occurrence of a repeating event is its own listing, so the right one matches", () => {
+    const series = ["2026-10-24", "2026-11-14", "2026-12-12"].map((d, i) =>
+      makeEvent({ id: `workday-${i}`, startsAt: `${d}T13:30:00.000Z`, endsAt: `${d}T17:00:00.000Z` }),
+    );
+    assert.deepEqual(onDate("2026-11-14", series), ["workday-1"]);
+  });
+
+  test("it replaces the date ranges, lives in the URL, and has a removable chip", () => {
+    const f = parseFilters(new URLSearchParams("date=2026-10-24&when=week&zip=30075"));
+    assert.equal(f.date, "2026-10-24");
+    assert.equal(f.when, "any", "only one date filter is in effect");
+    assert.equal(filtersToQuery(f), "zip=30075&date=2026-10-24");
+    assert.equal(patchQuery("date=2026-10-24&cat=hunger", { date: null }), "cat=hunger");
+    assert.equal(patchQuery("when=week", { date: "2026-10-24", when: "any" }), "date=2026-10-24");
+    assert.equal(parseFilters(new URLSearchParams("date=2026-02-30")).date, null, "an invalid date is ignored");
+    const chip = activeFilters(f).find((c) => c.key === "date")!;
+    assert.equal(chip.label, "On Sat, Oct 24");
+    assert.deepEqual(chip.remove, { date: null });
+    assert.equal(activeFilterCount(f), 1);
+  });
+
+  test("the existing date ranges still work as before", () => {
+    const week = applyFilters(EVENTS, { ...DEFAULT_FILTERS, when: "week" }, null, NOW).map((r) => r.event.id).sort();
+    assert.deepEqual(week, ["community-park", "env-downtown", "env-roswell"]);
+    const weekend = applyFilters(EVENTS, { ...DEFAULT_FILTERS, when: "weekend" }, null, NOW).map((r) => r.event.id).sort();
+    assert.deepEqual(weekend, ["community-park", "env-downtown", "env-roswell"]);
+    assert.equal(applyFilters(EVENTS, DEFAULT_FILTERS, null, NOW).length, 5);
+  });
+});
+
+describe("the logo", () => {
+  const click = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, defaultPrevented: false };
+
+  test("on the home page a plain click scrolls back to the top", () => {
+    assert.equal(logoScrollsToTop("/", click), true);
+  });
+
+  test("elsewhere it's a normal link home, and new-tab clicks keep the browser's behavior", () => {
+    for (const path of ["/saved", "/hours", "/events/x"]) assert.equal(logoScrollsToTop(path, click), false, path);
+    for (const mod of ["metaKey", "ctrlKey", "shiftKey", "altKey"] as const) assert.equal(logoScrollsToTop("/", { ...click, [mod]: true }), false, mod);
+    assert.equal(logoScrollsToTop("/", { ...click, button: 1 }), false, "middle click");
+    assert.equal(logoScrollsToTop("/", { ...click, defaultPrevented: true }), false);
   });
 });
