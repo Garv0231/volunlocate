@@ -119,11 +119,13 @@ describe("the monitor's wiring", () => {
     }
   });
 
-  test("it runs on its own schedule too, with only the permissions it needs", () => {
+  test("it runs on its own schedule too, with exactly the permissions it needs", () => {
     assert.match(workflow, /schedule:\s*\n\s*#[^\n]*\n\s*- cron:/);
     assert.match(workflow, /^permissions: \{\}$/m);
-    assert.match(workflow, /actions: read/);
-    assert.match(workflow, /issues: write/);
-    assert.doesNotMatch(workflow, /contents: write|pull-requests: write/);
+    // The job's whole permission block: reading code (checkout of a private repo
+    // fails without it, as the first run did on 2026-11-25), reading runs, and the issue.
+    const block = /^ {4}permissions:\n((?: {6}.+\n)+)/m.exec(workflow)?.[1] ?? "";
+    const granted = block.trim().split("\n").map((l) => l.trim().replace(/\s*#.*$/, "")).sort();
+    assert.deepEqual(granted, ["actions: read", "contents: read", "issues: write"]);
   });
 });

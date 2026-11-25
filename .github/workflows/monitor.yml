@@ -27,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      contents: read # check out the repository (it's private)
       actions: read # read recent workflow runs
       issues: write # open, update or close the alert issue
     steps:
