@@ -345,6 +345,26 @@ enable "Allow GitHub Actions to create and approve pull requests". Without it th
 check pages but can't open its pull request. No secrets are needed; it uses the built-in
 `GITHUB_TOKEN`, limited to this repository.
 
+## Automation monitor
+
+`.github/workflows/monitor.yml` watches the daily catalog check, weekly discovery and CI on
+`main` (`src/lib/automation/monitor.ts`). It runs after each of them finishes and once a day on
+its own schedule (04:29 UTC), so a schedule that silently stops is still noticed.
+
+- **What counts as a problem:** the latest finished run failed (or timed out, or was cancelled),
+  or no run has succeeded within the expected time: 40 hours for the daily check, 9 days for
+  discovery. Scheduled runs have arrived 7–13 hours after their cron time, so the limits allow
+  for one late run. CI only counts pushes to `main`, not pull requests.
+- **How you hear about it:** one issue labelled `automation-alert`, "Automation needs
+  attention". GitHub notifies the repository's watchers when it opens, when its problems
+  change (a comment), and when it closes after recovering. A run that finds the same problems
+  as before changes nothing, so there's no repeat noise.
+- **What a failure means for the site:** nothing is published or removed by a failed run (data
+  only changes through a successful run's pull request), but listings aren't re-checked or
+  discovered until it's fixed.
+- It needs only `actions: read` and `issues: write`, for that job alone. If the monitor itself
+  fails, GitHub's own failed-workflow email is the fallback.
+
 ## Automatic discovery
 
 The daily check above only re-checks listings we already have. Discovery looks for ones we don't:
