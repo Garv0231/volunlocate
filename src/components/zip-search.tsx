@@ -53,7 +53,7 @@ export function ZipSearch({
         Your ZIP code
       </label>
       {/* The input shows the site-wide focus ring, so the box itself doesn't change on focus. */}
-      <div className="flex gap-2 rounded-2xl border border-line-control bg-surface p-1.5 shadow-card">
+      <div className="flex gap-2 rounded-2xl border border-line-control bg-surface-muted p-1.5 transition-colors focus-within:border-brand/80 hover:border-line-control-hover">
         <div className="relative flex flex-1 items-center">
           <LocateFixed aria-hidden className="pointer-events-none absolute left-3 size-5 text-muted" />
           <input

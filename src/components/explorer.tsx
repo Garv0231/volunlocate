@@ -90,57 +90,61 @@ export function Explorer() {
 
   return (
     <div>
-      {/* Search: ZIP code and keyword side by side from tablet width; on phones the
-          keyword shares a row with the button that opens the filter sheet. */}
-      <div className="grid gap-x-3 gap-y-1 md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-        <div>
-          <ZipSearch key={filters.zip} zip={filters.zip} onChange={(zip) => updateFilters({ zip })} />
-          {filters.zip && !origin && (
-            <p className="-mt-1 mb-1 text-sm text-warn">
-              We couldn&apos;t find ZIP {filters.zip}, so distances aren&apos;t shown.
-            </p>
-          )}
-        </div>
-        <div className="flex gap-2">
-          <div className="min-w-0 flex-1">
-            {/* Matches the ZIP box's height from tablet width, where they share a row. */}
-            <KeywordSearch
-              query={filters.query}
-              onCommit={(query) => updateFilters({ query })}
-              className="h-12 md:h-[3.875rem] md:rounded-2xl"
+      {/* The search panel: one slate surface holding the ZIP code, keyword, filters
+          and categories, so the controls read as a single tool. ZIP code and keyword
+          sit side by side from tablet width; on phones the keyword shares a row with
+          the button that opens the filter sheet. */}
+      <div className="panel p-3 sm:p-4 md:p-5">
+        <div className="grid gap-x-3 gap-y-1 md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+          <div>
+            <ZipSearch key={filters.zip} zip={filters.zip} onChange={(zip) => updateFilters({ zip })} />
+            {filters.zip && !origin && (
+              <p className="-mt-1 mb-1 text-sm text-warn">
+                We couldn&apos;t find ZIP {filters.zip}, so distances aren&apos;t shown.
+              </p>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <div className="min-w-0 flex-1">
+              {/* Matches the ZIP box's height from tablet width, where they share a row. */}
+              <KeywordSearch
+                query={filters.query}
+                onCommit={(query) => updateFilters({ query })}
+                className="h-12 md:h-[3.875rem] md:rounded-2xl"
+              />
+            </div>
+            <FilterSheet
+              filters={filters}
+              hasLocation={origin !== null}
+              facets={facets}
+              radiusChoices={radiusChoices}
+              today={today}
+              resultCount={results?.length ?? null}
+              activeCount={sheetActiveCount}
+              onChange={updateFilters}
+              onReset={resetSheetFilters}
+              className="md:hidden"
             />
           </div>
-          <FilterSheet
-            filters={filters}
-            hasLocation={origin !== null}
-            facets={facets}
-            radiusChoices={radiusChoices}
-            today={today}
-            resultCount={results?.length ?? null}
-            activeCount={sheetActiveCount}
-            onChange={updateFilters}
-            onReset={resetSheetFilters}
-            className="md:hidden"
-          />
         </div>
-      </div>
 
-      {/* From tablet width the filters stay on the page; phones use the sheet. */}
-      <FilterSelects
-        filters={filters}
-        hasLocation={origin !== null}
-        radiusChoices={radiusChoices}
-        today={today}
-        onChange={updateFilters}
-        zipHintId={filters.zip ? undefined : ZIP_HINT_ID}
-        className="mt-2 hidden gap-2 md:flex md:flex-wrap lg:grid lg:grid-cols-5"
-      />
-      <CategoryChips
-        facets={facets}
-        onChange={updateFilters}
-        className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:mt-4 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
-      />
-      <ActiveFilters filters={filters} onChange={updateFilters} onReset={resetFilters} className="mt-3" />
+        {/* From tablet width the filters stay on the page; phones use the sheet. */}
+        <FilterSelects
+          filters={filters}
+          hasLocation={origin !== null}
+          radiusChoices={radiusChoices}
+          today={today}
+          onChange={updateFilters}
+          zipHintId={filters.zip ? undefined : ZIP_HINT_ID}
+          className="mt-2 hidden gap-2 md:flex md:flex-wrap lg:grid lg:grid-cols-5"
+        />
+        <CategoryChips
+          facets={facets}
+          onChange={updateFilters}
+          className="-mx-3 mt-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:px-4 md:mx-0 md:mt-4 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
+        />
+        <ActiveFilters filters={filters} onChange={updateFilters} onReset={resetFilters} className="mt-3" />
+      </div>
 
       <section aria-labelledby="results-heading" className="mt-6 border-t border-line pt-5 md:mt-8 md:pt-6">
         {results === null || page === null || now === null ? (

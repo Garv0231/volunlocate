@@ -68,6 +68,11 @@ export function EventDetail({ id }: { id: string }) {
   }
 
   const model = eventDetailModel(event, now, origin, filters.zip);
+  // Without the organizer's own photo, a large stand-in panel would push the title
+  // and sign-up below the fold for nothing, so the header is title and sign-up side
+  // by side instead.
+  const hasPhoto = Boolean(event.image);
+  const signupPanel = <SignupPanel buttonRef={signupButton} event={event} model={model} className={hasPhoto ? "mt-6" : ""} />;
 
   return (
     <article className="pt-4 sm:pt-6">
@@ -79,20 +84,31 @@ export function EventDetail({ id }: { id: string }) {
         All opportunities
       </Link>
 
-      <header className="mt-2 grid gap-6 sm:mt-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
+      {/* One column on phones (grid-cols-1 keeps a long sign-up label from widening
+          the page); two from `lg`. */}
+      <header
+        className={`mt-2 grid grid-cols-1 gap-6 sm:mt-4 lg:gap-12 ${
+          hasPhoto
+            ? "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center"
+            : "lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start"
+        }`}
+      >
         {/* Full width on phones; a rounded frame from `sm` up. Desaturated when
             cancelled, like the event cards. */}
-        <div
-          className={`rise relative -mx-4 aspect-[16/10] overflow-hidden bg-surface-muted sm:mx-0 sm:aspect-[21/9] sm:rounded-3xl lg:aspect-[4/3] ${
-            event.isCancelled ? "grayscale" : ""
-          }`}
-        >
-          <EventCover event={event} sizes="(min-width: 1024px) 600px, 100vw" priority showCredit />
-        </div>
+        {hasPhoto && (
+          <div
+            className={`rise relative -mx-4 aspect-[16/10] overflow-hidden bg-surface-muted sm:mx-0 sm:aspect-[21/9] sm:rounded-3xl lg:aspect-[4/3] ${
+              event.isCancelled ? "grayscale" : ""
+            }`}
+          >
+            <EventCover event={event} sizes="(min-width: 1024px) 600px, 100vw" priority showCredit />
+          </div>
+        )}
 
-        <div className="rise" style={{ "--i": 1 } as React.CSSProperties}>
+        <div className={`rise min-w-0 ${hasPhoto ? "" : "lg:pt-2"}`} style={{ "--i": 1 } as React.CSSProperties}>
           <p className="label-mono text-subtle">
-            {categoryLabel(event.category)} · {event.kind === "event" ? "Dated event" : "Ongoing opportunity"}
+            <span className="text-brand-strong">{categoryLabel(event.category)}</span> ·{" "}
+            {event.kind === "event" ? "Dated event" : "Ongoing opportunity"}
           </p>
           <h1 className="mt-2 text-[1.75rem] leading-tight font-bold tracking-[-0.02em] text-balance text-ink sm:text-4xl lg:text-[2.5rem]">
             {event.title}
@@ -109,8 +125,9 @@ export function EventDetail({ id }: { id: string }) {
             </div>
           )}
 
-          <SignupPanel buttonRef={signupButton} event={event} model={model} className="mt-6" />
+          {hasPhoto && signupPanel}
         </div>
+        {!hasPhoto && signupPanel}
       </header>
 
       <Reveal as="section" when="always" aria-labelledby="facts-heading" className="mt-10 lg:mt-14">
@@ -178,7 +195,11 @@ export function EventDetail({ id }: { id: string }) {
   );
 }
 
-/** The organizer's sign-up link: solid when sign-up is open, outlined otherwise. */
+/**
+ * The organizer's sign-up link. Solid electric blue only when we've confirmed sign-up
+ * is open (or has a waitlist); otherwise a blue outline, so an unconfirmed action
+ * never looks as certain as a confirmed one.
+ */
 function SignupLink({
   event,
   model,
@@ -193,9 +214,10 @@ function SignupLink({
       href={model.signupHref!}
       target="_blank"
       rel="noopener noreferrer"
-      className={`${model.action.primary ? button.primary : `${button.secondary} border-brand/50 text-brand-strong`} h-12 px-5 text-center ${className}`}
+      data-signup={model.action.primary ? "confirmed" : "unconfirmed"}
+      className={`${model.action.primary ? button.primary : button.outline} h-12 min-w-0 px-5 text-center ${className}`}
     >
-      <span className="truncate">{model.action.label}</span>
+      <span className="min-w-0 truncate">{model.action.label}</span>
       <ExternalLink aria-hidden className="size-4 shrink-0" />
       <span className="sr-only">(opens {event.signup.site} in a new tab)</span>
     </a>
@@ -221,13 +243,13 @@ function SignupPanel({
 }) {
   if (!model.showSignup) {
     return (
-      <div className={className}>
+      <div className={`min-w-0 ${className}`}>
         <FavoriteButton eventId={event.id} title={event.title} variant="full" />
       </div>
     );
   }
   return (
-    <section aria-labelledby="signup-heading" className={`rounded-2xl border border-line bg-surface p-4 sm:p-5 ${className}`}>
+    <section aria-labelledby="signup-heading" className={`panel min-w-0 p-4 sm:p-5 ${className}`}>
       <h2 id="signup-heading" className="label-mono text-subtle">
         How to sign up
       </h2>

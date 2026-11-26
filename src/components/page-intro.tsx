@@ -12,7 +12,7 @@ export function PageIntro({
 }) {
   return (
     <section className="pt-8 pb-6 sm:pt-12 sm:pb-8">
-      <p className="label-mono rise text-subtle">{eyebrow}</p>
+      <p className="label-mono rise text-brand-strong">{eyebrow}</p>
       <h1 className="mt-3 text-[2rem] leading-[1.08] font-bold tracking-[-0.03em] text-balance text-ink sm:text-5xl">
         <RiseText text={title} />
       </h1>
