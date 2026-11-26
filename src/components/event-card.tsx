@@ -33,10 +33,10 @@ export function EventCard({
       // Phones: a grid with the thumbnail beside the title and the details
       // full-width below. From `sm` up: a vertical card with a large cover.
       // The title link covers the card, so the whole card shows its focus ring.
-      className="group relative grid w-full grid-cols-[5rem_minmax(0,1fr)] gap-x-3.5 overflow-hidden rounded-card border border-line bg-surface p-3 shadow-card transition-[border-color,box-shadow,translate] duration-200 ease-(--ease-out-strong) hover:border-brand/35 hover:shadow-glow has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:outline-offset-2 has-[h3_a:focus-visible]:outline-focus motion-safe:hover:-translate-y-0.5 sm:flex sm:flex-col sm:gap-0 sm:p-0"
+      className="lift group relative grid w-full grid-cols-[5rem_minmax(0,1fr)] gap-x-3.5 overflow-hidden rounded-card border border-line bg-surface p-3 shadow-card has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:outline-offset-2 has-[h3_a:focus-visible]:outline-focus sm:flex sm:flex-col sm:gap-0 sm:p-0"
     >
       <div
-        className={`relative size-20 self-start overflow-hidden rounded-xl bg-surface-muted sm:aspect-[16/10] sm:size-auto sm:w-full sm:rounded-none ${
+        className={`relative size-20 self-start overflow-hidden rounded-xl bg-surface-muted sm:aspect-[16/9] sm:size-auto sm:w-full sm:rounded-none ${
           event.isCancelled ? "grayscale" : ""
         } [&_img]:transition-transform [&_img]:duration-500 [&_img]:ease-(--ease-out-strong) motion-safe:group-hover:[&_img]:scale-[1.03]`}
       >
@@ -63,7 +63,7 @@ export function EventCard({
           {categoryLabel(event.category)}
           {event.kind === "ongoing" && <span className="sm:hidden"> · Ongoing</span>}
         </p>
-        <h3 className="mt-1 text-base leading-snug font-semibold tracking-tight text-balance text-ink sm:mt-1.5 sm:text-lg">
+        <h3 className="mt-1 text-base leading-snug font-semibold tracking-tight text-balance text-ink transition-colors group-hover:text-white sm:mt-1.5 sm:text-lg">
           <Link
             href={href}
             className="after:absolute after:inset-0 after:z-[1] after:content-[''] focus-visible:outline-none"

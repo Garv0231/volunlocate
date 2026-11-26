@@ -1,31 +1,43 @@
 @import "tailwindcss";
 
-/* Design tokens. The site is dark-only: deep charcoal surfaces, with electric
-   blue (--brand-*) reserved for things you can act on (buttons, links, focus,
-   selected controls). Availability and other statuses use their own colors
-   (--success, --pending, --warn, --danger), never blue. */
+/* Design tokens. Dark-only, in three layers, roughly 60/30/10:
+   - Near-black (--bg, #0B0D10) is the page itself.
+   - Dark slate (--surface, #171D27) carries everything layered on it: cards,
+     panels, the search panel, tiles, menus. Wells inside a panel (inputs,
+     chips, skeletons) sit a step darker (--surface-muted) so they read as
+     recessed.
+   - Electric blue (--brand, #3D8BFF) is the accent, reserved for what you can
+     act on (primary buttons, links, focus, selected controls) and for a little
+     emphasis. Statuses use their own colors (--success, --pending, --warn,
+     --danger), never blue.
+   Every text color here is at least 4.5:1 on all three backgrounds, and field
+   borders are at least 3:1. */
 :root {
   --bg: #0b0d10;
-  --surface: #13161b;
-  --surface-muted: #1a1e25;
-  --surface-hover: #22272f;
-  --ink: #f2f4f7;
-  --muted: #9ba3af;
+  --surface: #171d27;
+  --surface-muted: #10151d;
+  --surface-hover: #1f2735;
+  --ink: #f3f5f8;
+  --muted: #a7b0bd;
   /* Tertiary text: meta lines and fine print, never essential information. */
-  --subtle: #7d8592;
-  --line: rgb(255 255 255 / 0.08);
-  --line-strong: rgb(255 255 255 / 0.14);
+  --subtle: #8a94a3;
+  /* Hairlines, tinted toward slate so they belong to the surfaces. */
+  --line: rgb(148 163 184 / 0.1);
+  --line-strong: rgb(148 163 184 / 0.2);
   /* Borders that identify form fields: at least 3:1 against bg and surface. */
-  --line-control: #5d6470;
+  --line-control: #5f6b7d;
+  --line-control-hover: #7a8698;
 
-  /* Electric blue. Primary buttons use dark text: white on this blue is
-     below 4.5:1. */
+  /* Electric blue. Solid blue buttons use near-black text: white on this blue
+     is only 3.3:1. */
   --brand: #3d8bff;
+  --brand-hover: #5a9cff;
+  /* Blue text and outlines on dark surfaces. */
   --brand-strong: #6aa6ff;
-  --brand-soft: #0f1d36;
-  --on-brand: #06101f;
-  --focus: #7eb0ff;
-  --glow: rgb(61 139 255 / 0.3);
+  --brand-soft: #13233d;
+  --on-brand: #050b16;
+  --focus: #8ab8ff;
+  --glow: rgb(61 139 255 / 0.28);
 
   /* Status colors, each with a tinted background. */
   --success: #4ade80;
@@ -38,11 +50,14 @@
   --danger-soft: #3a1517;
 
   /* On a dark page, elevation comes from a faint top highlight and a deep,
-     soft shadow rather than a visible drop shadow. */
-  --shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4),
-    0 12px 32px -16px rgb(0 0 0 / 0.7);
-  --shadow-glow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 1px rgb(61 139 255 / 0.2),
-    0 18px 40px -18px var(--glow);
+     soft shadow rather than a visible drop shadow. Hovered cards add a thin
+     blue ring and a low glow: present, never neon. */
+  --shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.45),
+    0 12px 32px -16px rgb(0 0 0 / 0.75);
+  --shadow-glow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 1px rgb(61 139 255 / 0.28),
+    0 18px 44px -20px var(--glow);
+  /* The primary button's hover lift. */
+  --shadow-brand: 0 8px 24px -10px rgb(61 139 255 / 0.55);
 
   /* Starts fast and settles gently, so feedback feels immediate. */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
@@ -60,7 +75,9 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-line-control: var(--line-control);
+  --color-line-control-hover: var(--line-control-hover);
   --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);
   --color-on-brand: var(--on-brand);
@@ -75,6 +92,7 @@
   --color-danger-soft: var(--danger-soft);
   --shadow-card: var(--shadow);
   --shadow-glow: var(--shadow-glow);
+  --shadow-brand: var(--shadow-brand);
   --radius-card: 1.25rem;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -103,6 +121,33 @@ body {
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* A layered slate panel: the 30% surface. */
+@utility panel {
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow);
+}
+
+/* A card you can open: on hover it rises slightly and picks up a thin blue ring
+   and a low glow. Movement is dropped for reduced motion; the ring stays. */
+@utility lift {
+  transition-property: border-color, box-shadow, translate;
+  transition-duration: 220ms;
+  transition-timing-function: var(--ease-out-strong);
+
+  &:hover {
+    border-color: rgb(61 139 255 / 0.4);
+    box-shadow: var(--shadow-glow);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:hover {
+      translate: 0 -3px;
+    }
+  }
 }
 
 /* Press feedback for buttons: a slight, quick shrink while held, so a tap

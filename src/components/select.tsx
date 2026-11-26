@@ -38,8 +38,8 @@ export function Select({
           onChange={(e) => onChange(e.target.value)}
           className={`h-11 w-full cursor-pointer appearance-none rounded-xl border pr-9 pl-3.5 text-base font-medium transition-colors disabled:cursor-not-allowed sm:h-10 sm:text-sm ${
             highlighted
-              ? "border-brand/60 bg-brand-soft text-brand-strong"
-              : "border-line-control bg-surface-muted text-ink hover:border-subtle"
+              ? "border-brand/70 bg-brand-soft text-brand-strong"
+              : "border-line-control bg-surface-muted text-ink hover:border-line-control-hover"
           }`}
         >
           {options.map((o) => (

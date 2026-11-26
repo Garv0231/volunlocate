@@ -25,7 +25,7 @@ export default function Home() {
         {/* On wide screens the subtitle sits beside the headline, so results start sooner. */}
         <section className="pt-8 pb-6 sm:pt-12 md:pb-8 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end lg:gap-12">
           <div>
-            <p className="label-mono rise text-subtle">{site.region}</p>
+            <p className="label-mono rise text-brand-strong">{site.region}</p>
             <h1 className="mt-3 max-w-3xl text-[2rem] leading-[1.08] font-bold tracking-[-0.03em] text-balance text-ink sm:text-5xl lg:text-[3.5rem]">
               <RiseText text="Find ways to give back, close to home." />
             </h1>
