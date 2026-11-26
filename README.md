@@ -122,6 +122,10 @@ npm run catalog:discover -- --write  # also updates src/data/collected.json and 
   while the homepage would. Saved events that have ended, and listings removed from the catalog or
   not re-verified for 90 days, are counted in a note with a button to clear them
   (`src/lib/saved.ts`); they're never removed without that click.
+- **Log hours shortcut:** saved opportunities (ongoing roles, and events that have started) and
+  their pages link to `/hours?log=<id>`, which fills in the organization, activity and date (the
+  event's own day, never a future one) and focuses the form. Hours are always typed by the student;
+  the link carries only the listing's ID (`src/lib/hours-prefill.ts`).
 - **Volunteer hours** (`/hours`) are a self-reported log kept only in the student's browser, in
   `localStorage` under `volunlocate:hours:v1`. Nothing is sent to a server, and VolunLocate doesn't
   verify hours. Entries hold an organization, an activity, a date, hours in quarter-hour steps

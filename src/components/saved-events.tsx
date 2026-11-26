@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, History } from "lucide-react";
+import { Clock, Heart, History } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { EventCard } from "@/components/event-card";
@@ -11,6 +11,7 @@ import { button, size, textLink } from "@/components/ui";
 import { useFavorites } from "@/hooks/use-favorites";
 import { useNow } from "@/hooks/use-now";
 import { getEvents } from "@/lib/events";
+import { canLogHours, logHoursHref } from "@/lib/hours-prefill";
 import { hiddenSummary, savedView } from "@/lib/saved";
 
 export function SavedEvents() {
@@ -107,8 +108,16 @@ export function SavedEvents() {
       {/* One grid, events soonest first and then ongoing roles, as on the homepage. */}
       <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
         {[...view.events, ...view.ongoing].map((event, i) => (
-          <Reveal as="li" when="always" index={(i % 3) + Math.floor(i / 3)} key={event.id} className="flex">
+          <Reveal as="li" when="always" index={(i % 3) + Math.floor(i / 3)} key={event.id} className="flex flex-col gap-2">
             <EventCard event={event} distance={null} href={`/events/${event.id}`} now={now} />
+            {/* Once you've volunteered (an ongoing role, or an event that has started),
+                open the hour tracker with this opportunity filled in. */}
+            {canLogHours(event, now) && (
+              <Link href={logHoursHref(event.id)} className={`${button.secondary} ${size.sm} self-start`}>
+                <Clock aria-hidden className="size-4" />
+                Log hours<span className="sr-only"> for {event.title}</span>
+              </Link>
+            )}
           </Reveal>
         ))}
       </ul>

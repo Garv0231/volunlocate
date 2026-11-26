@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, Check } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { HourData, downloadText } from "@/components/hour-data";
 import { HourEntryForm } from "@/components/hour-entry-form";
@@ -11,6 +12,7 @@ import { site } from "@/config/site";
 import { type UpdateResult, useHourLog } from "@/hooks/use-hour-log";
 import { useNow } from "@/hooks/use-now";
 import { getEvents } from "@/lib/events";
+import { canLogHours, hoursPrefill } from "@/lib/hours-prefill";
 import {
   addEntry,
   createEntry,
@@ -29,6 +31,7 @@ type Message = { tone: "success" | "error"; text: string } | null;
 
 export function HourTracker() {
   const now = useNow();
+  const searchParams = useSearchParams();
   const { log, problem, skipped, ready, raw, persisted, update } = useHourLog();
   const [editingId, setEditingId] = useState<string | null>(null);
   // Changing the key gives a fresh form after each save.
@@ -61,6 +64,10 @@ export function HourTracker() {
   const today = dateKey(now, site.timeZone);
   const totals = hourTotals(log.entries, today);
   const editing = log.entries.find((e) => e.id === editingId) ?? null;
+  // "Log hours" from a saved opportunity: /hours?log=<listing id> fills in the first
+  // new-entry form. Unknown IDs, and events that haven't started, are ignored.
+  const logFor = getEvents().find((e) => e.id === searchParams.get("log")) ?? null;
+  const prefill = logFor && canLogHours(logFor, now) && formKey === 0 && !editing ? hoursPrefill(logFor, now, today) : undefined;
 
   function report(result: UpdateResult, success: string, set: (m: Message) => void): boolean {
     if (!result.ok) {
@@ -172,7 +179,9 @@ export function HourTracker() {
               setEditingId(null);
               setEntryMessage(null);
             }}
-            autoFocus={focusForm}
+            // Arriving from "Log hours", focus the filled-in form so it's on screen.
+            autoFocus={focusForm || prefill !== undefined}
+            prefill={prefill}
           />
           <Status message={entryMessage} />
         </div>
@@ -224,7 +233,7 @@ function Status({ message }: { message: Message }) {
   );
 }
 
-function TrackerSkeleton() {
+export function TrackerSkeleton() {
   return (
     <div aria-hidden className="space-y-8">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

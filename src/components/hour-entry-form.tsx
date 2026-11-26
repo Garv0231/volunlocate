@@ -25,6 +25,7 @@ export function HourEntryForm({
   onSave,
   onCancel,
   autoFocus = false,
+  prefill,
 }: {
   editing: HourEntry | null;
   entries: HourEntry[];
@@ -35,6 +36,8 @@ export function HourEntryForm({
   onCancel: () => void;
   /** Focus the first field on mount, e.g. right after saving, for the next entry. */
   autoFocus?: boolean;
+  /** Starting values for a new entry, from the "Log hours" shortcut. */
+  prefill?: Partial<EntryInput>;
 }) {
   const id = useId();
   const firstField = useRef<HTMLInputElement>(null);
@@ -47,7 +50,7 @@ export function HourEntryForm({
           hours: String(editing.hours),
           notes: editing.notes,
         }
-      : { date: today, organization: "", activity: "", hours: "", notes: "" },
+      : { date: today, organization: "", activity: "", hours: "", notes: "", ...prefill },
   );
   const [errors, setErrors] = useState<EntryErrors>({});
   const [duplicate, setDuplicate] = useState<{ existing: HourEntry; fields: EntryFields } | null>(null);
