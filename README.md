@@ -193,7 +193,13 @@ time, dated by its last confirmation; `/robots.txt` allows everything and points
 Saved and Volunteer hours pages are personal, so they're `noindex` and not in the sitemap, as
 are listings that have ended or gone stale. Dated events at an exact address or named venue
 carry Schema.org `Event` data; approximate, unannounced and multi-site listings don't, since
-a structured location would claim more than the listing knows.
+a structured location would claim more than the listing knows. Nor do listings in
+`EVENT_MARKUP_EXCLUSIONS` (`src/data/structured-data.ts`): Keep Forsyth County Beautiful's
+Community Action Crew, which is for high-school students, so its eligibility for Google's
+general-public Event feature is questionable. The listings themselves stay. `organizer.url` comes
+only from `ORGANIZER_WEBSITES` in the same file, where each homepage was checked by hand. `offers`
+and `performer` are never set: Google defines them as ticket offers and performing artists, and
+a volunteer sign-up is neither, so Search Console's warnings about them are expected.
 
 ## Maintaining the catalog
 
