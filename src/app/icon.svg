@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>VolunLocate</title>
+  <rect width="64" height="64" rx="14" fill="#0B0D10"/>
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#171D27" stroke-width="2"/>
+  <path d="M32 59C27.5 52.5 13 41 13 27a19 19 0 0 1 38 0c0 14-14.5 25.5-19 32z" fill="#3D8BFF"/>
+  <path d="M23.5 18.5 32 35l8.5-16.5" fill="none" stroke="#0B0D10" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
