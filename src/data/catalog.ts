@@ -996,4 +996,199 @@ export const CATALOG: Opportunity[] = [
     sourceUrl: "https://www.theplacega.org/new-volunteers",
     lastVerifiedAt: CHECKED_NOV_26_2026,
   }),
+
+  // -------------------------------------------------------------------------
+  // Added 2026-11-26: coverage expansion, part 2 (Sandy Springs, Forsyth County,
+  // Johns Creek). Verified on each organization's own pages that day with the
+  // robots.txt-aware fetcher. Where a fact isn't published (an age, a schedule,
+  // which shifts are open), the listing says so instead of filling it in.
+  // -------------------------------------------------------------------------
+
+  // Verified: https://solidaritysandysprings.org/volunteer-1 (ages, own account
+  // to register, shopping days and behind-the-scenes work, flexible restock days,
+  // the youth service program, the service-hours request form, the address and
+  // parking). The site publishes no map point, so the pin is the ZIP code's center.
+  ongoing({
+    id: "solidarity-sandy-springs-food-pantry",
+    title: "Food Pantry Volunteer",
+    summary: "Help neighbors choose groceries, or sort and pack donations, at a Sandy Springs food pantry. High school students 15 and up can serve on their own.",
+    description:
+      "Solidarity Sandy Springs is a food pantry that serves an average of 400 families every week. Volunteers help neighbors choose food on shopping days, or work behind the scenes accepting, sorting and packaging donations and unloading deliveries. It also runs the Solidarity Youth Service Program, where high school students work on community projects together. Park behind Trader Joe's in the plaza's far left corner, not in front of the plaza.",
+    category: "hunger",
+    tags: ["Food", "Teens", "Service hours"],
+    schedule: "Shifts on the pantry's shopping days, plus flexible restock days (Monday, Wednesday and Friday)",
+    organizer: "Solidarity Sandy Springs",
+    venueName: "Solidarity Sandy Springs (Sandy Springs Plaza)",
+    address: "6315 Roswell Road, Sandy Springs, GA 30328",
+    city: "Sandy Springs",
+    zip: "30328",
+    // Not geocoded: this is the center of ZIP code 30328.
+    lat: 33.9333,
+    lng: -84.3867,
+    locationPrecision: "area",
+    locationSource: "the center of ZIP code 30328 (the street address wasn't geocoded)",
+    minAge: 6,
+    guardianRequiredUnder: 15,
+    ageNote:
+      "Solidarity says students aged 6–14 are welcome to serve with a parent, and high school students aged 15 and older can sign up and serve on their own. Every volunteer needs their own account to register for a shift.",
+    availability: {
+      status: "unverified",
+      checkedAt: null,
+      detail:
+        "Shifts are listed in Solidarity's volunteer portal, which we can't check automatically, so we haven't confirmed which are open.",
+    },
+    signup: {
+      url: "https://app.initlive.com/JE/5tl15yrowe1ki8",
+      label: "Sign up on Solidarity's volunteer portal",
+      site: "Solidarity's volunteer portal",
+      note: "Create your own account in the portal to register for a shift. For school service hours, Solidarity also asks you to complete the community service request form on its volunteer page, and says it follows up within 48 hours.",
+    },
+    sourceUrl: "https://solidaritysandysprings.org/volunteer-1",
+    lastVerifiedAt: CHECKED_NOV_26_2026,
+  }),
+
+  // Verified: https://forsythpl.org/volunteer/ ("Open to anyone 16 and older";
+  // the volunteer openings describe hours, tasks, qualifications and physical
+  // demands, with an FAQ and handbook). The openings load in a widget we can't
+  // read, so specific roles and hours aren't listed here.
+  ongoing({
+    id: "forsyth-library-volunteer",
+    title: "Library Volunteer",
+    summary: "Assist library staff at Forsyth County Public Library. Open to volunteers 16 and older.",
+    description:
+      "Forsyth County Public Library volunteers assist library staff in serving the community. The library's volunteer openings describe each role's hours, tasks, qualifications and physical demands. We couldn't read them automatically, so check the library's page for the current roles.",
+    category: "education",
+    tags: ["Indoors"],
+    schedule: "Varies by role; the library's volunteer openings list the hours",
+    organizer: "Forsyth County Public Library",
+    city: "Forsyth County Public Library branches",
+    lat: null,
+    lng: null,
+    locationPrecision: "multiple",
+    minAge: 16,
+    ageNote: "The library says its volunteer program is open to anyone 16 and older.",
+    availability: {
+      status: "unverified",
+      checkedAt: null,
+      detail:
+        "The library lists its current openings in a widget on its volunteer page that we can't read automatically, so we haven't confirmed which are open.",
+    },
+    signup: {
+      url: "https://forsythpl.org/volunteer/",
+      label: "See volunteer openings",
+      site: "the library's website",
+      note: "Review the volunteer openings on the library's volunteer page, which describe each role's hours, tasks, qualifications and physical demands, along with its FAQ and volunteer handbook, then follow the page's directions to apply.",
+    },
+    sourceUrl: "https://forsythpl.org/volunteer/",
+    lastVerifiedAt: CHECKED_NOV_26_2026,
+  }),
+
+  // Verified: https://www.forsythco.com/government/departments/parks-recreation/volunteer-serve/
+  // (the Sawnee Stewards and Program Buddy descriptions), the county's volunteer
+  // interest form, https://www.forsythco.com/volunteer-interest-form/ (lists both
+  // programs; asks for age and availability), and the visitor center's address on
+  // https://www.forsythco.com/locations/sawnee-mountain-preserve/, whose own map
+  // link gives the map point. Neither page states a minimum age.
+  ongoing({
+    id: "forsyth-parks-sawnee-stewards",
+    title: "Sawnee Stewards",
+    summary: "Greet visitors, help care for ambassador animals and remove invasive plants at Sawnee Mountain Preserve in Cumming.",
+    description:
+      "Sawnee Stewards help protect Sawnee Mountain Preserve and make visits welcoming. Stewards greet guests, answer questions, help at the visitor center front desk and help care for ambassador animals. They also support conservation by removing invasive plants, monitoring and reporting concerns, and protecting the preserve's habitats, cultural resources and educational spaces.",
+    category: "environment",
+    tags: ["Outdoors", "Nature", "Animals"],
+    schedule: "Ongoing; you list the days and times you're available on the county's interest form",
+    organizer: "Forsyth County Parks & Recreation",
+    venueName: "Sawnee Mountain Preserve visitor center",
+    address: "4075 Spot Road, Cumming, GA 30040",
+    city: "Cumming",
+    zip: "30040",
+    // The county's own map point for the visitor center (its Google Maps link).
+    lat: 34.2547886,
+    lng: -84.1385902,
+    locationPrecision: "address",
+    minAge: null,
+    ageNote: "Forsyth County's volunteer page doesn't state an age requirement for Sawnee Stewards; its interest form asks for your age.",
+    availability: {
+      status: "open",
+      checkedAt: CHECKED_NOV_26_2026,
+      detail:
+        "Forsyth County's volunteer interest form, which lists the Sawnee Stewards program, was accepting submissions when we checked. It doesn't say how many volunteers are needed.",
+    },
+    signup: {
+      url: "https://www.forsythco.com/volunteer-interest-form/",
+      label: "Fill out the volunteer interest form",
+      site: "Forsyth County's website",
+      note: "Choose Sawnee Stewards Program on the form and list the days and times you're available.",
+    },
+    sourceUrl: "https://www.forsythco.com/government/departments/parks-recreation/volunteer-serve/",
+    lastVerifiedAt: CHECKED_NOV_26_2026,
+  }),
+  ongoing({
+    id: "forsyth-parks-program-buddy",
+    title: "Therapeutic Recreation Program Buddy",
+    summary: "Support participants of all abilities during Forsyth County's adaptive recreation programs, camps and events.",
+    description:
+      "Program Buddies assist participants of all abilities during Forsyth County Parks & Recreation's adaptive programs, camps and special events, offering support and encouragement so participants can take part and enjoy the experience.",
+    category: "community",
+    tags: ["Inclusion"],
+    schedule: "Adaptive programs, camps and special events; you list your availability on the county's interest form",
+    organizer: "Forsyth County Parks & Recreation",
+    city: "Adaptive programs, camps and events in Forsyth County",
+    lat: null,
+    lng: null,
+    locationPrecision: "multiple",
+    minAge: null,
+    ageNote: "Forsyth County's volunteer page doesn't state an age requirement for Program Buddies; its interest form asks for your age.",
+    availability: {
+      status: "open",
+      checkedAt: CHECKED_NOV_26_2026,
+      detail:
+        "Forsyth County's volunteer interest form, which lists the Program Buddy role, was accepting submissions when we checked. It doesn't say how many volunteers are needed.",
+    },
+    signup: {
+      url: "https://www.forsythco.com/volunteer-interest-form/",
+      label: "Fill out the volunteer interest form",
+      site: "Forsyth County's website",
+      note: "Choose Therapeutic Recreation Program Buddy on the form and list the days and times you're available.",
+    },
+    sourceUrl: "https://www.forsythco.com/government/departments/parks-recreation/volunteer-serve/",
+    lastVerifiedAt: CHECKED_NOV_26_2026,
+  }),
+
+  // Verified: https://johnscreekga.gov/community/volunteer/ (volunteers for
+  // city-sponsored events throughout the year; sign up for time slots in Rec1;
+  // hours can be documented for a club or school). Rec1 only works in a browser,
+  // so the slots themselves aren't read. No age requirement is stated.
+  ongoing({
+    id: "johns-creek-city-events-volunteer",
+    title: "City Events Volunteer",
+    summary: "Help at Johns Creek's city-sponsored events, from the International Festival to Adaptive Recreation Bingo Night.",
+    description:
+      "Johns Creek needs volunteers at city-sponsored events throughout the year, from large events like the Johns Creek International Festival to small ones like Adaptive Recreation Bingo Night. The city says you can receive your volunteer hours if you need to report them for a club or school.",
+    category: "community",
+    tags: ["Events", "Service hours"],
+    schedule: "City-sponsored events throughout the year; time slots are listed in Rec1",
+    organizer: "City of Johns Creek",
+    city: "City events around Johns Creek",
+    lat: null,
+    lng: null,
+    locationPrecision: "multiple",
+    minAge: null,
+    ageNote: "The city's volunteer page doesn't state an age requirement.",
+    availability: {
+      status: "unverified",
+      checkedAt: null,
+      detail:
+        "Volunteer time slots are listed in Rec1, which only works in a browser, so we haven't confirmed which are open.",
+    },
+    signup: {
+      url: "https://secure.rec1.com/GA/johns-creek-rpd/catalog",
+      label: "See volunteer slots in Rec1",
+      site: "the city's Rec1 catalog",
+      note: "Create a Rec1 account and open the volunteer opportunities (the gold tab) to sign up for a time slot.",
+    },
+    sourceUrl: "https://johnscreekga.gov/community/volunteer/",
+    lastVerifiedAt: CHECKED_NOV_26_2026,
+  }),
 ];

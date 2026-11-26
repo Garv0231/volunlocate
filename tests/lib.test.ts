@@ -425,6 +425,9 @@ describe("curated catalog", () => {
       FOCUS: ["focus-ga.my.site.com"],
       "Wellstar North Fulton Medical Center": ["www.wellstar.org"],
       "The Place": ["volunteer.theplacega.org"],
+      "Solidarity Sandy Springs": ["app.initlive.com"],
+      "Forsyth County Parks & Recreation": ["www.forsythco.com"],
+      "City of Johns Creek": ["secure.rec1.com"],
       "Keep North Fulton Beautiful": ["keepnorthfultonbeautiful.org"],
     };
     for (const o of CATALOG) {
