@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   CalendarDays,
+  Clock,
   CircleDot,
   ExternalLink,
   MapPin,
@@ -19,7 +20,7 @@ import { EventCover } from "@/components/event-cover";
 import { Notice } from "@/components/notice";
 import { Reveal } from "@/components/reveal";
 import { FavoriteButton } from "@/components/favorite-button";
-import { button, textLink } from "@/components/ui";
+import { button, size, textLink } from "@/components/ui";
 import { site } from "@/config/site";
 import { useNow } from "@/hooks/use-now";
 import { supervisionLabel } from "@/lib/age";
@@ -28,6 +29,7 @@ import { categoryLabel } from "@/lib/categories";
 import { LOCATION_NOT_ANNOUNCED, locationPrecisionNote } from "@/lib/display";
 import { eventDetailModel, type EventDetailModel } from "@/lib/event-detail";
 import { getEventById } from "@/lib/events";
+import { canLogHours, logHoursHref } from "@/lib/hours-prefill";
 import { filtersToQuery, parseFilters } from "@/lib/filters";
 import { formatLongDate, formatLongDateRange, formatTimeRange } from "@/lib/time";
 import type { Opportunity } from "@/lib/types";
@@ -72,7 +74,15 @@ export function EventDetail({ id }: { id: string }) {
   // and sign-up below the fold for nothing, so the header is title and sign-up side
   // by side instead.
   const hasPhoto = Boolean(event.image);
-  const signupPanel = <SignupPanel buttonRef={signupButton} event={event} model={model} className={hasPhoto ? "mt-6" : ""} />;
+  const signupPanel = (
+    <SignupPanel
+      buttonRef={signupButton}
+      event={event}
+      model={model}
+      canLog={canLogHours(event, now)}
+      className={hasPhoto ? "mt-6" : ""}
+    />
+  );
 
   return (
     <article className="pt-4 sm:pt-6">
@@ -233,18 +243,22 @@ function SignupPanel({
   buttonRef,
   event,
   model,
+  canLog,
   className = "",
 }: {
   /** Attached to the sign-up button's wrapper, so the phone bar can tell when it's off screen. */
   buttonRef: React.Ref<HTMLDivElement>;
   event: Opportunity;
   model: EventDetailModel;
+  /** Whether to offer "Log hours": ongoing roles, and events that have started. */
+  canLog: boolean;
   className?: string;
 }) {
   if (!model.showSignup) {
     return (
       <div className={`min-w-0 ${className}`}>
         <FavoriteButton eventId={event.id} title={event.title} variant="full" />
+        {canLog && <LogHoursLink event={event} />}
       </div>
     );
   }
@@ -266,10 +280,21 @@ function SignupPanel({
       <p className="mt-3 text-sm leading-relaxed text-muted">
         Registration is on {event.signup.site}, not on {site.name}.{model.action.note ? ` ${model.action.note}` : ""}
       </p>
-      <div className="mt-3">
+      <div className="mt-3 space-y-2">
         <FavoriteButton eventId={event.id} title={event.title} variant="full" />
+        {canLog && <LogHoursLink event={event} />}
       </div>
     </section>
+  );
+}
+
+/** Opens the hour tracker with this opportunity filled in. A low-emphasis action. */
+function LogHoursLink({ event }: { event: Opportunity }) {
+  return (
+    <Link href={logHoursHref(event.id)} className={`${button.ghost} ${size.md} mt-2 w-full`}>
+      <Clock aria-hidden className="size-4" />
+      Log hours<span className="sr-only"> for {event.title}</span>
+    </Link>
   );
 }
 

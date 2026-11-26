@@ -1,6 +1,7 @@
 import { ShieldAlert } from "lucide-react";
 import type { Metadata } from "next";
-import { HourTracker } from "@/components/hour-tracker";
+import { Suspense } from "react";
+import { HourTracker, TrackerSkeleton } from "@/components/hour-tracker";
 import { PageIntro } from "@/components/page-intro";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -38,7 +39,11 @@ export default function HoursPage() {
           </p>
         </div>
       </aside>
-      <HourTracker />
+      {/* The tracker reads ?log=<listing id> (the "Log hours" shortcut), so it renders
+          in the browser behind this boundary while the rest of the page is prerendered. */}
+      <Suspense fallback={<TrackerSkeleton />}>
+        <HourTracker />
+      </Suspense>
     </div>
   );
 }
