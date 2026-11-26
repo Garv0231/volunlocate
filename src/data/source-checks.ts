@@ -26,6 +26,38 @@ export interface PhraseCheck {
 
 export const PHRASE_CHECKS: PhraseCheck[] = [
   {
+    name: "Solidarity Sandy Springs volunteer page",
+    url: "https://solidaritysandysprings.org/volunteer-1",
+    listingIds: ["solidarity-sandy-springs-food-pantry"],
+    details: [
+      "Students between the ages of 6 and 14 are welcome to serve with a parent",
+      "High school students aged 15 years and older are welcome to sign up and serve on their own",
+      "6315 Roswell Road",
+    ],
+  },
+  {
+    name: "Forsyth County Public Library volunteer program",
+    url: "https://forsythpl.org/volunteer/",
+    listingIds: ["forsyth-library-volunteer"],
+    details: ["Open to anyone 16 and older"],
+  },
+  {
+    name: "Forsyth County Parks volunteer page",
+    url: "https://www.forsythco.com/government/departments/parks-recreation/volunteer-serve/",
+    listingIds: ["forsyth-parks-sawnee-stewards", "forsyth-parks-program-buddy"],
+    details: ["Sawnee Stewards Program", "Therapeutic Recreation Program Buddy"],
+    availability: { status: "open", phrases: ["Volunteer Interest Form"] },
+  },
+  {
+    name: "Johns Creek volunteer page",
+    url: "https://johnscreekga.gov/community/volunteer/",
+    listingIds: ["johns-creek-city-events-volunteer"],
+    details: [
+      "Create a Rec1 account to sign up for a volunteer time slot",
+      "You can receive your volunteer hours if you need to report them for a club or school",
+    ],
+  },
+  {
     name: "Wellstar North Fulton VolunTEEN page",
     url: "https://www.wellstar.org/community/volunteer/north-fulton-hospital-volunteens",
     listingIds: ["wellstar-north-fulton-volunteen"],
@@ -167,6 +199,18 @@ export const MANUAL_DETAILS: { listingId: string; reason: string }[] = [
  * needs either an availability phrase check above or an entry here (a test enforces it).
  */
 export const MANUAL_AVAILABILITY: { host: string; reason: string }[] = [
+  {
+    host: "app.initlive.com",
+    reason: "Solidarity Sandy Springs lists shifts in its Bloomerang Volunteer (InitLive) portal, a JavaScript app that requires an account.",
+  },
+  {
+    host: "forsythpl.org",
+    reason: "The library's general volunteer openings load in a widget on its volunteer page that doesn't render without a browser.",
+  },
+  {
+    host: "secure.rec1.com",
+    reason: "Rec1 catalogs (Johns Creek's volunteer time slots) only work in a browser, so open slots can't be read automatically.",
+  },
   {
     host: "www.wellstar.org",
     reason:
