@@ -36,6 +36,7 @@ npm run catalog:discover -- --write  # also updates src/data/collected.json and 
 | `src/config/site.ts` | App name, tagline, region, page size and storage key prefix. Change branding here. |
 | `src/config/image-sources.ts` | Official image hosts and paths that listing photos may load from. |
 | `src/app/globals.css` | Design tokens for the dark-only theme, roughly 60/30/10: near-black `#0B0D10` page, dark slate `#171D27` surfaces (cards, panels, tiles; the `panel` utility), electric blue `#3D8BFF` accent reserved for interactive elements. Availability uses the status colors (`--success`, `--pending`, `--warn`, `--danger`). Every text color is at least 4.5:1 on every surface (`tests/design-system.test.ts`). The `lift` utility is the card hover. |
+| `src/app/favicon.ico`, `icon.svg`, `apple-icon.png` | The site icon: an electric-blue location pin with a V on near-black. `favicon.ico` (16/32/48/96px) keeps the stable `/favicon.ico` URL; the 16 and 32px images and the Apple touch icon come from the size-tuned sources in `design/icon/`. |
 | `src/components/ui.ts` | The button hierarchy (primary: solid blue; outline: blue outline, e.g. an unconfirmed sign-up; secondary: neutral slate; ghost; danger), chips and form fields. |
 | `src/app/` | Routes: `/` (search), `/events/[id]` (details), `/saved` (favorites), `/hours` (hour tracker). |
 | `src/components/` | UI components. |
