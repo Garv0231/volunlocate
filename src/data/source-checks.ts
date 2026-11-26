@@ -26,6 +26,25 @@ export interface PhraseCheck {
 
 export const PHRASE_CHECKS: PhraseCheck[] = [
   {
+    name: "Wellstar North Fulton VolunTEEN page",
+    url: "https://www.wellstar.org/community/volunteer/north-fulton-hospital-volunteens",
+    listingIds: ["wellstar-north-fulton-volunteen"],
+    details: [
+      "volunteer opportunities for high school students aged 16-18",
+      "We accept applications for the summer session",
+      "school counselor recommendation form",
+    ],
+  },
+  {
+    name: "The Place new volunteers page",
+    url: "https://www.theplacega.org/new-volunteers",
+    listingIds: ["the-place-mobile-food-pantry"],
+    details: [
+      "Minimum age to volunteer on-site at our mobile food pantries is 14 years old",
+      "Volunteer Opportunity Signup",
+    ],
+  },
+  {
     name: "NFCC student volunteering page",
     url: "https://nfcchelp.org/student-volunteer-opportunities/",
     listingIds: ["nfcc-student-pantry-thrift", "nfcc-student-childcare", "nfcc-thrift-donor-door"],
@@ -148,6 +167,16 @@ export const MANUAL_DETAILS: { listingId: string; reason: string }[] = [
  * needs either an availability phrase check above or an entry here (a test enforces it).
  */
 export const MANUAL_AVAILABILITY: { host: string; reason: string }[] = [
+  {
+    host: "www.wellstar.org",
+    reason:
+      "The VolunTEEN application window is announced on Wellstar North Fulton's general volunteer page, not on the program page the listing is checked against, so its status is re-checked by hand.",
+  },
+  {
+    host: "volunteer.theplacega.org",
+    reason:
+      "The Place's public volunteer page doesn't say whether mobile-pantry shifts are open, and applications go through its sign-up site, so openings aren't confirmed automatically.",
+  },
   {
     host: "volunteerhub.com",
     reason: "VolunteerHub's robots.txt disallows automated visits to its shift calendars, which also only load in a full browser.",
