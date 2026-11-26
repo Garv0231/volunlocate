@@ -423,6 +423,8 @@ describe("curated catalog", () => {
       "Foster Care Support Foundation": ["www.fostercares.org"],
       "Keep Forsyth County Beautiful": ["www.keepforsythcountybeautiful.org"],
       FOCUS: ["focus-ga.my.site.com"],
+      "Wellstar North Fulton Medical Center": ["www.wellstar.org"],
+      "The Place": ["volunteer.theplacega.org"],
       "Keep North Fulton Beautiful": ["keepnorthfultonbeautiful.org"],
     };
     for (const o of CATALOG) {

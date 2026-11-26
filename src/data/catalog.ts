@@ -31,6 +31,7 @@ const CHECKED_OCT_19_2026 = "2026-10-19";
 const CHECKED_OCT_23_2026 = "2026-10-23";
 const CHECKED_NOV_24_2026 = "2026-11-24";
 const VERIFIED_NOV_14_2026 = "2026-11-14";
+const CHECKED_NOV_26_2026 = "2026-11-26";
 
 // VolunteerHub's robots.txt disallows automated visits to its shift calendars
 // (/vv2/), and they only render in a browser, so we can't confirm open shifts.
@@ -902,5 +903,97 @@ export const CATALOG: Opportunity[] = [
     },
     sourceUrl: "https://keepnorthfultonbeautiful.org/volunteer",
     lastVerifiedAt: VERIFIED_NOV_14_2026,
+  }),
+
+  // -------------------------------------------------------------------------
+  // Added 2026-11-26: target-area expansion (Roswell and Forsyth County).
+  // Verified on each organization's own pages that day with the robots.txt-aware
+  // fetcher. Pages that robots.txt disallows (Drake House, Never Alone, Family
+  // Promise) or that refuse automated access were not used.
+  // -------------------------------------------------------------------------
+
+  // Verified: https://www.wellstar.org/community/volunteer/north-fulton-hospital-volunteens
+  // (high school students aged 16–18; summer session June–July; applications in
+  // February, interviews in March, orientation in April; online application,
+  // immunization records, counselor form, interview, TB test; limited positions),
+  // https://www.wellstar.org/community/volunteer/north-fulton-hospital ("enrollment
+  // for the 2027 VolunTEEN program begins February 1, 2027"), and the street
+  // address and map point in the structured data of the hospital's own page,
+  // https://www.wellstar.org/locations/hospital/north-fulton-medical-center.
+  ongoing({
+    id: "wellstar-north-fulton-volunteen",
+    title: "VolunTEEN Program",
+    summary: "Volunteer at a Roswell hospital in a summer program for high school students interested in health care.",
+    description:
+      "Wellstar North Fulton Medical Center's VolunTEEN program places high school students in customer service, clinical and non-clinical departments, patient transport and wayfinding. It runs as a summer session (June–July), and students who are accepted can keep volunteering during the school year with the volunteer services team's approval. Wellstar calls it a serious commitment, and positions are limited, so not every applicant is accepted.",
+    category: "health",
+    tags: ["Indoors", "Summer", "Teens", "Health care"],
+    schedule: "Summer session, June–July; applications open in February, interviews in March, orientation in April",
+    organizer: "Wellstar North Fulton Medical Center",
+    venueName: "Wellstar North Fulton Medical Center",
+    address: "3000 Hospital Boulevard, Roswell, GA 30076",
+    city: "Roswell",
+    zip: "30076",
+    // The hospital's own map point, from the structured data on its location page.
+    lat: 34.0630646,
+    lng: -84.3220444,
+    locationPrecision: "address",
+    minAge: 16,
+    maxAge: 18,
+    ageNote: "Wellstar says the program is for high school students aged 16–18.",
+    availability: {
+      status: "not-yet-open",
+      checkedAt: CHECKED_NOV_26_2026,
+      detail: "Wellstar says enrollment for the 2027 VolunTEEN program begins February 1, 2027.",
+    },
+    signup: {
+      url: "https://www.wellstar.org/community/volunteer/north-fulton-hospital-volunteens",
+      label: "View program details",
+      site: "Wellstar's website",
+      note: "Apply online during the February application window. Wellstar also asks for proof of immunizations (two MMR, two varicella or proof of having had the disease, and Tdap) and a recommendation form signed by your school counselor, then schedules an interview. Students who are accepted complete TB testing and orientation.",
+    },
+    sourceUrl: "https://www.wellstar.org/community/volunteer/north-fulton-hospital-volunteens",
+    lastVerifiedAt: CHECKED_NOV_26_2026,
+  }),
+
+  // Verified: https://www.theplacega.org/new-volunteers (minimum ages, food pantry
+  // tasks, what to wear and bring, how to apply, the Cumming address) and its
+  // sign-up site, https://volunteer.theplacega.org/. The page doesn't say where or
+  // when the mobile food pantries are held, so the listing is a multi-site program
+  // ("multiple", no map point) rather than The Place's Cumming address, and not
+  // "undisclosed", whose label would promise the site is shared after sign-up,
+  // which the page doesn't say. It doesn't describe mobile-pantry tasks
+  // separately, so the description says which tasks are the food pantry's.
+  ongoing({
+    id: "the-place-mobile-food-pantry",
+    title: "Mobile Food Pantry Volunteer",
+    summary: "Help The Place, a Cumming nonprofit, serve families at its mobile food pantries. Volunteers can be 14 or older.",
+    description:
+      "The Place helps people in Forsyth and Dawson counties with essential needs, including food. Volunteers must be 18 to work on site at its food warehouse or thrift store, but 14 at its mobile food pantries. Its website doesn't say where or when the mobile pantries are held; after you apply, its volunteer coordinator emails you with next steps. The page doesn't list mobile-pantry tasks separately; at its food pantry, volunteers pack food bags, sort baked goods and load groceries into cars. The Place says volunteering involves standing, bending and lifting items up to 25 lbs. Wear closed-toe shoes and comfortable clothes, and bring water.",
+    category: "hunger",
+    tags: ["Food", "Teens"],
+    schedule: "Mobile pantry dates aren't listed on The Place's website",
+    organizer: "The Place",
+    city: "Mobile pantry sites (The Place is based in Cumming)",
+    lat: null,
+    lng: null,
+    locationPrecision: "multiple",
+    minAge: 14,
+    ageNote:
+      "The Place says the minimum age is 14 to volunteer on site at its mobile food pantries, and 18 at its food warehouse and thrift store.",
+    availability: {
+      status: "unverified",
+      checkedAt: null,
+      detail:
+        "The Place takes applications on its volunteer site and doesn't publish open mobile-pantry shifts, so we haven't confirmed any openings.",
+    },
+    signup: {
+      url: "https://volunteer.theplacega.org/",
+      label: "Apply on The Place's volunteer site",
+      site: "The Place's volunteer site",
+      note: "Complete the volunteer application; The Place says its volunteer coordinator will email you with next steps. Groups, such as a school club, can email the volunteer coordinator (the address is on The Place's volunteer page).",
+    },
+    sourceUrl: "https://www.theplacega.org/new-volunteers",
+    lastVerifiedAt: CHECKED_NOV_26_2026,
   }),
 ];
