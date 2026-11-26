@@ -5,7 +5,9 @@ import { contentSecurityPolicy, securityHeaders } from "@/config/security-header
 import { absoluteUrl, googleSiteVerification, PRODUCTION_ORIGIN, siteUrl } from "@/config/site-url";
 import { CATALOG } from "@/data/catalog";
 import { pageMetadata } from "@/lib/metadata";
-import { buildTime, eventJsonLd, isIndexable, listingDescription, listingTitle, serializeJsonLd, sitemapEntries, websiteJsonLd } from "@/lib/seo";
+import { EVENT_MARKUP_EXCLUSIONS, ORGANIZER_WEBSITES } from "@/data/structured-data";
+import { LISTINGS } from "@/data/listings";
+import { buildTime, eventJsonLd, eventMarkupExclusion, isIndexable, listingDescription, listingTitle, serializeJsonLd, sitemapEntries, websiteJsonLd } from "@/lib/seo";
 import { makeEvent, makeOngoing } from "./fixtures/opportunities";
 
 // Security headers, the configured site URL, and what the sitemap lists.
@@ -223,6 +225,69 @@ describe("search metadata", () => {
     assert.doesNotMatch(serializeJsonLd(evil), /<\/?script/i);
     const site = websiteJsonLd("https://volunlocate.vercel.app");
     assert.deepEqual([site["@type"], site.name, site.url], ["WebSite", "VolunLocate", "https://volunlocate.vercel.app/"]);
+  });
+
+  test("organizer.url comes only from the verified organizer registry", () => {
+    const url = "https://volunlocate.vercel.app/events/e";
+    const unknown = eventJsonLd(makeEvent({ organizer: "Trail Friends" }), url)!;
+    assert.deepEqual(unknown.organizer, { "@type": "Organization", name: "Trail Friends" }, "no URL guessed for an organizer that isn't registered");
+    const known = eventJsonLd(makeEvent({ organizer: "Trees Atlanta" }), url)!;
+    assert.deepEqual(known.organizer, { "@type": "Organization", name: "Trees Atlanta", url: "https://www.treesatlanta.org/" });
+    // Every marked real listing whose organizer is registered carries exactly that URL.
+    for (const o of LISTINGS) {
+      const ld = eventJsonLd(o, url);
+      if (!ld) continue;
+      const registered = ORGANIZER_WEBSITES.find((w) => w.organizer === o.organizer)?.url;
+      assert.equal((ld.organizer as Record<string, unknown>).url, registered, o.id);
+    }
+  });
+
+  test("each registered organizer website is a verified https homepage on the domain of its listings' official pages", () => {
+    assert.equal(new Set(ORGANIZER_WEBSITES.map((w) => w.organizer)).size, ORGANIZER_WEBSITES.length, "one entry per organizer");
+    const bare = (host: string) => host.replace(/^www\./, "");
+    for (const w of ORGANIZER_WEBSITES) {
+      const u = new URL(w.url);
+      assert.equal(u.protocol, "https:", w.organizer);
+      assert.ok(u.pathname === "/" && !u.search && !u.hash && !u.username, `${w.organizer}: the homepage itself`);
+      assert.match(w.verifiedAt, /^\d{4}-\d{2}-\d{2}$/, w.organizer);
+      assert.ok(!Number.isNaN(Date.parse(w.verifiedAt)) && Date.parse(w.verifiedAt) <= Date.now(), `${w.organizer}: a real, past check date`);
+      assert.ok(w.evidence.trim().length > 40, `${w.organizer}: evidence recorded`);
+      const hosts = LISTINGS.filter((o) => o.organizer === w.organizer).map((o) => bare(new URL(o.sourceUrl).hostname));
+      assert.ok(hosts.length > 0, `${w.organizer}: matches a listing's organizer exactly`);
+      assert.ok(hosts.includes(bare(u.hostname)), `${w.organizer}: ${u.hostname} is the domain its listings were verified on (${[...new Set(hosts)].join(", ")})`);
+    }
+  });
+
+  test("offers and performer are never generated for our volunteer opportunities", () => {
+    // See eventJsonLd: a volunteer sign-up isn't a ticket offer, and a workday has no performer.
+    let marked = 0;
+    for (const o of [...LISTINGS, makeEvent({}), makeEvent({ isCancelled: true }), makeEvent({ timeConfirmed: false })]) {
+      const ld = eventJsonLd(o, `https://volunlocate.vercel.app/events/${o.id}`);
+      if (!ld) continue;
+      marked++;
+      const json = serializeJsonLd(ld);
+      for (const field of ["offers", "performer", "Offer", "price", "PerformingGroup"]) assert.ok(!json.includes(`"${field}"`), `${o.id}: ${field}`);
+    }
+    assert.ok(marked > 3, "the check covers real marked listings");
+  });
+
+  test("Community Action Crew listings keep their pages but get no Event structured data", () => {
+    const crew = LISTINGS.filter((o) => o.organizer === "Keep Forsyth County Beautiful" && /^Community Action Crew\b/i.test(o.title));
+    assert.deepEqual(crew.map((o) => o.id).sort(), [
+      "keep-forsyth-county-beautiful-anti-litter-tiktoks-2027-02-16",
+      "keep-forsyth-county-beautiful-community-action-crew-litter-cleanup-2027-01-05",
+    ]);
+    for (const o of crew) {
+      assert.equal(eventJsonLd(o, "https://volunlocate.vercel.app/events/x"), null, o.id);
+      assert.match(eventMarkupExclusion(o)!, /high-school students/);
+      assert.equal(isIndexable(o, AT), true, `${o.id} is still listed and indexed`);
+    }
+    assert.ok(sitemapEntries(LISTINGS, "https://volunlocate.vercel.app", AT).some((e) => e.url.endsWith(crew[0].id)), "still in the sitemap");
+    // Only that series: another KFCB event, or another organizer's "Community Action Crew", is unaffected.
+    const place = { locationPrecision: "place" as const, venueName: "KFCB Office" };
+    assert.ok(eventJsonLd(makeEvent({ ...place, organizer: "Keep Forsyth County Beautiful", title: "The Great FoCo Cleanup" }), "https://x/"));
+    assert.ok(eventJsonLd(makeEvent({ ...place, organizer: "Trail Friends", title: "Community Action Crew Cleanup" }), "https://x/"));
+    assert.equal(EVENT_MARKUP_EXCLUSIONS.length, 1);
   });
 
   test("every catalog listing gets accurate structured data or none", () => {

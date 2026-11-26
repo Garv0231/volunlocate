@@ -1,4 +1,5 @@
 import { site } from "@/config/site";
+import { EVENT_MARKUP_EXCLUSIONS, ORGANIZER_WEBSITES } from "@/data/structured-data";
 import { isCurrent } from "@/lib/opportunities";
 import { dateKey, formatDate, formatLongDate } from "@/lib/time";
 import type { Opportunity } from "@/lib/types";
@@ -93,15 +94,36 @@ export function listingDescription(o: Opportunity): string {
 
 type JsonLd = Record<string, unknown>;
 
+/** Why a listing gets no Event structured data despite qualifying otherwise, or null. */
+export function eventMarkupExclusion(o: Opportunity): string | null {
+  return EVENT_MARKUP_EXCLUSIONS.find((x) => x.organizer === o.organizer && x.title.test(o.title))?.reason ?? null;
+}
+
+/** The organizer's verified official website, or null when it isn't in the registry. */
+export function organizerWebsite(organizer: string): string | null {
+  return ORGANIZER_WEBSITES.find((w) => w.organizer === organizer)?.url ?? null;
+}
+
 /**
  * Schema.org Event data for a dated event, or null when it can't be described
  * accurately. Search engines treat an Event's location as where to go, so it's only
  * given for an exact address or a named venue: approximate, unannounced and
- * multi-site listings get none. Fields a listing doesn't state (price, performer,
- * openings) are left out rather than guessed.
+ * multi-site listings get none, and neither do listings in EVENT_MARKUP_EXCLUSIONS.
+ * Fields a listing doesn't state are left out rather than guessed.
+ *
+ * `offers` and `performer` are deliberately never set, although Google recommends
+ * both (Search Console reports them as missing). Google defines `offers` as "one for
+ * each ticket type", with a `url` that must lead to "a landing page that clearly and
+ * predominantly provides the opportunity to buy a ticket", and an `availability` of
+ * InStock, SoldOut or PreOrder for those tickets. A volunteer sign-up isn't a ticket,
+ * and we can rarely confirm openings. Google defines `performer` as "the participants
+ * performing at the event, such as artists and comedians"; volunteer workdays have
+ * none. Adding either would misdescribe the event, so the warnings stay.
+ * https://developers.google.com/search/docs/appearance/structured-data/event
  */
 export function eventJsonLd(o: Opportunity, url: string): JsonLd | null {
   if (o.kind !== "event") return null;
+  if (eventMarkupExclusion(o)) return null;
   if (o.locationPrecision !== "address" && o.locationPrecision !== "place") return null;
   if (o.lat === null || o.lng === null) return null;
   const start = new Date(o.startsAt);
@@ -109,6 +131,7 @@ export function eventJsonLd(o: Opportunity, url: string): JsonLd | null {
   // Without a confirmed time, only the date is stated.
   const startDate = o.timeConfirmed ? start.toISOString() : dateKey(start, o.timeZone);
   const endDate = end && o.timeConfirmed ? end.toISOString() : null;
+  const website = organizerWebsite(o.organizer);
   return {
     "@context": "https://schema.org",
     "@type": "Event",
@@ -130,7 +153,7 @@ export function eventJsonLd(o: Opportunity, url: string): JsonLd | null {
       },
       geo: { "@type": "GeoCoordinates", latitude: o.lat, longitude: o.lng },
     },
-    organizer: { "@type": "Organization", name: o.organizer },
+    organizer: { "@type": "Organization", name: o.organizer, ...(website ? { url: website } : {}) },
     ...(o.image ? { image: [o.image.url] } : {}),
   };
 }
