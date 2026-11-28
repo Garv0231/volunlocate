@@ -238,10 +238,12 @@ export function isFilterSet(f: Filters, key: "radius" | "when" | "type" | "age" 
 function dateRange(when: When, todayKey: string, date: string | null = null): [string, string] | null {
   if (date) return [date, date];
   switch (when) {
+    // "Next 7 days" runs through the same weekday a week from today (a Saturday
+    // search includes next Saturday), and "Next 30 days" through the 30th day.
     case "week":
-      return [todayKey, addDays(todayKey, 6)];
+      return [todayKey, addDays(todayKey, 7)];
     case "month":
-      return [todayKey, addDays(todayKey, 29)];
+      return [todayKey, addDays(todayKey, 30)];
     case "weekend": {
       const day = weekday(todayKey);
       if (day === 0) return [todayKey, todayKey];
