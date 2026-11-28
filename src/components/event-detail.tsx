@@ -2,6 +2,7 @@
 
 import {
   ArrowLeft,
+  BadgeCheck,
   CalendarDays,
   Clock,
   CircleDot,
@@ -29,6 +30,7 @@ import { categoryLabel } from "@/lib/categories";
 import { LOCATION_NOT_ANNOUNCED, locationPrecisionNote } from "@/lib/display";
 import { eventDetailModel, type EventDetailModel } from "@/lib/event-detail";
 import { getEventById } from "@/lib/events";
+import { serviceHoursNote } from "@/data/service-hours";
 import { canLogHours, logHoursHref } from "@/lib/hours-prefill";
 import { filtersToQuery, parseFilters } from "@/lib/filters";
 import { formatLongDate, formatLongDateRange, formatTimeRange } from "@/lib/time";
@@ -280,11 +282,27 @@ function SignupPanel({
       <p className="mt-3 text-sm leading-relaxed text-muted">
         Registration is on {event.signup.site}, not on {site.name}.{model.action.note ? ` ${model.action.note}` : ""}
       </p>
+      <ServiceHoursNote event={event} />
       <div className="mt-3 space-y-2">
         <FavoriteButton eventId={event.id} title={event.title} variant="full" />
         {canLog && <LogHoursLink event={event} />}
       </div>
     </section>
+  );
+}
+
+/** What the organization says about documenting volunteer hours, when it says so. */
+function ServiceHoursNote({ event }: { event: Opportunity }) {
+  const note = serviceHoursNote(event);
+  if (!note) return null;
+  return (
+    <p className="mt-3 flex items-start gap-2 rounded-xl border border-brand/25 bg-brand-soft/60 px-3 py-2.5 text-sm text-ink">
+      <BadgeCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-strong" />
+      <span>
+        <span className="font-semibold">Service hours: </span>
+        {note}
+      </span>
+    </p>
   );
 }
 

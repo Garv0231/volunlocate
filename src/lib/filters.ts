@@ -1,5 +1,6 @@
 import { site } from "@/config/site";
 import { isAgeEligible } from "@/lib/age";
+import { serviceHoursNote } from "@/data/service-hours";
 import { CATEGORIES, isCategoryId, type CategoryId } from "@/lib/categories";
 import { distanceMiles, normalizeZip, type LatLng } from "@/lib/geo";
 import { compareByDate, eventEnd, isCurrent } from "@/lib/opportunities";
@@ -40,6 +41,8 @@ export interface Filters {
   categories: CategoryId[];
   /** The student's age; null shows every event. */
   age: number | null;
+  /** Only listings whose organization says it documents service hours (src/data/service-hours.ts). */
+  hours: boolean;
   query: string;
   sort: SortOrder;
   /** 1-based results page. Any other filter change returns to page 1. */
@@ -54,6 +57,7 @@ export const DEFAULT_FILTERS: Filters = {
   type: "all",
   categories: [],
   age: null,
+  hours: false,
   query: "",
   sort: "soonest",
   page: 1,
@@ -107,6 +111,7 @@ export function parseFilters(params: ParamsLike): Filters {
     type,
     categories,
     age,
+    hours: params.get("hours") === "1",
     query: (params.get("q") ?? "").slice(0, 100),
     sort: params.get("sort") === "nearest" ? "nearest" : "soonest",
     page: parsePage(params.get("page")),
@@ -131,6 +136,7 @@ export function filtersToQuery(f: Filters): string {
   if (f.type !== "all") params.set("type", f.type);
   if (f.categories.length) params.set("cat", f.categories.join(","));
   if (f.age !== null) params.set("age", String(f.age));
+  if (f.hours) params.set("hours", "1");
   if (f.query.trim()) params.set("q", f.query);
   if (f.sort !== "soonest") params.set("sort", f.sort);
   if (f.page !== 1) params.set("page", String(f.page));
@@ -171,6 +177,7 @@ export function activeFilterCount(f: Filters): number {
     (f.type !== "all" ? 1 : 0) +
     f.categories.length +
     (f.age !== null ? 1 : 0) +
+    (f.hours ? 1 : 0) +
     (f.query.trim() ? 1 : 0) +
     (f.zip && f.radius !== DEFAULT_FILTERS.radius ? 1 : 0)
   );
@@ -208,6 +215,7 @@ export function activeFilters(f: Filters): ActiveFilter[] {
     chips.push({ key: "when", label: WHEN_OPTIONS.find((w) => w.id === f.when)!.label, remove: { when: "any" } });
   }
   if (f.age !== null) chips.push({ key: "age", label: f.age === 18 ? "Age 18+" : `Age ${f.age}`, remove: { age: null } });
+  if (f.hours) chips.push({ key: "hours", label: "Documents service hours", remove: { hours: false } });
   for (const id of f.categories) {
     chips.push({
       key: `cat:${id}`,
@@ -280,6 +288,7 @@ export function applyFilters(
     if (range && (event.kind === "ongoing" || !overlaps(event, range))) continue;
     if (filters.categories.length && !filters.categories.includes(event.category)) continue;
     if (filters.age !== null && !isAgeEligible(event, filters.age)) continue;
+    if (filters.hours && !serviceHoursNote(event)) continue;
     if (!matchesQuery(event, filters.query)) continue;
 
     const distance = eventDistance(event, origin);

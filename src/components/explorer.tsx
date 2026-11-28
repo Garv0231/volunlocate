@@ -46,6 +46,11 @@ export function Explorer() {
     () => (now ? categoryFacets(getEvents(), filters, origin, now) : null),
     [now, filters, origin],
   );
+  // The "Service hours" toggle's count, filtered like everything else.
+  const hoursFacet = useMemo(
+    () => (now ? { selected: filters.hours, count: applyFilters(getEvents(), { ...filters, hours: true }, origin, now).length } : null),
+    [now, filters, origin],
+  );
   const hiddenOngoing = useMemo(
     () => (now ? ongoingHiddenByDate(getEvents(), filters, origin, now) : 0),
     [now, filters, origin],
@@ -140,6 +145,7 @@ export function Explorer() {
         />
         <CategoryChips
           facets={facets}
+          hours={hoursFacet}
           onChange={updateFilters}
           className="-mx-3 mt-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:px-4 md:mx-0 md:mt-4 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
         />
