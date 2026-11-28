@@ -23,6 +23,9 @@ export function Footer() {
             <Link href="/hours" className="font-medium text-muted transition-colors hover:text-ink">
               Hours
             </Link>
+            <Link href="/about" className="font-medium text-muted transition-colors hover:text-ink">
+              About
+            </Link>
           </nav>
         </Reveal>
         <Reveal index={1}>

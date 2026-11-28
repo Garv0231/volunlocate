@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { IMAGE_SOURCES } from "@/config/image-sources";
 import { contentSecurityPolicy, securityHeaders } from "@/config/security-headers";
@@ -106,7 +107,7 @@ describe("sitemap", () => {
 
   test("lists the home page and listings that are still shown, events and ongoing roles alike", () => {
     const urls = sitemapEntries(catalog, ORIGIN, AT).map((e) => e.url);
-    assert.deepEqual(urls, [`${ORIGIN}/`, `${ORIGIN}/events/soon`, `${ORIGIN}/events/role`]);
+    assert.deepEqual(urls, [`${ORIGIN}/`, `${ORIGIN}/about`, `${ORIGIN}/events/soon`, `${ORIGIN}/events/role`]);
   });
 
   test("ended events, stale roles, and the Saved and hours pages are never listed", () => {
@@ -301,3 +302,30 @@ describe("search metadata", () => {
     }
   });
 });
+
+describe("launch basics", () => {
+  test("the home page names the site, with the host as Google's recommended last fallback", async () => {
+    const { websiteJsonLd: ld } = await import("@/lib/seo");
+    const data = ld("https://volunlocate.vercel.app");
+    assert.equal(data.name, "VolunLocate");
+    assert.deepEqual(data.alternateName, ["Volun Locate", "volunlocate.vercel.app"]);
+    assert.equal(data.url, "https://volunlocate.vercel.app/");
+  });
+
+  test("problem reports are off until REPORT_EMAIL is set, and only a plain address is used", async () => {
+    const { reportEmail, reportHref } = await import("@/config/site-url");
+    assert.equal(reportEmail({}), null);
+    for (const bad of ["not an email", "a@b", "x@y.com<script>", "\"x\"@y.com"]) assert.equal(reportEmail({ REPORT_EMAIL: bad }), null, bad);
+    assert.equal(reportEmail({ REPORT_EMAIL: " hello@example.org " }), "hello@example.org");
+    assert.equal(reportHref({ title: "T", url: "https://x/events/t" }, {}), null);
+    const href = reportHref({ title: "Creek & Cleanup", url: "https://x/events/t" }, { REPORT_EMAIL: "hello@example.org" })!;
+    assert.match(href, /^mailto:hello@example\.org\?subject=Problem%20with%20a%20listing%3A%20Creek%20%26%20Cleanup&body=Listing%3A%20https%3A%2F%2Fx%2Fevents%2Ft/);
+  });
+
+  test("the About page is linked from the footer and in the sitemap", () => {
+    const footer = readFileSync(new URL("../src/components/footer.tsx", import.meta.url), "utf8");
+    assert.match(footer, /href="\/about"/);
+    assert.ok(sitemapEntries([], "https://volunlocate.vercel.app", AT_ABOUT).some((e) => e.url === "https://volunlocate.vercel.app/about"));
+  });
+});
+const AT_ABOUT = new Date("2026-11-28T12:00:00Z");
