@@ -39,7 +39,9 @@ export const textLink =
 
 /** Toggle chips; pass `selected` from aria-pressed state. Unselected chips are wells in their panel. */
 export function chip(selected: boolean): string {
-  return `press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium ${
+  // relative: screen-reader-only text inside a chip stays inside it (and inside a
+  // scrolling chip row) instead of widening the page.
+  return `press relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium ${
     selected
       ? "border-brand/70 bg-brand-soft text-brand-strong"
       : "border-line-strong bg-surface-muted text-ink hover:border-line-control-hover hover:bg-surface-hover"

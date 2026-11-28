@@ -80,7 +80,8 @@ export function SavedEvents() {
   return (
     <div className="border-t border-line pt-5 md:pt-6">
       {storageWarning}
-      <p aria-live="polite" aria-atomic="true" className="text-sm text-muted">
+      {/* The list's heading (h2), so the cards' titles (h3) sit under it. */}
+      <h2 aria-live="polite" aria-atomic="true" className="text-sm font-normal text-muted">
         <span className="font-semibold text-ink">
           {shown} saved {shown === 1 ? "opportunity" : "opportunities"}
         </span>
@@ -91,7 +92,7 @@ export function SavedEvents() {
             ongoing {view.ongoing.length === 1 ? "role" : "roles"}
           </>
         )}
-      </p>
+      </h2>
 
       {hidden && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-line bg-surface-muted px-4 py-3 text-sm text-muted">
