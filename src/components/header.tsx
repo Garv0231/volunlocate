@@ -7,7 +7,6 @@ import { Logo } from "@/components/logo";
 import { useFavorites } from "@/hooks/use-favorites";
 import { useNow } from "@/hooks/use-now";
 import { getEvents } from "@/lib/events";
-import { logoScrollsToTop } from "@/lib/navigation";
 import { isCurrent } from "@/lib/opportunities";
 
 export function Header() {
@@ -21,19 +20,9 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
-        {/* On the home page the logo scrolls back to the top (keeping the current
-            search); elsewhere it's a normal link home. */}
-        <Link
-          href="/"
-          aria-label="Home"
-          className="rounded-xl"
-          onClick={(e) => {
-            if (!logoScrollsToTop(pathname, e)) return;
-            e.preventDefault();
-            const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-          }}
-        >
+        {/* The logo always goes to the main page, with no filters. The back-to-top
+            arrow (BackToTop) returns to the top of the current page instead. */}
+        <Link href="/" aria-label="Home" className="rounded-xl">
           <Logo />
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1">
