@@ -190,6 +190,8 @@ any Node.js host running `npm run build` and `npm start`.
   `/robots.txt` and `/sitemap.xml` show the right domain; an unknown URL such as
   `/events/not-real` returns 404; and the browser console shows no Content-Security-Policy errors.
 
+**About page and problem reports.** `/about` explains how listings are checked, what the labels mean, and what happens to visitors' data (no accounts or trackers; saved items and hours stay in the browser). Set `REPORT_EMAIL` where the site is built to add a "Report a problem with this listing" link (a prefilled email) to every listing page and an address to the About page; nothing is shown until it's set, so no address is published by default.
+
 **Search engines.** Every page has a title, description, canonical link and Open Graph/Twitter
 preview (`src/lib/metadata.ts`); event pages describe the listing from its own fields (date,
 location in its tier's words, organizer, summary) and use its photo, if it has one, as the

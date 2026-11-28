@@ -44,6 +44,7 @@ export function sitemapEntries(catalog: readonly Opportunity[], origin: string |
   const listed = catalog.filter((o) => isCurrent(o, at) && !seen.has(o.id) && seen.add(o.id));
   return [
     { url: `${origin}/` },
+    { url: `${origin}/about` },
     ...listed.map((o) => {
       const modified = verifiedAt(o);
       return { url: `${origin}/events/${encodeURIComponent(o.id)}`, ...(modified ? { lastModified: modified } : {}) };
@@ -158,12 +159,18 @@ export function eventJsonLd(o: Opportunity, url: string): JsonLd | null {
   };
 }
 
-/** Schema.org WebSite data for the home page, so search engines know the site's name. */
+/**
+ * Schema.org WebSite data for the home page, so search engines know the site's name.
+ * Google reads `name` and then `alternateName` in order of preference; ending with the
+ * lowercase host is its recommended fallback, so a hosting subdomain (volunlocate.vercel.app)
+ * is never labeled with the host's own name ("Vercel").
+ */
 export function websiteJsonLd(origin: string): JsonLd {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: site.name,
+    alternateName: [...new Set(["Volun Locate", new URL(origin).hostname.toLowerCase()])],
     url: `${origin}/`,
     description: site.searchDescription,
     inLanguage: "en-US",

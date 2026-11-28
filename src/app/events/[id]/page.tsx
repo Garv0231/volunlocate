@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DetailSkeleton, EventDetail } from "@/components/event-detail";
-import { absoluteUrl } from "@/config/site-url";
+import { absoluteUrl, reportHref } from "@/config/site-url";
 import { getAllEventIds, getEventById } from "@/lib/events";
 import { pageMetadata } from "@/lib/metadata";
 import { buildTime, eventJsonLd, isIndexable, listingDescription, listingTitle, serializeJsonLd } from "@/lib/seo";
@@ -49,6 +49,24 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
       <Suspense fallback={<DetailSkeleton />}>
         <EventDetail id={id} />
       </Suspense>
+      <ReportProblem title={event.title} url={absoluteUrl(`/events/${id}`)} />
     </div>
+  );
+}
+
+/**
+ * "Report a problem" for this listing: a prefilled email to REPORT_EMAIL. Shown only
+ * when that's set where the site is built, so no address is published by default.
+ */
+function ReportProblem({ title, url }: { title: string; url: string }) {
+  const href = reportHref({ title, url });
+  if (!href) return null;
+  return (
+    <p className="mt-6 text-sm text-subtle">
+      Something wrong or out of date?{" "}
+      <a href={href} className="font-medium text-brand-strong underline-offset-4 hover:underline">
+        Report a problem with this listing
+      </a>
+    </p>
   );
 }

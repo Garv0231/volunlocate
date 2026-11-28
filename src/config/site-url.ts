@@ -48,3 +48,22 @@ export function googleSiteVerification(env: Env = process.env): string | null {
   const token = /content\s*=\s*["']([^"']+)["']/i.exec(raw)?.[1] ?? raw;
   return /^[A-Za-z0-9_-]{20,100}$/.test(token) ? token : null;
 }
+
+/**
+ * Where visitors can report a problem with a listing, from REPORT_EMAIL where the
+ * site is built, or null when it isn't set. Nothing is shown until it's set, so no
+ * address is published by default. Anything that isn't a plain email address is ignored.
+ */
+export function reportEmail(env: Env = process.env): string | null {
+  const raw = env.REPORT_EMAIL?.trim();
+  return raw && /^[^\s@<>"'()]+@[^\s@<>"'()]+\.[a-z]{2,}$/i.test(raw) ? raw : null;
+}
+
+/** A mailto: link that starts a problem report for one listing, or null without an address. */
+export function reportHref(listing: { title: string; url: string }, env: Env = process.env): string | null {
+  const email = reportEmail(env);
+  if (!email) return null;
+  const subject = `Problem with a listing: ${listing.title}`;
+  const body = `Listing: ${listing.url}\n\nWhat's wrong or out of date:\n`;
+  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
