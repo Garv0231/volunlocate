@@ -123,6 +123,7 @@ npm run catalog:discover -- --write  # also updates src/data/collected.json and 
   while the homepage would. Saved events that have ended, and listings removed from the catalog or
   not re-verified for 90 days, are counted in a note with a button to clear them
   (`src/lib/saved.ts`); they're never removed without that click.
+- **Service hours filter:** the "Service hours" chip (`?hours=1`) shows only listings whose organization says, on its own page, that it can document volunteer hours for school. Each claim is in `src/data/service-hours.ts` with its source and date; a test requires the listing's own text to say the same. A listing without one may still document hours, so the site never says it doesn't.
 - **Log hours shortcut:** saved opportunities (ongoing roles, and events that have started) and
   their pages link to `/hours?log=<id>`, which fills in the organization, activity and date (the
   event's own day, never a future one) and focuses the form. Hours are always typed by the student;

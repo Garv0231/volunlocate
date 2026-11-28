@@ -1,9 +1,10 @@
-import { CalendarDays, MapPin, Repeat, Users } from "lucide-react";
+import { BadgeCheck, CalendarDays, MapPin, Repeat, Users } from "lucide-react";
 import Link from "next/link";
 import { AgeLabel } from "@/components/age-label";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { EventCover } from "@/components/event-cover";
 import { FavoriteButton } from "@/components/favorite-button";
+import { serviceHoursNote } from "@/data/service-hours";
 import { supervisionLabel } from "@/lib/age";
 import { availabilityView } from "@/lib/availability";
 import { categoryLabel } from "@/lib/categories";
@@ -102,6 +103,12 @@ export function EventCard({
           <div className="flex flex-wrap gap-1.5">
             {!event.isCancelled && <AvailabilityBadge view={availability} />}
             <AgeLabel event={event} />
+            {serviceHoursNote(event) && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-strong">
+                <BadgeCheck aria-hidden className="size-3.5" />
+                Service hours
+              </span>
+            )}
           </div>
           {guardian && (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-subtle">

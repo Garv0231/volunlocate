@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { BadgeCheck, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Select } from "@/components/select";
 import { chip, textLink } from "@/components/ui";
@@ -213,10 +213,13 @@ function DateFilter({
  */
 export function CategoryChips({
   facets,
+  hours,
   onChange,
   className = "",
 }: {
   facets: CategoryFacet[] | null;
+  /** The "Service hours" toggle: whether it's on, and how many listings it would show. */
+  hours?: { selected: boolean; count: number } | null;
   onChange: (patch: FilterPatch) => void;
   className?: string;
 }) {
@@ -231,6 +234,22 @@ export function CategoryChips({
   }
   return (
     <div role="group" aria-label="Categories" className={className}>
+      {hours && (
+        <button
+          type="button"
+          aria-pressed={hours.selected}
+          aria-label={`Organization documents service hours, ${hours.count} ${hours.count === 1 ? "opportunity" : "opportunities"}`}
+          title="Listings whose organization says it can document volunteer hours for school"
+          onClick={() => onChange((current) => ({ hours: !current.hours }))}
+          className={chip(hours.selected)}
+        >
+          <BadgeCheck aria-hidden className="size-4" />
+          <span className={hours.count === 0 && !hours.selected ? "text-muted" : undefined}>Service hours</span>
+          <span aria-hidden className={`font-mono text-xs tabular-nums ${hours.selected ? "text-brand-strong/80" : "text-subtle"}`}>
+            {hours.count}
+          </span>
+        </button>
+      )}
       {facets
         .filter((f) => f.visible)
         .map((f) => (
