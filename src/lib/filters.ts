@@ -146,7 +146,9 @@ export function filtersToQuery(f: Filters): string {
 export type FilterPatch = Partial<Filters> | ((current: Filters) => Partial<Filters>);
 
 /** Query parameters the filters own. Any other parameter in a URL is left alone. */
-const FILTER_PARAMS = new Set(["zip", "radius", "when", "date", "type", "cat", "age", "q", "sort", "page"]);
+// Every parameter filtersToQuery can write. Anything else in the URL (a campaign tag,
+// say) is carried over untouched, so a filter missing here could never be turned off.
+const FILTER_PARAMS = new Set(["zip", "radius", "when", "date", "type", "cat", "age", "hours", "q", "sort", "page"]);
 
 /**
  * Applies a patch to the filters in `search` (the current URL query) and returns
@@ -302,11 +304,6 @@ export function applyFilters(
   }
 
   const byDate = (a: EventResult, b: EventResult) => compareByDate(a.event, b.event);
-  // Without a ZIP code there's no distance to sort by, so listings near the home area
-  // come first (each group still soonest first). Multi-site programs stay with the
-  // nearby group; events whose site isn't announced go after it, as the radius
-  // filter treats them when a ZIP code is entered.
-  const outsideHome = (r: EventResult) => (!origin && isOutsideHomeArea(r.event) ? 1 : 0);
   const byDistance = (a: EventResult, b: EventResult) =>
     (a.distance ?? Infinity) - (b.distance ?? Infinity);
   const byTitle = (a: EventResult, b: EventResult) => a.event.title.localeCompare(b.event.title);
@@ -314,19 +311,8 @@ export function applyFilters(
   return results.sort((a, b) =>
     filters.sort === "nearest" && origin
       ? byDistance(a, b) || byDate(a, b) || byTitle(a, b)
-      : outsideHome(a) - outsideHome(b) || byDate(a, b) || byDistance(a, b) || byTitle(a, b),
+      : byDate(a, b) || byDistance(a, b) || byTitle(a, b),
   );
-}
-
-/**
- * Whether a listing goes after the home-area group: a map point farther than
- * site.homeArea.radiusMiles from its center, or a site that isn't announced yet.
- * Multi-site programs (no single point) are never outside.
- */
-export function isOutsideHomeArea(event: Opportunity): boolean {
-  if (event.locationPrecision === "undisclosed") return true;
-  if (event.lat === null || event.lng === null) return false;
-  return distanceMiles(site.homeArea.center, { lat: event.lat, lng: event.lng }) > site.homeArea.radiusMiles;
 }
 
 /**

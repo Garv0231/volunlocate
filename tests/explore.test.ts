@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { CATEGORIES } from "@/lib/categories";
 import {
@@ -17,7 +18,7 @@ import {
   filtersToQuery,
   radiusChoices,
 } from "@/lib/filters";
-import { logoScrollsToTop } from "@/lib/navigation";
+import { showBackToTop } from "@/lib/navigation";
 import { makeEvent, makeOngoing } from "./fixtures/opportunities";
 
 // Homepage exploration: category counts, active-filter chips and the URL. All
@@ -112,6 +113,7 @@ describe("active filters", () => {
     type: "event",
     when: "month",
     age: 14,
+    hours: true,
     query: "  trees ",
     categories: ["environment", "community"],
     sort: "nearest",
@@ -120,7 +122,7 @@ describe("active filters", () => {
   test("one chip per active filter, matching the filter count; sorting and the ZIP aren't chips", () => {
     assert.deepEqual(
       activeFilters(ALL).map((a) => a.label),
-      ["“trees”", "Within 25 mi", "Dated events", "Next 30 days", "Age 14", "Environment", "Community"],
+      ["“trees”", "Within 25 mi", "Dated events", "Next 30 days", "Age 14", "Documents service hours", "Environment", "Community"],
     );
     const samples: Filters[] = [
       DEFAULT_FILTERS,
@@ -148,6 +150,23 @@ describe("active filters", () => {
       assert.equal(after.zip, "30009", `${chip.key}: the ZIP stays`);
       assert.equal(after.sort, "nearest", `${chip.key}: sorting stays`);
     }
+  });
+
+  test("Clear all removes every filter in the URL, keeping only the ZIP code (Service hours bug, 2026-11-28)", () => {
+    const search = patchQuery("", () => ALL);
+    assert.match(search, /(^|&)hours=1(&|$)/);
+    const cleared = patchQuery(search, (current) => ({ ...DEFAULT_FILTERS, zip: current.zip }));
+    assert.equal(cleared, "zip=30009");
+    // Every parameter a filter can write is recognized as a filter, so resetting to
+    // the defaults leaves nothing behind.
+    assert.equal(patchQuery(search, () => DEFAULT_FILTERS), "");
+  });
+
+  test("the Service hours chip toggles off", () => {
+    const on = patchQuery("zip=30009", (current) => ({ hours: !current.hours }));
+    assert.equal(on, "zip=30009&hours=1");
+    const off = patchQuery(on, (current) => ({ hours: !current.hours }));
+    assert.equal(off, "zip=30009");
   });
 
   test("removing two category chips in quick succession removes both", () => {
@@ -320,17 +339,27 @@ describe("a specific date", () => {
   });
 });
 
-describe("the logo", () => {
-  const click = { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, defaultPrevented: false };
+describe("navigation", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-  test("on the home page a plain click scrolls back to the top", () => {
-    assert.equal(logoScrollsToTop("/", click), true);
+  test("the logo is a plain link to the main page, with no filters, from every page", () => {
+    const header = read("src/components/header.tsx");
+    assert.match(header, /<Link href="\/" aria-label="Home" className="rounded-xl">/);
+    assert.doesNotMatch(header, /preventDefault|scrollTo/, "it never intercepts the click");
   });
 
-  test("elsewhere it's a normal link home, and new-tab clicks keep the browser's behavior", () => {
-    for (const path of ["/saved", "/hours", "/events/x"]) assert.equal(logoScrollsToTop(path, click), false, path);
-    for (const mod of ["metaKey", "ctrlKey", "shiftKey", "altKey"] as const) assert.equal(logoScrollsToTop("/", { ...click, [mod]: true }), false, mod);
-    assert.equal(logoScrollsToTop("/", { ...click, button: 1 }), false, "middle click");
-    assert.equal(logoScrollsToTop("/", { ...click, defaultPrevented: true }), false);
+  test("a back-to-top arrow appears once you're well down any page", () => {
+    assert.equal(showBackToTop(0, 800), false);
+    assert.equal(showBackToTop(1200, 800), false, "one and a half screens isn't far enough");
+    assert.equal(showBackToTop(1201, 800), true);
+    assert.equal(showBackToTop(5000, 0), false, "no viewport measured yet");
+    assert.match(read("src/app/layout.tsx"), /<BackToTop \/>/, "on every page");
+  });
+
+  test("without a ZIP code, results are strictly soonest first, wherever they are", () => {
+    const farEarly = makeEvent({ id: "far-early", ...DOWNTOWN, startsAt: "2026-10-22T13:00:00.000Z", endsAt: "2026-10-22T15:00:00.000Z" });
+    const nearLater = makeEvent({ id: "near-later", ...ROSWELL, startsAt: "2026-11-07T13:00:00.000Z", endsAt: "2026-11-07T15:00:00.000Z" });
+    const ids = applyFilters([nearLater, farEarly], { ...DEFAULT_FILTERS, radius: null }, null, NOW).map((r) => r.event.id);
+    assert.deepEqual(ids, ["far-early", "near-later"]);
   });
 });

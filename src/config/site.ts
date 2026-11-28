@@ -25,11 +25,6 @@ export const site = {
   storageKeyPrefix: "volunlocate",
   timeZone: "America/New_York",
   defaultRadiusMiles: 15,
-  /**
-   * The area the site serves first. Without a ZIP code, listings pinned farther than
-   * `radiusMiles` from `center` (Alpharetta) are listed after the rest; nothing is hidden.
-   */
-  homeArea: { name: "Alpharetta", center: { lat: 34.0754, lng: -84.2941 }, radiusMiles: 15 },
   /** Results per page on the search page. */
   pageSize: 12,
 } as const;

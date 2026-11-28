@@ -174,12 +174,6 @@ export function Explorer() {
                   : " · add your ZIP code to see distances"}
               {page.pageCount > 1 && ` · page ${page.page} of ${page.pageCount}`}
             </h2>
-            {!origin && (
-              <p className="mt-1 text-sm text-muted">
-                Opportunities in and around {site.homeArea.name} are listed first. Add your ZIP code to sort by
-                distance from you.
-              </p>
-            )}
             {origin && (
               <p className="mt-1 text-sm text-muted">
                 Distances are straight-line from the center of ZIP {filters.zip}, so driving distances are usually

@@ -1,28 +1,9 @@
 // Small navigation rules kept out of components so they can be tested.
 
-interface ClickLike {
-  button: number;
-  metaKey: boolean;
-  ctrlKey: boolean;
-  shiftKey: boolean;
-  altKey: boolean;
-  defaultPrevented: boolean;
-}
-
 /**
- * Whether a click on the logo should scroll the home page back to the top instead
- * of navigating: only on the home page itself, and only for a plain left click.
- * Cmd/Ctrl/Shift/Alt-clicks and middle clicks keep the browser's own behavior (a
- * new tab or window), and keyboard activation arrives as a plain click.
+ * Whether to offer the back-to-top button: once the reader is more than one and a
+ * half screens down the page, where scrolling back by hand starts to be a chore.
  */
-export function logoScrollsToTop(pathname: string, click: ClickLike): boolean {
-  return (
-    pathname === "/" &&
-    click.button === 0 &&
-    !click.defaultPrevented &&
-    !click.metaKey &&
-    !click.ctrlKey &&
-    !click.shiftKey &&
-    !click.altKey
-  );
+export function showBackToTop(scrollY: number, viewportHeight: number): boolean {
+  return viewportHeight > 0 && scrollY > viewportHeight * 1.5;
 }
