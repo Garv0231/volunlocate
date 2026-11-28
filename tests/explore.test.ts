@@ -363,3 +363,19 @@ describe("navigation", () => {
     assert.deepEqual(ids, ["far-early", "near-later"]);
   });
 });
+
+describe("date ranges include their last day (Next 7 days bug, 2026-11-28)", () => {
+  // Saturday, November 28, 2026, 10 AM Eastern.
+  const SAT = new Date("2026-11-28T15:00:00Z");
+  const on = (id: string, day: string) => makeEvent({ id, startsAt: `${day}T14:00:00.000Z`, endsAt: `${day}T17:00:00.000Z` });
+  const ids = (when: "week" | "month", events: ReturnType<typeof makeEvent>[]) =>
+    applyFilters(events, { ...DEFAULT_FILTERS, radius: null, when }, null, SAT).map((r) => r.event.id);
+
+  test("Next 7 days runs through the same weekday a week from today", () => {
+    assert.deepEqual(ids("week", [on("today", "2026-11-28"), on("dec5", "2026-12-05"), on("dec6", "2026-12-06")]), ["today", "dec5"]);
+  });
+
+  test("Next 30 days runs through the day 30 days from today", () => {
+    assert.deepEqual(ids("month", [on("dec28", "2026-12-28"), on("dec29", "2026-12-29")]), ["dec28"]);
+  });
+});
