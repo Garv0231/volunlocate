@@ -233,22 +233,28 @@ export function CategoryChips({
     );
   }
   return (
-    <div role="group" aria-label="Categories" className={className}>
+    <div role="group" aria-label="Categories" className={`relative ${className}`}>
       {hours && (
         <button
           type="button"
           aria-pressed={hours.selected}
-          aria-label={`Organization documents service hours, ${hours.count} ${hours.count === 1 ? "opportunity" : "opportunities"}`}
+          aria-describedby="service-hours-hint"
           title="Listings whose organization says it can document volunteer hours for school"
           onClick={() => onChange((current) => ({ hours: !current.hours }))}
           className={chip(hours.selected)}
         >
           <BadgeCheck aria-hidden className="size-4" />
           <span className={hours.count === 0 && !hours.selected ? "text-muted" : undefined}>Service hours</span>
-          <span aria-hidden className={`font-mono text-xs tabular-nums ${hours.selected ? "text-brand-strong/80" : "text-subtle"}`}>
+          <span className={`font-mono text-xs tabular-nums ${hours.selected ? "text-brand-strong/80" : "text-subtle"}`}>
             {hours.count}
+            <span className="sr-only"> {hours.count === 1 ? "opportunity" : "opportunities"}</span>
           </span>
         </button>
+      )}
+      {hours && (
+        <span id="service-hours-hint" className="sr-only">
+          Shows only listings whose organization says it can document volunteer hours for school.
+        </span>
       )}
       {facets
         .filter((f) => f.visible)
@@ -257,17 +263,16 @@ export function CategoryChips({
             key={f.id}
             type="button"
             aria-pressed={f.selected}
-            aria-label={`${f.label}, ${f.count} ${f.count === 1 ? "opportunity" : "opportunities"}`}
             onClick={() => onChange((current) => ({ categories: toggleCategory(current.categories, f.id) }))}
             className={chip(f.selected)}
           >
-            {/* A category with nothing under the current filters reads as quieter. */}
+            {/* The accessible name is the visible text plus "opportunities" ("Environment 26
+                opportunities"), so voice control can use exactly what's on screen. A category
+                with nothing under the current filters reads as quieter. */}
             <span className={f.count === 0 && !f.selected ? "text-muted" : undefined}>{f.label}</span>
-            <span
-              aria-hidden
-              className={`font-mono text-xs tabular-nums ${f.selected ? "text-brand-strong/80" : "text-subtle"}`}
-            >
+            <span className={`font-mono text-xs tabular-nums ${f.selected ? "text-brand-strong/80" : "text-subtle"}`}>
               {f.count}
+              <span className="sr-only"> {f.count === 1 ? "opportunity" : "opportunities"}</span>
             </span>
           </button>
         ))}

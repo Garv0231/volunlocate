@@ -344,7 +344,8 @@ describe("navigation", () => {
 
   test("the logo is a plain link to the main page, with no filters, from every page", () => {
     const header = read("src/components/header.tsx");
-    assert.match(header, /<Link href="\/" aria-label="Home" className="rounded-xl">/);
+    assert.match(header, /<Link href="\/" className="rounded-xl">/);
+    assert.match(header, /<span className="sr-only">, home<\/span>/, "its name starts with the visible text");
     assert.doesNotMatch(header, /preventDefault|scrollTo/, "it never intercepts the click");
   });
 
