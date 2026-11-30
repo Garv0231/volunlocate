@@ -510,7 +510,10 @@ describe("check coverage", () => {
 
   test("the committed source-status file is in canonical form", async () => {
     const { readFileSync } = await import("node:fs");
-    const text = readFileSync(new URL("../src/data/source-status.json", import.meta.url), "utf8");
+    // Git stores this file with LF endings (.gitattributes: eol=lf), but a Windows
+    // working copy written before that rule existed can still hold CRLF. What's
+    // committed is what matters, so compare with line endings normalized.
+    const text = readFileSync(new URL("../src/data/source-status.json", import.meta.url), "utf8").replace(/\r\n/g, "\n");
     assert.equal(serializeStatus(JSON.parse(text) as SourceStatusFile), text);
   });
 });
