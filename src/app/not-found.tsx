@@ -14,7 +14,7 @@ export default function NotFound() {
     <div className="relative isolate">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(50%_100%_at_50%_0%,rgb(61_139_255/0.1),transparent_72%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(50%_100%_at_50%_0%,color-mix(in_srgb,var(--brand)_10%,transparent),transparent_72%)]"
       />
       <div className="mx-auto flex max-w-xl flex-col items-center px-4 pt-16 pb-8 text-center sm:px-6 sm:pt-24">
         <div className="grid size-14 place-items-center rounded-2xl border border-line-strong bg-surface text-muted shadow-card">

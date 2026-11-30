@@ -19,7 +19,7 @@ export default function Home() {
       {/* One faint blue glow behind the introduction; nothing else is decorative. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(55%_100%_at_12%_0%,rgb(61_139_255/0.12),transparent_72%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(55%_100%_at_12%_0%,color-mix(in_srgb,var(--brand)_12%,transparent),transparent_72%)]"
       />
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* On wide screens the subtitle sits beside the headline, so results start sooner. */}

@@ -95,10 +95,14 @@ export function FilterSheet({
           trigger.current?.focus();
         }}
         // A tap on the backdrop lands on the dialog element itself.
+        // Motion: it slides up from below on open and back down on close (the same
+        // path). Closing animates because display and overlay transition discretely,
+        // which keeps the sheet and its backdrop on screen until the slide ends;
+        // browsers without that support close instantly, as before.
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
-        className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-3xl border-t border-line-strong bg-surface p-0 text-ink shadow-card transition-[translate] duration-300 ease-(--ease-out-strong) backdrop:bg-black/60 backdrop:transition-opacity backdrop:duration-300 open:flex open:flex-col starting:open:translate-y-full starting:open:backdrop:opacity-0 motion-reduce:transition-none motion-reduce:backdrop:transition-none"
+        className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-3xl border-t border-line-strong bg-surface p-0 text-ink shadow-card translate-y-full transition-[translate,display,overlay] transition-discrete duration-300 ease-(--ease-out-strong) backdrop:bg-black/60 backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:flex-col open:backdrop:opacity-100 starting:open:translate-y-full starting:open:backdrop:opacity-0 motion-reduce:transition-none motion-reduce:backdrop:transition-none"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
           <h2 id="filter-sheet-title" className="text-lg font-semibold tracking-tight">
