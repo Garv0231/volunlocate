@@ -49,6 +49,11 @@
         "status": "open",
         "confirmedAt": "2026-11-28T18:16:27Z",
         "detail": "The Meals by Grace calendar showed at least one upcoming Sunday Service shift open for registration."
+      },
+      "unconfirmed": {
+        "status": "open",
+        "since": "2026-11-30T23:27:32Z",
+        "reason": "the calendar showed no upcoming shifts for this role."
       }
     },
     "nfcc-student-childcare": {
