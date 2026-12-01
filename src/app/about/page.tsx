@@ -15,16 +15,15 @@ export const metadata: Metadata = pageMetadata({
   path: "/about",
 });
 
+// Sections read like a short guide: hairlines between them, no boxes.
 function Section({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }) {
   return (
-    <section className="panel p-5 sm:p-6">
-      <h2 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-ink">
-        <span className="grid size-8 place-items-center rounded-lg bg-brand-soft text-brand-strong">
-          <Icon aria-hidden className="size-4" />
-        </span>
+    <section className="border-t border-line pt-6">
+      <h2 className="font-display flex items-center gap-3 text-[1.375rem] text-ink">
+        <Icon aria-hidden className="size-5 shrink-0 text-subtle" />
         {title}
       </h2>
-      <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted">{children}</div>
+      <div className="mt-3 max-w-prose space-y-3 text-[0.9375rem] leading-relaxed text-muted">{children}</div>
     </section>
   );
 }
@@ -41,7 +40,7 @@ export default function AboutPage() {
         </p>
       </PageIntro>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-x-14 gap-y-10 md:grid-cols-2">
         <Section icon={BadgeCheck} title="How listings are checked">
           <p>
             Every listing comes from the organization&apos;s own website. Most are checked by hand; some are found
@@ -116,7 +115,7 @@ export default function AboutPage() {
         </Section>
       </div>
 
-      <div className="mt-8">
+      <div className="mt-12">
         <Link href="/" className={`${button.primary} ${size.md}`}>
           Browse opportunities
         </Link>

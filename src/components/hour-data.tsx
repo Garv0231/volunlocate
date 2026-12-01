@@ -103,8 +103,8 @@ export function HourData({
   const button = `${buttonStyle.secondary} ${size.md}`;
 
   return (
-    <section aria-labelledby="data-heading" className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
-      <h2 id="data-heading" className="text-lg font-semibold tracking-tight text-ink">
+    <section aria-labelledby="data-heading" className="panel p-5 sm:p-6">
+      <h2 id="data-heading" className="font-display text-xl text-ink">
         Export and backup
       </h2>
       <p className="mt-1 max-w-3xl text-sm text-muted">

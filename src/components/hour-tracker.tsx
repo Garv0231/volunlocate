@@ -164,26 +164,28 @@ export function HourTracker() {
         </div>
       )}
 
-      <HourSummary totals={totals} today={today} goal={log.goal} onSaveGoal={saveGoal} />
-
-      <div className="grid items-start gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <div className="space-y-3 lg:sticky lg:top-24">
-          <HourEntryForm
-            key={editing ? `edit-${editing.id}` : `add-${formKey}`}
-            editing={editing}
-            entries={log.entries}
-            today={today}
-            organizations={organizations}
-            onSave={saveEntry}
-            onCancel={() => {
-              setEditingId(null);
-              setEntryMessage(null);
-            }}
-            // Arriving from "Log hours", focus the filled-in form so it's on screen.
-            autoFocus={focusForm || prefill !== undefined}
-            prefill={prefill}
-          />
-          <Status message={entryMessage} />
+      {/* Summary and the entry form on the left, the log on the right; one column on phones. */}
+      <div className="grid items-start gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-12">
+        <div className="space-y-6">
+          <HourSummary totals={totals} today={today} goal={log.goal} onSaveGoal={saveGoal} />
+          <div id="log-form" className="space-y-3">
+            <HourEntryForm
+              key={editing ? `edit-${editing.id}` : `add-${formKey}`}
+              editing={editing}
+              entries={log.entries}
+              today={today}
+              organizations={organizations}
+              onSave={saveEntry}
+              onCancel={() => {
+                setEditingId(null);
+                setEntryMessage(null);
+              }}
+              // Arriving from "Log hours", focus the filled-in form so it's on screen.
+              autoFocus={focusForm || prefill !== undefined}
+              prefill={prefill}
+            />
+            <Status message={entryMessage} />
+          </div>
         </div>
         <HourEntryList
           entries={log.entries}
@@ -193,6 +195,12 @@ export function HourTracker() {
             setEditingId(entry.id);
           }}
           onDelete={deleteEntry}
+          onLogNew={() => {
+            setEditingId(null);
+            setEntryMessage(null);
+            // The form's first field; focusing it scrolls it into view.
+            requestAnimationFrame(() => document.querySelector<HTMLInputElement>("#log-form input")?.focus());
+          }}
         />
       </div>
 
@@ -236,16 +244,11 @@ function Status({ message }: { message: Message }) {
 export function TrackerSkeleton() {
   return (
     <div aria-hidden className="space-y-8">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="grid grid-cols-3 gap-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[5.5rem] animate-pulse rounded-card bg-surface-muted sm:h-[7.25rem]" />
-          ))}
+      <div className="grid gap-8 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-12">
+        <div className="space-y-6">
+          <div className="h-[25rem] animate-pulse rounded-[1.5rem] bg-surface" />
+          <div className="h-[30rem] animate-pulse rounded-card bg-surface" />
         </div>
-        <div className="h-28 animate-pulse rounded-card bg-surface-muted" />
-      </div>
-      <div className="grid gap-8 lg:grid-cols-[380px_minmax(0,1fr)]">
-        <div className="h-[30rem] animate-pulse rounded-card bg-surface-muted" />
         <div className="h-64 animate-pulse rounded-card bg-surface-muted" />
       </div>
     </div>

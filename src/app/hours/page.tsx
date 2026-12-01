@@ -23,9 +23,9 @@ export default function HoursPage() {
       <aside
         aria-label="About this log"
         style={{ "--i": 6 } as React.CSSProperties}
-        className="rise mb-8 flex max-w-3xl items-start gap-3 rounded-card border border-line bg-surface px-4 py-4 text-sm leading-relaxed text-muted sm:px-5"
+        className="rise mb-10 flex max-w-3xl items-start gap-3 text-sm leading-relaxed text-muted"
       >
-        <ShieldAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-ink" />
+        <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-subtle" />
         <div className="space-y-2">
           <p>
             <strong className="font-semibold text-ink">Your log is self-reported and stays in this browser.</strong>{" "}
