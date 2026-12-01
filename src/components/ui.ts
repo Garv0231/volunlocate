@@ -19,8 +19,8 @@ export const button = {
   primary: `${BUTTON_BASE} bg-brand text-on-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.22)] hover:bg-brand-hover hover:shadow-brand`,
   /** Important but not primary or not confirmed: blue outline, clear background. */
   outline: `${BUTTON_BASE} border border-brand/60 bg-transparent text-brand-strong hover:border-brand hover:bg-brand-soft`,
-  /** Supporting actions: neutral slate. */
-  secondary: `${BUTTON_BASE} border border-line-strong bg-surface text-ink hover:border-line-control-hover hover:bg-surface-hover`,
+  /** Supporting actions: a neutral slate fill (one step above cards), no border. */
+  secondary: `${BUTTON_BASE} bg-surface-hover text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.05)] hover:bg-[#283143]`,
   /** Low-emphasis actions next to other buttons. */
   ghost: `${BUTTON_BASE} text-muted hover:bg-surface-hover hover:text-ink`,
   /** Confirms something that can't be undone, like deleting an entry. */
@@ -37,14 +37,23 @@ export const size = {
 export const textLink =
   "font-medium text-brand-strong underline-offset-4 transition-colors hover:text-ink hover:underline";
 
-/** Toggle chips; pass `selected` from aria-pressed state. Unselected chips are wells in their panel. */
+/** Toggle chips; pass `selected` from aria-pressed state. Unselected chips are raised pills on the page. */
 export function chip(selected: boolean): string {
   // relative: screen-reader-only text inside a chip stays inside it (and inside a
   // scrolling chip row) instead of widening the page.
-  return `press relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium ${
+  return `press relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium ${
     selected
-      ? "border-brand/70 bg-brand-soft text-brand-strong"
-      : "border-line-strong bg-surface-muted text-ink hover:border-line-control-hover hover:bg-surface-hover"
+      ? "border-brand/60 bg-brand-soft text-brand-strong"
+      : "border-line-strong bg-raised text-ink hover:border-line-control hover:bg-surface"
+  }`;
+}
+
+/** Filter menus in the toolbar: a pill that matches the chips. Pass whether it's set. */
+export function pill(active: boolean): string {
+  return `h-9 cursor-pointer appearance-none rounded-full border text-sm font-medium transition-colors disabled:cursor-not-allowed ${
+    active
+      ? "border-brand/60 bg-brand-soft text-brand-strong"
+      : "border-line-strong bg-raised text-ink hover:border-line-control hover:bg-surface"
   }`;
 }
 

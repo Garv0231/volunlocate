@@ -93,8 +93,8 @@ export function HourEntryForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate aria-labelledby={`${id}-title`} className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
-      <h2 id={`${id}-title`} className="text-lg font-semibold tracking-tight text-ink">
+    <form onSubmit={submit} noValidate aria-labelledby={`${id}-title`} className="panel p-5 sm:p-6">
+      <h2 id={`${id}-title`} className="font-display text-xl text-ink">
         {editing ? "Edit entry" : "Log volunteer hours"}
       </h2>
 

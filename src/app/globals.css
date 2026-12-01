@@ -1,20 +1,27 @@
 @import "tailwindcss";
 
-/* Design tokens. Dark-only, in three layers, roughly 60/30/10:
+/* Design tokens ("Night Map"). Dark-only. The brand's three colors, used in
+   roughly 70/25/5 proportions:
    - Near-black (--bg, #0B0D10) is the page itself.
-   - Dark slate (--surface, #171D27) carries everything layered on it: cards,
-     panels, the search panel, tiles, menus. Wells inside a panel (inputs,
-     chips, skeletons) sit a step darker (--surface-muted) so they read as
-     recessed.
-   - Electric blue (--brand, #3D8BFF) is the accent, reserved for what you can
-     act on (primary buttons, links, focus, selected controls) and for a little
-     emphasis. Statuses use their own colors (--success, --pending, --warn,
-     --danger), never blue.
-   Every text color here is at least 4.5:1 on all three backgrounds, and field
+   - Dark slate is an elevation ladder rather than one fill, so depth comes from
+     tone instead of a border on everything:
+       --raised   #12161D  toolbars, pills, wells sitting on the page
+       --surface  #171D27  cards and the one panel per view
+       --surface-lift      a hovered card
+       --surface-hover     hover states, menus, secondary buttons
+     Wells inside a panel (inputs, skeletons) sit a step darker
+     (--surface-muted) so they read as recessed.
+   - Electric blue (--brand, #3D8BFF) is the signal: it means "act here" or
+     "selected" (primary buttons, links, focus, selected controls, today, your
+     ZIP code). It isn't used for decoration. Statuses use their own colors
+     (--success, --pending, --warn, --danger), never blue.
+   Every text color here is at least 4.5:1 on every background, and field
    borders are at least 3:1. */
 :root {
   --bg: #0b0d10;
+  --raised: #12161d;
   --surface: #171d27;
+  --surface-lift: #1b2230;
   --surface-muted: #10151d;
   --surface-hover: #1f2735;
   --ink: #f3f5f8;
@@ -37,7 +44,6 @@
   --brand-soft: #13233d;
   --on-brand: #050b16;
   --focus: #8ab8ff;
-  --glow: rgb(61 139 255 / 0.28);
 
   /* Status colors, each with a tinted background. */
   --success: #4ade80;
@@ -49,24 +55,39 @@
   --danger: #f87171;
   --danger-soft: #3a1517;
 
-  /* On a dark page, elevation comes from a faint top highlight and a deep,
-     soft shadow rather than a visible drop shadow. Hovered cards add a thin
-     blue ring and a low glow: present, never neon. */
-  --shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.45),
-    0 12px 32px -16px rgb(0 0 0 / 0.75);
-  --shadow-glow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 1px rgb(61 139 255 / 0.28),
-    0 18px 44px -20px var(--glow);
+  /* On a dark page, elevation comes from a faint top highlight, a hairline ring
+     and a deep, soft shadow rather than a visible drop shadow or a border. A
+     hovered card gets a brighter highlight and a longer shadow: it rises toward
+     you. No colored glow. */
+  --shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 1px rgb(148 163 184 / 0.07),
+    0 1px 2px rgb(0 0 0 / 0.45), 0 16px 32px -20px rgb(0 0 0 / 0.8);
+  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 0 0 1px rgb(148 163 184 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.45), 0 28px 48px -24px rgb(0 0 0 / 0.95);
+  /* Floating layers: the plan card, the tab bar, menus. */
+  --shadow-float: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px rgb(148 163 184 / 0.1),
+    0 30px 60px -30px rgb(0 0 0 / 0.95);
   /* The primary button's hover lift. */
   --shadow-brand: 0 8px 24px -10px rgb(61 139 255 / 0.55);
 
   /* Starts fast and settles gently, so feedback feels immediate. */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Room the phone tab bar takes at the bottom of the screen (none from 640px up). */
+  --tabbar-h: calc(4rem + env(safe-area-inset-bottom, 0px));
   color-scheme: dark;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --tabbar-h: 0px;
+  }
 }
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-raised: var(--raised);
   --color-surface: var(--surface);
+  --color-surface-lift: var(--surface-lift);
   --color-surface-muted: var(--surface-muted);
   --color-surface-hover: var(--surface-hover);
   --color-ink: var(--ink);
@@ -91,16 +112,21 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --shadow-card: var(--shadow);
-  --shadow-glow: var(--shadow-glow);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-float: var(--shadow-float);
   --shadow-brand: var(--shadow-brand);
   --radius-card: 1.25rem;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  /* Headings, day markers and big numbers only. */
+  --font-display: var(--font-bricolage), var(--font-geist-sans);
 }
 
 body {
   background: var(--bg);
   color: var(--ink);
+  /* On phones, keep the page's last content clear of the tab bar. */
+  padding-bottom: var(--tabbar-h);
 }
 
 ::selection {
@@ -123,31 +149,49 @@ body {
   text-transform: uppercase;
 }
 
-/* A layered slate panel: the 30% surface. */
+/* Display type: headings, day markers and big numbers. Tight, confident, and
+   used with restraint; everything else is set in Geist. */
+@utility font-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  font-optical-sizing: auto;
+}
+
+/* The slate surface: one per view (a card, the plan card, a form). Hairline ring
+   and soft shadow, no border. */
 @utility panel {
-  border: 1px solid var(--line);
   background-color: var(--surface);
   border-radius: 1.25rem;
   box-shadow: var(--shadow);
 }
 
-/* A card you can open: on hover it rises slightly and picks up a thin blue ring
-   and a low glow. Movement is dropped for reduced motion; the ring stays. */
+/* A card you can open: on hover its surface lightens, its highlight brightens
+   and it rises 2px toward you. Movement is dropped for reduced motion; the tone
+   change stays. */
 @utility lift {
-  transition-property: border-color, box-shadow, translate;
+  transition-property: background-color, box-shadow, translate;
   transition-duration: 220ms;
   transition-timing-function: var(--ease-out-strong);
 
   &:hover {
-    border-color: rgb(61 139 255 / 0.4);
-    box-shadow: var(--shadow-glow);
+    background-color: var(--surface-lift);
+    box-shadow: var(--shadow-lift);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     &:hover {
-      translate: 0 -3px;
+      translate: 0 -2px;
     }
   }
+}
+
+/* Topographic contour lines (public/contours.svg, see scripts/generate-contours.mjs),
+   drawn in the element's current text color. Used on an empty, aria-hidden layer:
+   the SVG is a mask, so one file serves every tint. */
+@utility contours {
+  background-color: currentColor;
+  mask: url("/contours.svg") center / cover no-repeat;
 }
 
 /* Press feedback for buttons: a slight, quick shrink while held, so a tap
@@ -248,6 +292,29 @@ body {
   .reveal-pending {
     opacity: 1;
     translate: none;
+  }
+}
+
+/* A listing's photo carries over from its card to its page (React's
+   <ViewTransition>, see EventCover). A short blur hides scaling artifacts
+   mid-flight. Browsers without view transitions simply navigate. */
+::view-transition-group(.cover-morph) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-out-strong);
+}
+::view-transition-image-pair(.cover-morph) {
+  animation-name: cover-blur;
+}
+@keyframes cover-blur {
+  35% {
+    filter: blur(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

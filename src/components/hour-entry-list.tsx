@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Pencil, Trash } from "lucide-react";
+import { Clock, Pencil, Plus, Trash } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Reveal } from "@/components/reveal";
@@ -20,11 +20,14 @@ export function HourEntryList({
   editingId,
   onEdit,
   onDelete,
+  onLogNew,
 }: {
   entries: HourEntry[];
   editingId: string | null;
   onEdit: (entry: HourEntry) => void;
   onDelete: (entry: HourEntry) => void;
+  /** "Log hours": takes you to the entry form. */
+  onLogNew?: () => void;
 }) {
   const [order, setOrder] = useState<SortOrder>("newest");
   const [shown, setShown] = useState(PAGE);
@@ -53,10 +56,18 @@ export function HourEntryList({
   return (
     <section aria-labelledby="entries-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="entries-heading" tabIndex={-1} className="text-lg font-semibold tracking-tight text-ink outline-none">
-          Your entries <span className="text-sm font-normal text-muted tabular-nums">({entries.length})</span>
+        <h2 id="entries-heading" tabIndex={-1} className="font-display text-[1.75rem] leading-tight text-ink outline-none sm:text-[2rem]">
+          Your entries{" "}
+          <span className="font-sans text-base font-normal tracking-normal text-muted tabular-nums">({entries.length})</span>
         </h2>
-        <Select
+        <div className="flex items-center gap-2">
+          {onLogNew && (
+            <button type="button" onClick={onLogNew} className={`${button.primary} ${size.sm} lg:hidden`}>
+              <Plus aria-hidden className="size-4" />
+              Log hours
+            </button>
+          )}
+          <Select
           label="Sort"
           value={order}
           onChange={(value) => setOrder(value as SortOrder)}
@@ -65,13 +76,14 @@ export function HourEntryList({
             { value: "oldest", label: "Oldest first" },
           ]}
           className="w-40"
-        />
+          />
+        </div>
       </div>
 
-      <div className="mt-4 space-y-4">
+      <div className="mt-2 space-y-2">
         {groups.map((group, gi) => (
-          <Reveal key={group.key} when="always" index={gi} className="rounded-card border border-line bg-surface shadow-card">
-            <h3 className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+          <Reveal key={group.key} when="always" index={gi}>
+            <h3 className="mt-6 flex items-baseline justify-between gap-3 border-b border-line pb-2.5">
               <span className="label-mono text-subtle">
                 {MONTHS[Number(group.key.slice(5, 7)) - 1]} {group.key.slice(0, 4)}
               </span>
@@ -79,7 +91,7 @@ export function HourEntryList({
                 <span className="font-semibold text-ink">{formatHours(monthTotal(group.key))}</span> hours
               </span>
             </h3>
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-line border-b border-line">
               {group.entries.map((entry) => (
                 <EntryRow
                   key={entry.id}
@@ -141,26 +153,34 @@ function EntryRow({
   const label = `${entry.organization}, ${formatEntryDate(entry.date)}`;
 
   return (
-    <li className={`px-4 py-4 sm:px-5 ${editing ? "bg-brand-soft/50 shadow-[inset_2px_0_0_var(--brand)]" : ""}`}>
-      <div className="flex items-start gap-3">
+    <li className={`py-4 ${editing ? "-mx-3 rounded-xl bg-brand-soft/50 px-3 shadow-[inset_0_0_0_1px_rgb(61_139_255/0.45)]" : ""}`}>
+      <div className="flex items-start gap-4">
+        {/* The day as a diary does it: a big number over the weekday. */}
+        <p aria-hidden className="w-11 shrink-0 text-center">
+          <span className="font-display block text-[1.625rem] leading-none tabular-nums">{Number(entry.date.slice(8, 10))}</span>
+          <span className="mt-1 block font-mono text-[11px] text-subtle uppercase">{weekdayShort(entry.date)}</span>
+        </p>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-subtle">
-            <time dateTime={entry.date}>{formatEntryDate(entry.date)}</time>
+            <time dateTime={entry.date} className="sr-only sm:not-sr-only">
+              {formatEntryDate(entry.date)}
+            </time>
             {editing && <span className="ml-2 font-semibold text-brand-strong">Editing</span>}
           </p>
-          <p className="mt-0.5 font-medium break-words text-ink">{entry.organization}</p>
+          <p className="font-medium break-words text-ink">{entry.organization}</p>
           <p className="text-sm break-words text-muted">{entry.activity}</p>
           {entry.notes && (
             <p className="mt-1.5 text-sm break-words whitespace-pre-line text-muted/90">{entry.notes}</p>
           )}
         </div>
-        <p className="shrink-0 rounded-lg border border-line-strong bg-surface-muted px-2.5 py-1 font-mono text-sm font-medium text-ink tabular-nums">
-          {formatHours(entry.hours)} h
+        <p className="shrink-0 pt-0.5 font-mono text-lg font-medium text-ink tabular-nums">
+          {formatHours(entry.hours)}
+          <span className="ml-1 text-sm text-subtle">h</span>
         </p>
       </div>
 
       {confirming ? (
-        <div role="group" aria-label={`Delete ${label}?`} className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-muted p-3 text-sm">
+        <div role="group" aria-label={`Delete ${label}?`} className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-raised p-3 text-sm shadow-[inset_0_0_0_1px_var(--line)] sm:ml-15">
           <span className="mr-auto text-ink">Delete this entry? This can&apos;t be undone.</span>
           <button type="button" onClick={onDelete} className={`${button.danger} ${size.sm}`}>
             Delete
@@ -170,7 +190,7 @@ function EntryRow({
           </button>
         </div>
       ) : (
-        <div className="-my-1 mt-1 flex gap-2 text-sm">
+        <div className="-my-1 mt-1 flex gap-2 text-sm sm:ml-15">
           <button
             type="button"
             onClick={onEdit}
@@ -193,4 +213,10 @@ function EntryRow({
       )}
     </li>
   );
+}
+
+/** "Sat" for "2026-11-21" (a calendar date, so no time zone is involved). */
+function weekdayShort(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
 }

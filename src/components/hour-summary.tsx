@@ -17,7 +17,10 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-/** Month, year and all-time totals, plus the personal goal. */
+/**
+ * The summary card: the goal as a progress ring (or, without a goal, the total
+ * logged and a way to set one), then month, year and all-time totals.
+ */
 export function HourSummary({
   totals,
   today,
@@ -32,31 +35,54 @@ export function HourSummary({
   const month = MONTHS[Number(today.slice(5, 7)) - 1];
   const year = today.slice(0, 4);
   return (
-    <section aria-labelledby="totals-heading" className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <section aria-labelledby="totals-heading" className="panel rounded-[1.5rem] p-5 shadow-float sm:p-6">
       <h2 id="totals-heading" className="sr-only">
         Your totals
       </h2>
-      <dl className="grid grid-cols-3 gap-3">
-        <Stat label={`${month}`} hours={totals.month} />
+      <GoalCard goal={goal} totals={totals} onSave={onSaveGoal} />
+      <dl className="mt-6 grid grid-cols-3 border-t border-line pt-5 text-center">
+        <Stat label={month} hours={totals.month} />
         <Stat label={year} hours={totals.year} />
         <Stat label="All time" hours={totals.all} />
       </dl>
-      <GoalCard goal={goal} totals={totals} onSave={onSaveGoal} />
     </section>
   );
 }
 
 function Stat({ label, hours }: { label: string; hours: number }) {
   return (
-    <div className="min-w-0 rounded-card border border-line bg-surface p-3.5 shadow-card sm:p-5">
-      <dt className="label-mono truncate text-subtle">{label}</dt>
-      {/* On phones the unit sits under the number, so all three cards line up. */}
-      <dd className="mt-2 flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-1">
-        <span className="text-2xl font-bold tracking-[-0.02em] break-all text-ink tabular-nums sm:text-4xl">
-          {formatHours(hours)}
-        </span>
-        <span className="text-sm text-muted">{hours === 1 ? "hour" : "hours"}</span>
+    <div className="flex min-w-0 flex-col-reverse px-1">
+      <dt className="mt-1.5 truncate text-xs text-subtle">{label}</dt>
+      <dd className="font-mono text-xl font-medium break-all text-ink tabular-nums sm:text-2xl">
+        {formatHours(hours)}
+        <span className="sr-only"> {hours === 1 ? "hour" : "hours"}</span>
       </dd>
+    </div>
+  );
+}
+
+/** The progress ring: a full circle is the goal. */
+function Ring({ percent, reached, children }: { percent: number; reached: boolean; children: React.ReactNode }) {
+  const circumference = 2 * Math.PI * 52;
+  return (
+    <div className="relative mx-auto size-52">
+      <svg viewBox="0 0 120 120" aria-hidden className="size-full -rotate-90">
+        <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-hover)" strokeWidth="9" />
+        {percent > 0 && (
+          <circle
+            cx="60"
+            cy="60"
+            r="52"
+            fill="none"
+            stroke={reached ? "var(--success)" : "var(--brand)"}
+            strokeWidth="9"
+            strokeLinecap="round"
+            strokeDasharray={`${(Math.min(percent, 100) / 100) * circumference} ${circumference}`}
+            className="transition-[stroke-dasharray] duration-700 ease-(--ease-out-strong) motion-reduce:transition-none"
+          />
+        )}
+      </svg>
+      <div className="absolute inset-0 grid place-content-center px-6 text-center">{children}</div>
     </div>
   );
 }
@@ -88,7 +114,7 @@ function GoalCard({
   }
 
   return (
-    <div className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
+    <div>
       <div className="flex items-start justify-between gap-3">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Target aria-hidden className={`size-4 shrink-0 ${progress?.reached ? "text-success" : "text-muted"}`} />
@@ -118,16 +144,14 @@ function GoalCard({
             aria-valuemax={100}
             aria-valuenow={progress.percent}
             aria-valuetext={`${formatHours(progress.logged)} of ${formatHours(progress.goal.hours)} hours`}
-            className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-muted"
+            className="mt-4"
           >
-            <div
-              className={`h-full rounded-full transition-[width] duration-500 ease-(--ease-out-strong) motion-reduce:transition-none ${
-                progress.reached ? "bg-success" : "bg-brand"
-              }`}
-              style={{ width: `${progress.percent}%` }}
-            />
+            <Ring percent={progress.percent} reached={progress.reached}>
+              <span className="font-display text-[3.25rem] leading-none tabular-nums">{formatHours(progress.logged)}</span>
+              <span className="mt-2 text-sm text-muted">of {formatHours(progress.goal.hours)} hours</span>
+            </Ring>
           </div>
-          <p className="mt-3 text-sm text-muted">
+          <p className="mt-4 text-center text-sm text-muted">
             <span className="font-medium text-ink tabular-nums">
               {formatHours(progress.logged)} of {formatHours(progress.goal.hours)} hours
             </span>{" "}
@@ -139,7 +163,7 @@ function GoalCard({
             )}
           </p>
           {confirmRemove && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-muted p-3 text-sm">
+            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-raised p-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
               <span className="mr-auto text-ink">Remove your goal? Your entries stay.</span>
               <button
                 type="button"
@@ -159,13 +183,21 @@ function GoalCard({
         </>
       ) : (
         <>
-          <p className="mt-2 text-sm text-muted">
+          <div className="mt-4">
+            <Ring percent={0} reached={false}>
+              <span className="font-display text-[3.25rem] leading-none tabular-nums">{formatHours(totals.all)}</span>
+              <span className="mt-2 text-sm text-muted">{totals.all === 1 ? "hour" : "hours"} logged</span>
+            </Ring>
+          </div>
+          <p className="mt-4 text-center text-sm text-muted">
             Set a target, like your school&apos;s or club&apos;s service-hour requirement, to see your progress.
           </p>
-          <button type="button" onClick={() => setEditing(true)} className={`${button.secondary} ${size.sm} mt-4`}>
-            <Target aria-hidden className="size-4" />
-            Set a goal
-          </button>
+          <div className="mt-4 flex justify-center">
+            <button type="button" onClick={() => setEditing(true)} className={`${button.secondary} ${size.sm}`}>
+              <Target aria-hidden className="size-4" />
+              Set a goal
+            </button>
+          </div>
         </>
       )}
     </div>
@@ -197,7 +229,7 @@ function GoalForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
+    <form onSubmit={submit} noValidate>
       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
         <Target aria-hidden className="size-4 text-muted" />
         {goal ? "Edit your goal" : "Set a goal"}

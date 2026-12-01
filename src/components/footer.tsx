@@ -8,8 +8,8 @@ import { formatLongDate } from "@/lib/time";
 export function Footer() {
   const verified = catalogLastVerified();
   return (
-    <footer className="mt-24 border-t border-line bg-surface/40">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-16">
+    <footer className="mt-24 border-t border-line bg-raised/60">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-16">
         <Reveal>
           <Logo />
           <p className="mt-3 max-w-xs text-sm text-muted">{site.tagline}, for students in {site.region}.</p>
@@ -29,7 +29,7 @@ export function Footer() {
           </nav>
         </Reveal>
         <Reveal index={1}>
-          <h2 className="label-mono text-subtle">About these listings</h2>
+          <h2 className="text-sm font-semibold text-ink">About these listings</h2>
           <div className="mt-3 space-y-2.5 text-sm leading-relaxed text-subtle">
             <p>
               Distances are approximate straight-line miles from the center of your ZIP code, not

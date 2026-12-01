@@ -3,7 +3,7 @@
 import { SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { CategoryChips, FilterSelects } from "@/components/filter-bar";
-import { button } from "@/components/ui";
+import { button, chip } from "@/components/ui";
 import type { CategoryFacet, FilterPatch, Filters, RadiusChoice } from "@/lib/filters";
 
 const SHEET_ZIP_HINT_ID = "sheet-zip-hint";
@@ -71,9 +71,7 @@ export function FilterSheet({
         type="button"
         onClick={open}
         aria-haspopup="dialog"
-        className={`${button.secondary} relative h-12 shrink-0 px-4 ${
-          activeCount ? "border-brand/60 text-brand-strong" : ""
-        } ${className}`}
+        className={`${chip(activeCount > 0)} ${className}`}
       >
         <SlidersHorizontal aria-hidden className="size-4" />
         Filters
@@ -102,10 +100,12 @@ export function FilterSheet({
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
-        className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-3xl border-t border-line-strong bg-surface p-0 text-ink shadow-card translate-y-full transition-[translate,display,overlay] transition-discrete duration-300 ease-(--ease-out-strong) backdrop:bg-black/60 backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:flex-col open:backdrop:opacity-100 starting:open:translate-y-full starting:open:backdrop:opacity-0 motion-reduce:transition-none motion-reduce:backdrop:transition-none"
+        className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-[1.75rem] border-t border-line-strong bg-surface-lift p-0 text-ink shadow-float translate-y-full transition-[translate,display,overlay] transition-discrete duration-300 ease-(--ease-out-strong) backdrop:bg-black/60 backdrop:opacity-0 backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-300 open:flex open:translate-y-0 open:flex-col open:backdrop:opacity-100 starting:open:translate-y-full starting:open:backdrop:opacity-0 motion-reduce:transition-none motion-reduce:backdrop:transition-none"
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-3">
-          <h2 id="filter-sheet-title" className="text-lg font-semibold tracking-tight">
+        {/* A grabber, as on native sheets: it says "this came up from below". */}
+        <span aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-control" />
+        <div className="flex items-center justify-between border-b border-line px-5 pt-1 pb-3">
+          <h2 id="filter-sheet-title" className="font-display text-xl">
             Filters
           </h2>
           <button
