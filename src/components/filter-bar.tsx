@@ -1,9 +1,9 @@
 "use client";
 
-import { BadgeCheck, X } from "lucide-react";
+import { ArrowDownUp, BadgeCheck, CalendarDays, MapPin, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Select } from "@/components/select";
-import { chip, textLink } from "@/components/ui";
+import { chip, pill, textLink } from "@/components/ui";
 import {
   AGE_OPTIONS,
   RADIUS_OPTIONS,
@@ -25,7 +25,7 @@ import {
 // Every change goes straight to the URL (see Explorer), so the controls, the
 // active-filter chips and the results always agree.
 
-/** Distance, type, date, age and sort. */
+/** Date, distance, age, type and sort: pills in the desktop toolbar, labeled fields in the sheet. */
 export function FilterSelects({
   filters,
   hasLocation,
@@ -34,6 +34,7 @@ export function FilterSelects({
   onChange,
   zipHintId,
   showLabels = false,
+  variant = "field",
   className = "",
 }: {
   filters: Filters;
@@ -49,57 +50,68 @@ export function FilterSelects({
   /** Id of visible text explaining why distance and sort need a ZIP code, while they do. */
   zipHintId?: string;
   showLabels?: boolean;
+  variant?: "field" | "pill";
   className?: string;
 }) {
+  const isPill = variant === "pill";
   const needsZip = hasLocation ? undefined : "Enter a ZIP code to use this";
   // `title` never shows on touch screens, so the distance controls also point
   // at visible text explaining that they need a ZIP code.
   const zipHint = hasLocation ? undefined : zipHintId;
 
+  const distance = (
+    <Select
+      label="Distance"
+      value={filters.radius === null ? "any" : String(filters.radius)}
+      disabled={!hasLocation}
+      active={isFilterSet(filters, "radius")}
+      title={needsZip}
+      describedBy={zipHint}
+      showLabel={showLabels}
+      variant={variant}
+      icon={MapPin}
+      onChange={(v) => onChange({ radius: v === "any" ? null : Number(v) })}
+      options={
+        hasLocation && radiusChoices
+          ? // Only distances with something to show, with counts; "Any distance" always.
+            radiusChoices.map((c) =>
+              c.radius === null
+                ? { value: "any", label: `Any distance (${c.count})` }
+                : { value: String(c.radius), label: `Within ${c.radius} mi (${c.count})` },
+            )
+          : [...RADIUS_OPTIONS.map((r) => ({ value: String(r), label: `Within ${r} mi` })), { value: "any", label: "Any distance" }]
+      }
+    />
+  );
+
   return (
     <div className={className}>
+      <DateFilter filters={filters} today={today} onChange={onChange} showLabel={showLabels} pillStyle={isPill} />
+      {distance}
       <Select
-        label="Distance"
-        value={filters.radius === null ? "any" : String(filters.radius)}
-        disabled={!hasLocation}
-        active={isFilterSet(filters, "radius")}
-        title={needsZip}
-        describedBy={zipHint}
+        label="Your age"
+        value={filters.age === null ? "" : String(filters.age)}
+        active={isFilterSet(filters, "age")}
         showLabel={showLabels}
-        onChange={(v) => onChange({ radius: v === "any" ? null : Number(v) })}
-        options={
-          hasLocation && radiusChoices
-            ? // Only distances with something to show, with counts; "Any distance" always.
-              radiusChoices.map((c) =>
-                c.radius === null
-                  ? { value: "any", label: `Any distance (${c.count})` }
-                  : { value: String(c.radius), label: `Within ${c.radius} mi (${c.count})` },
-              )
-            : [...RADIUS_OPTIONS.map((r) => ({ value: String(r), label: `Within ${r} mi` })), { value: "any", label: "Any distance" }]
-        }
+        variant={variant}
+        icon={UserRound}
+        onChange={(v) => onChange({ age: v ? Number(v) : null })}
+        options={[
+          { value: "", label: "Any age" },
+          ...AGE_OPTIONS.map((a) => ({ value: String(a), label: a === 18 ? "I'm 18+" : `I'm ${a}` })),
+        ]}
       />
       <Select
         label="Type of opportunity"
         value={filters.type}
         active={isFilterSet(filters, "type")}
         showLabel={showLabels}
+        variant={variant}
         // Ongoing roles have no date, so a date filter would only linger unseen.
         onChange={(v) =>
           onChange(v === "ongoing" ? { type: "ongoing", when: "any", date: null } : { type: v as OpportunityType })
         }
         options={TYPE_OPTIONS.map((t) => ({ value: t.id, label: t.label }))}
-      />
-      <DateFilter filters={filters} today={today} onChange={onChange} showLabel={showLabels} />
-      <Select
-        label="Your age"
-        value={filters.age === null ? "" : String(filters.age)}
-        active={isFilterSet(filters, "age")}
-        showLabel={showLabels}
-        onChange={(v) => onChange({ age: v ? Number(v) : null })}
-        options={[
-          { value: "", label: "Any age" },
-          ...AGE_OPTIONS.map((a) => ({ value: String(a), label: a === 18 ? "I'm 18+" : `I'm ${a}` })),
-        ]}
       />
       <Select
         label="Sort by"
@@ -109,6 +121,8 @@ export function FilterSelects({
         title={needsZip}
         describedBy={zipHint}
         showLabel={showLabels}
+        variant={variant}
+        icon={ArrowDownUp}
         onChange={(v) => onChange({ sort: v === "nearest" ? "nearest" : "soonest" })}
         options={[
           { value: "soonest", label: "Soonest first" },
@@ -129,11 +143,13 @@ function DateFilter({
   today,
   onChange,
   showLabel,
+  pillStyle,
 }: {
   filters: Filters;
   today: string | null;
   onChange: (patch: FilterPatch) => void;
   showLabel: boolean;
+  pillStyle: boolean;
 }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -162,6 +178,8 @@ function DateFilter({
         active={isFilterSet(filters, "when")}
         title={ongoing ? "Ongoing roles aren't tied to a date" : undefined}
         showLabel={showLabel}
+        variant={pillStyle ? "pill" : "field"}
+        icon={CalendarDays}
         onChange={(v) => (v === "pick" ? setPicking(true) : onChange({ when: v as When, date: null }))}
         options={[...WHEN_OPTIONS.map((w) => ({ value: w.id, label: w.label })), { value: "pick", label: "Pick a date…" }]}
       />
@@ -169,7 +187,7 @@ function DateFilter({
   }
   const highlighted = filters.date !== null;
   return (
-    <div className="block">
+    <div className={pillStyle ? "inline-block" : "block"}>
       <label htmlFor={id} className={showLabel ? "label-mono mb-1.5 block text-subtle" : "sr-only"}>
         Date
       </label>
@@ -186,9 +204,13 @@ function DateFilter({
             setPicking(false);
             onChange({ date: parseDateKey(e.target.value), when: "any" });
           }}
-          className={`h-11 w-full min-w-0 rounded-xl border px-3 text-base font-medium [color-scheme:dark] sm:h-10 sm:text-sm ${
-            highlighted ? "border-brand/60 bg-brand-soft text-brand-strong" : "border-line-control bg-surface-muted text-ink"
-          }`}
+          className={
+            pillStyle
+              ? `${pill(highlighted)} min-w-0 px-4 [color-scheme:dark]`
+              : `h-11 w-full min-w-0 rounded-xl border px-3 text-base font-medium [color-scheme:dark] sm:h-10 sm:text-sm ${
+                  highlighted ? "border-brand/60 bg-brand-soft text-brand-strong" : "border-line-control bg-surface-muted text-ink"
+                }`
+          }
         />
         <button
           type="button"
@@ -197,7 +219,11 @@ function DateFilter({
             setPicking(false);
             onChange({ date: null, when: "any" });
           }}
-          className="press grid size-11 shrink-0 place-items-center rounded-xl border border-line-control bg-surface-muted text-muted hover:text-ink sm:size-10"
+          className={
+            pillStyle
+              ? "press grid size-9 shrink-0 place-items-center rounded-full border border-line-strong bg-raised text-muted hover:text-ink"
+              : "press grid size-11 shrink-0 place-items-center rounded-xl border border-line-control bg-surface-muted text-muted hover:text-ink sm:size-10"
+          }
         >
           <X aria-hidden className="size-4" />
         </button>

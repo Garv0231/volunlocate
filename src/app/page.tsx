@@ -1,6 +1,8 @@
+import { MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Explorer } from "@/components/explorer";
+import { NextUp, NextUpSkeleton } from "@/components/next-up";
 import { RiseText } from "@/components/rise-text";
 import { ExplorerSkeleton } from "@/components/skeletons";
 import { site } from "@/config/site";
@@ -16,27 +18,36 @@ export default function Home() {
   return (
     <div className="relative isolate">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd(siteUrl())) }} />
-      {/* One faint blue glow behind the introduction; nothing else is decorative. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(55%_100%_at_12%_0%,color-mix(in_srgb,var(--brand)_12%,transparent),transparent_72%)]"
-      />
+      {/* The brand texture: faint contour lines behind the introduction, fading into
+          the page, with a low blue light from the top left. Decorative only. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] overflow-hidden">
+        <div className="contours absolute inset-0 text-brand/[0.16] [mask-position:30%_35%]" />
+        <div className="absolute inset-0 bg-[radial-gradient(60%_90%_at_10%_0%,color-mix(in_srgb,var(--brand)_10%,transparent),transparent_70%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-48 bg-linear-to-b from-transparent to-bg" />
+      </div>
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* On wide screens the subtitle sits beside the headline, so results start sooner. */}
-        <section className="pt-8 pb-6 sm:pt-12 md:pb-8 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-end lg:gap-12">
+        {/* On wide screens "Next up" sits beside the headline, so the page proves itself at once. */}
+        <section className="grid gap-6 pt-8 pb-5 sm:pt-14 md:pb-7 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-end lg:gap-14">
           <div>
-            <p className="label-mono rise text-brand-strong">{site.region}</p>
-            <h1 className="mt-3 max-w-3xl text-[2rem] leading-[1.08] font-bold tracking-[-0.03em] text-balance text-ink sm:text-5xl lg:text-[3.5rem]">
+            <p className="rise inline-flex items-center gap-2 text-sm font-medium text-muted">
+              <MapPin aria-hidden className="size-4 text-brand-strong" />
+              {site.region}
+            </p>
+            <h1 className="font-display mt-3 max-w-3xl text-[2.5rem] leading-[0.98] text-balance text-ink sm:text-6xl lg:text-[4.25rem]">
               <RiseText text="Find ways to give back, close to home." />
             </h1>
+            <p
+              className="rise mt-4 max-w-xl text-base text-pretty text-muted sm:mt-5 sm:text-lg"
+              style={{ "--i": 5 } as React.CSSProperties}
+            >
+              Upcoming volunteer opportunities for students, in date order, with distances from your ZIP code.
+            </p>
           </div>
-          <p
-            className="rise mt-3 max-w-xl text-base text-pretty text-muted sm:mt-4 sm:text-lg lg:mt-0 lg:pb-1.5"
-            style={{ "--i": 5 } as React.CSSProperties}
-          >
-            Browse upcoming volunteer opportunities for students, sorted by date and distance from
-            your ZIP code.
-          </p>
+          <div className="rise hidden lg:block" style={{ "--i": 6 } as React.CSSProperties}>
+            <Suspense fallback={<NextUpSkeleton />}>
+              <NextUp />
+            </Suspense>
+          </div>
         </section>
         <Suspense fallback={<ExplorerSkeleton />}>
           <Explorer />

@@ -12,10 +12,13 @@ const COMMIT_DELAY_MS = 250;
 export function KeywordSearch({
   query,
   onCommit,
+  bare = false,
   className = "",
 }: {
   query: string;
   onCommit: (value: string) => void;
+  /** Inside the search bar: no field border or fill of its own. */
+  bare?: boolean;
   /** Sizes the field: its height and width come from the layout it's placed in. */
   className?: string;
 }) {
@@ -51,10 +54,14 @@ export function KeywordSearch({
       <input
         id="keyword"
         type="search"
-        placeholder="Search by keyword"
+        placeholder={bare ? "Search tree planting, food pantry…" : "Search by keyword"}
         value={value}
         onChange={(e) => handleChange(e.target.value)}
-        className={`${field} pr-4 pl-10 ${className}`}
+        className={
+          bare
+            ? `h-12 w-full rounded-full bg-transparent pr-4 pl-10 text-base text-ink placeholder:text-subtle sm:text-[0.9375rem] ${className}`
+            : `${field} pr-4 pl-10 ${className}`
+        }
       />
     </div>
   );

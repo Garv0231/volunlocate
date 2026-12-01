@@ -1,6 +1,7 @@
 "use client";
 
-import { SearchX } from "lucide-react";
+import { Repeat, SearchX } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { EmptyState } from "@/components/empty-state";
@@ -29,6 +30,8 @@ import {
   radiusChoices as distanceChoices,
   type FilterPatch,
 } from "@/lib/filters";
+import { groupByDay, type DayGroup } from "@/lib/day-groups";
+import { isCurrent } from "@/lib/opportunities";
 import { paginate } from "@/lib/pagination";
 import { dateKey } from "@/lib/time";
 import { lookupZip } from "@/lib/zip";
@@ -67,6 +70,22 @@ export function Explorer() {
   );
   // Filters run over the whole catalog; only the matching results are paged.
   const page = results ? paginate(results, filters.page, site.pageSize) : null;
+  // In date order (anything but "Nearest first" with a ZIP code), results sit under
+  // day headings. Each heading counts that day's results across every page.
+  const byDay = !(filters.sort === "nearest" && origin);
+  const dayCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (now && results && byDay) {
+      for (const g of groupByDay(results, (r) => r.event, now, site.timeZone)) counts.set(g.key, g.items.length);
+    }
+    return counts;
+  }, [now, results, byDay]);
+  // The proof line under the search bar: what's listed right now, from how many organizations.
+  const coverage = useMemo(() => {
+    if (!now) return null;
+    const current = getEvents().filter((e) => isCurrent(e, now));
+    return { listings: current.length, organizations: new Set(current.map((e) => e.organizer)).size };
+  }, [now]);
 
   // Filters live in the URL so searches can be shared and survive reloads.
   // replaceState updates useSearchParams without a server round trip. Patches
@@ -95,44 +114,36 @@ export function Explorer() {
 
   return (
     <div>
-      {/* The search panel: one slate surface holding the ZIP code, keyword, filters
-          and categories, so the controls read as a single tool. ZIP code and keyword
-          sit side by side from tablet width; on phones the keyword shares a row with
-          the button that opens the filter sheet. */}
-      <div className="panel p-3 sm:p-4 md:p-5">
-        <div className="grid gap-x-3 gap-y-1 md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-          <div>
-            <ZipSearch key={filters.zip} zip={filters.zip} onChange={(zip) => updateFilters({ zip })} />
-            {filters.zip && !origin && (
-              <p className="-mt-1 mb-1 text-sm text-warn">
-                We couldn&apos;t find ZIP {filters.zip}, so distances aren&apos;t shown.
-              </p>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <div className="min-w-0 flex-1">
-              {/* Matches the ZIP box's height from tablet width, where they share a row. */}
-              <KeywordSearch
-                query={filters.query}
-                onCommit={(query) => updateFilters({ query })}
-                className="h-12 md:h-[3.875rem] md:rounded-2xl"
-              />
-            </div>
-            <FilterSheet
-              filters={filters}
-              hasLocation={origin !== null}
-              facets={facets}
-              radiusChoices={radiusChoices}
-              today={today}
-              resultCount={results?.length ?? null}
-              activeCount={sheetActiveCount}
-              onChange={updateFilters}
-              onReset={resetSheetFilters}
-              className="md:hidden"
-            />
-          </div>
-        </div>
+      {/* Search: ZIP code and keyword share one bar. Below it, the filters: pills in a
+          toolbar from tablet width; on phones a "Filters" button opens the sheet, beside
+          the scrolling row of categories. */}
+      <div className="lg:max-w-[46rem]">
+        <ZipSearch
+          key={filters.zip}
+          zip={filters.zip}
+          onChange={(zip) => updateFilters({ zip })}
+          keyword={<KeywordSearch query={filters.query} onCommit={(query) => updateFilters({ query })} bare />}
+        />
+        {filters.zip && !origin && (
+          <p className="-mt-1 mb-1 px-1 text-sm text-warn">
+            We couldn&apos;t find ZIP {filters.zip}, so distances aren&apos;t shown.
+          </p>
+        )}
+        {coverage && (
+          <p className="mt-1 px-1 text-xs leading-relaxed text-subtle">
+            <span aria-hidden className="mr-2 inline-block size-1.5 rounded-full bg-success align-middle shadow-[0_0_0_4px_rgb(74_222_128/0.12)]" />
+            <span className="font-mono">
+              {coverage.listings} opportunities · {coverage.organizations} local organizations · checked daily against
+              official websites
+            </span>{" "}
+            <Link href="/about" className="ml-1 font-medium whitespace-nowrap text-brand-strong underline-offset-4 hover:underline">
+              How we check
+            </Link>
+          </p>
+        )}
+      </div>
 
+      <div className="mt-6 border-y border-line py-3 md:mt-8">
         {/* From tablet width the filters stay on the page; phones use the sheet. */}
         <FilterSelects
           filters={filters}
@@ -141,18 +152,33 @@ export function Explorer() {
           today={today}
           onChange={updateFilters}
           zipHintId={filters.zip ? undefined : ZIP_HINT_ID}
-          className="mt-2 hidden gap-2 md:flex md:flex-wrap lg:grid lg:grid-cols-5"
+          variant="pill"
+          className="mb-3 hidden flex-wrap items-center gap-2 md:flex [&>*:last-child]:ml-auto"
         />
-        <CategoryChips
-          facets={facets}
-          hours={hoursFacet}
-          onChange={updateFilters}
-          className="-mx-3 mt-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:px-4 md:mx-0 md:mt-4 md:flex-wrap md:overflow-visible md:px-0 md:pb-0"
-        />
+        <div className="flex items-center gap-2">
+          <FilterSheet
+            filters={filters}
+            hasLocation={origin !== null}
+            facets={facets}
+            radiusChoices={radiusChoices}
+            today={today}
+            resultCount={results?.length ?? null}
+            activeCount={sheetActiveCount}
+            onChange={updateFilters}
+            onReset={resetSheetFilters}
+            className="md:hidden"
+          />
+          <CategoryChips
+            facets={facets}
+            hours={hoursFacet}
+            onChange={updateFilters}
+            className="-mr-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pr-4 sm:-mr-6 sm:pr-6 md:mr-0 md:flex-wrap md:overflow-visible md:pr-0"
+          />
+        </div>
         <ActiveFilters filters={filters} onChange={updateFilters} onReset={resetFilters} className="mt-3" />
       </div>
 
-      <section aria-labelledby="results-heading" className="mt-6 border-t border-line pt-5 md:mt-8 md:pt-6">
+      <section aria-labelledby="results-heading" className="pt-5 md:pt-6">
         {results === null || page === null || now === null ? (
           <ResultsSkeleton />
         ) : (
@@ -206,13 +232,25 @@ export function Explorer() {
 
             {results.length > 0 ? (
               <>
-                <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-                  {page.items.map(({ event, distance }, i) => (
-                    <Reveal as="li" when="always" index={(i % 3) + Math.floor(i / 3)} key={event.id} className="flex">
-                      <EventCard event={event} distance={distance} href={detailHref(event.id)} now={now} />
-                    </Reveal>
-                  ))}
-                </ul>
+                {byDay ? (
+                  groupByDay(page.items, (r) => r.event, now, site.timeZone).map((group) => (
+                    <DaySection key={group.key} group={group} total={dayCounts.get(group.key) ?? group.items.length}>
+                      {group.items.map(({ event, distance }, i) => (
+                        <Reveal as="li" when="always" index={(i % 3) + Math.floor(i / 3)} key={event.id} className="flex">
+                          <EventCard event={event} distance={distance} href={detailHref(event.id)} now={now} underDay headingLevel={4} />
+                        </Reveal>
+                      ))}
+                    </DaySection>
+                  ))
+                ) : (
+                  <ul className={`mt-5 ${RESULT_GRID}`}>
+                    {page.items.map(({ event, distance }, i) => (
+                      <Reveal as="li" when="always" index={(i % 3) + Math.floor(i / 3)} key={event.id} className="flex">
+                        <EventCard event={event} distance={distance} href={detailHref(event.id)} now={now} />
+                      </Reveal>
+                    ))}
+                  </ul>
+                )}
                 <Pagination page={page} onPageChange={goToPage} />
               </>
             ) : (
@@ -244,5 +282,58 @@ export function Explorer() {
         )}
       </section>
     </div>
+  );
+}
+
+const RESULT_GRID = "grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3";
+
+/**
+ * One day of results under its heading, with a large date marker in the margin
+ * from tablet width; ongoing roles get their own section at the end. `total` is
+ * the day's count across every page, so a day split by paging still reads right.
+ */
+export function DaySection<T>({
+  group,
+  total,
+  children,
+}: {
+  group: DayGroup<T>;
+  total: number;
+  children: React.ReactNode;
+}) {
+  const id = `day-${group.key}`;
+  const count = `${total} ${total === 1 ? "opportunity" : "opportunities"}`;
+  return (
+    <section aria-labelledby={id} className="mt-8 grid gap-x-6 first-of-type:mt-6 md:grid-cols-[4.5rem_minmax(0,1fr)]">
+      <div aria-hidden className="sticky top-24 hidden self-start md:block">
+        {group.kind === "day" ? (
+          <>
+            <p className="label-mono text-brand-strong">{group.heading.weekday}</p>
+            <p className="font-display mt-1 text-[2.75rem] leading-none tabular-nums">{group.heading.day}</p>
+            <p className="label-mono mt-1.5 text-subtle">{group.heading.month}</p>
+          </>
+        ) : (
+          <span className="grid size-12 place-items-center rounded-2xl bg-raised text-muted shadow-[inset_0_0_0_1px_var(--line)]">
+            <Repeat className="size-5" />
+          </span>
+        )}
+      </div>
+      <div className="min-w-0">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-3 sm:mb-5">
+          <h3 id={id} className="font-display text-xl text-ink sm:text-[1.375rem]">
+            {group.kind === "day" ? group.heading.title : "Ongoing roles"}
+            {group.kind === "day" && !/\d/.test(group.heading.title) && (
+              <span className="ml-2 font-sans text-base font-normal tracking-normal text-subtle">
+                {group.heading.month} {group.heading.day}
+              </span>
+            )}
+          </h3>
+          <p className="text-sm text-subtle">
+            {group.kind === "ongoing" ? `Not tied to a date · ${count}` : count}
+          </p>
+        </div>
+        <ul className={RESULT_GRID}>{children}</ul>
+      </div>
+    </section>
   );
 }

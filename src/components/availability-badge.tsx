@@ -12,8 +12,28 @@ const STYLES: Record<AvailabilityStatus, { icon: typeof CircleCheck; className: 
   unverified: { icon: CircleHelp, className: "bg-surface-muted text-muted" },
 };
 
-export function AvailabilityBadge({ view }: { view: Pick<AvailabilityView, "status" | "label"> }) {
+/**
+ * The openings status. On cards (`quiet`), "Openings not confirmed", which applies
+ * to most listings, is shown as plain gray text with its icon rather than a chip:
+ * it's still on every card it applies to, but the confirmed states, which keep
+ * their colored chips, are what stand out.
+ */
+export function AvailabilityBadge({
+  view,
+  quiet = false,
+}: {
+  view: Pick<AvailabilityView, "status" | "label">;
+  quiet?: boolean;
+}) {
   const { icon: Icon, className } = STYLES[view.status];
+  if (quiet && view.status === "unverified") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-subtle">
+        <Icon aria-hidden className="size-3.5" />
+        {view.label}
+      </span>
+    );
+  }
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${className}`}>
       <Icon aria-hidden className="size-3.5" />
