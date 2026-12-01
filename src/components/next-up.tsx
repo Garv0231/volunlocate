@@ -9,7 +9,7 @@ import { useNow } from "@/hooks/use-now";
 import { groupByDay } from "@/lib/day-groups";
 import { getEvents } from "@/lib/events";
 import { compareByDate, isCurrent } from "@/lib/opportunities";
-import { formatTimeRange } from "@/lib/time";
+import { dateKey, formatTimeRange } from "@/lib/time";
 import type { DatedOpportunity } from "@/lib/types";
 
 /**
@@ -32,7 +32,8 @@ export function NextUp() {
   if (!day) return null;
 
   const events = day.items;
-  const confirmed = events.filter((e) => e.timeConfirmed);
+  // Only events starting that day: one already under way started on an earlier day.
+  const confirmed = events.filter((e) => e.timeConfirmed && dateKey(new Date(e.startsAt), e.timeZone) === day.key);
   // Times on the clock, e.g. "9:00 AM", for the earliest announced start.
   const firstStart = confirmed.length
     ? formatTimeRange(new Date(confirmed.map((e) => e.startsAt).sort()[0]), null, site.timeZone)
