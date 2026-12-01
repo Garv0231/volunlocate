@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { BackToTop } from "@/components/back-to-top";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { SaveWarning } from "@/components/save-warning";
+import { TabBar } from "@/components/tab-bar";
 import { site } from "@/config/site";
 import { googleSiteVerification, siteUrl } from "@/config/site-url";
 import "./globals.css";
@@ -16,6 +17,15 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+// The display face, for headings, day markers and big numbers only (the
+// font-display utility). Variable weight plus optical size, so large headings
+// tighten up on their own.
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  axes: ["opsz"],
 });
 
 // Set GOOGLE_SITE_VERIFICATION where the site is built to add Search Console's
@@ -51,7 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
         {/* Keyboard users can jump past the header to the page's content. */}
@@ -63,11 +73,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <Header />
         <SaveWarning />
-        <main id="main" tabIndex={-1} className="flex-1 outline-none">
+        {/* overflow-x-clip: full-bleed bands (a listing's photo backdrop) never widen
+            the page, without making main a scroll container (sticky still works). */}
+        <main id="main" tabIndex={-1} className="flex-1 overflow-x-clip outline-none">
           {children}
         </main>
         <Footer />
         <BackToTop />
+        <TabBar />
       </body>
     </html>
   );

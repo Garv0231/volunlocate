@@ -6,7 +6,7 @@ import { showBackToTop } from "@/lib/navigation";
 
 // A small arrow in the bottom-right corner that returns to the top of whatever page
 // you're on. It appears only after you've scrolled well down. On phones and tablets it
-// sits above the listing pages' sticky sign-up bar.
+// sits above the listing pages' sticky sign-up bar, and on phones above the tab bar too.
 export function BackToTop() {
   const [visible, setVisible] = useState(false);
 
@@ -40,7 +40,7 @@ export function BackToTop() {
         // in the header rather than losing it.
         document.querySelector<HTMLElement>("header a")?.focus({ preventScroll: true });
       }}
-      className="press rise fixed right-4 bottom-24 z-30 grid size-11 place-items-center rounded-full border border-line-strong bg-surface/90 text-ink shadow-card backdrop-blur-md hover:border-brand/60 hover:text-brand-strong sm:right-6 lg:bottom-8"
+      className="press rise fixed right-4 bottom-[calc(var(--tabbar-h)+5.5rem)] z-30 grid size-11 place-items-center rounded-full bg-surface-hover/90 text-ink shadow-float backdrop-blur-md hover:text-brand-strong sm:right-6 lg:bottom-8"
     >
       <ArrowUp aria-hidden className="size-5" />
     </button>

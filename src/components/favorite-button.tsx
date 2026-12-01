@@ -40,7 +40,7 @@ export function FavoriteButton({
         type="button"
         onClick={onClick}
         aria-pressed={saved}
-        className={`${button.secondary} h-12 w-full ${saved ? "border-brand/50 bg-brand-soft text-brand-strong hover:bg-brand-soft" : ""}`}
+        className={`${button.secondary} h-12 w-full ${saved ? "bg-brand-soft text-brand-strong shadow-[inset_0_0_0_1px_rgb(61_139_255/0.5)] hover:bg-brand-soft" : ""}`}
       >
         {heart}
         {saved ? "Saved" : "Save for later"}
@@ -56,10 +56,9 @@ export function FavoriteButton({
       aria-label={`Save ${title}`}
       title={saved ? "Saved" : "Save"}
       // A small target, so it shrinks a little more than larger buttons when pressed.
-      className={`grid size-10 place-items-center rounded-full border transition-[background-color,border-color,color,scale] duration-150 ease-(--ease-out-strong) motion-safe:active:scale-90 ${
-        saved
-          ? "border-brand/50 bg-brand-soft text-brand-strong"
-          : "border-line-strong bg-bg/80 text-ink hover:border-line-control hover:bg-bg"
+      // Frosted, so it reads on any photo.
+      className={`grid size-10 place-items-center rounded-full backdrop-blur-md transition-[background-color,color,scale] duration-150 ease-(--ease-out-strong) motion-safe:active:scale-90 ${
+        saved ? "bg-bg/70 text-brand" : "bg-bg/60 text-ink hover:bg-bg/85"
       }`}
     >
       {heart}
