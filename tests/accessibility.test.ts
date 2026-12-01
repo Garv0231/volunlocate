@@ -38,4 +38,19 @@ describe("accessibility", () => {
   test("the Saved list has a heading above its cards' titles", () => {
     assert.match(read("src/components/saved-events.tsx"), /<h2 aria-live="polite" aria-atomic="true"/);
   });
+
+  test("the phone tab bar's names start with their visible words", () => {
+    const tabs = read("src/components/tab-bar.tsx");
+    assert.match(tabs, /<nav\s+aria-label="Main"/);
+    assert.match(tabs, /aria-current=\{current \? "page" : undefined\}/);
+    assert.match(tabs, /<span aria-hidden className="absolute -top-1\.5/, "the badge's number isn't read before the word");
+    assert.match(tabs, /<span className="sr-only"> \(\{badge\}\)<\/span>/, "the count follows it");
+  });
+
+  test("results are outlined: results (h2), then each day (h3), then its cards (h4)", () => {
+    const explorer = read("src/components/explorer.tsx");
+    assert.match(explorer, /<h2\s+id="results-heading"/);
+    assert.match(explorer, /<h3 id=\{id\}/);
+    assert.match(explorer, /underDay headingLevel=\{4\}/);
+  });
 });
