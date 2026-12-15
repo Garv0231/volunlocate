@@ -8,6 +8,7 @@ import { CATALOG } from "@/data/catalog";
 import { pageMetadata } from "@/lib/metadata";
 import { EVENT_MARKUP_EXCLUSIONS, ORGANIZER_WEBSITES } from "@/data/structured-data";
 import { LISTINGS } from "@/data/listings";
+import { isCurrent } from "@/lib/opportunities";
 import { buildTime, eventJsonLd, eventMarkupExclusion, isIndexable, listingDescription, listingTitle, serializeJsonLd, sitemapEntries, websiteJsonLd } from "@/lib/seo";
 import { makeEvent, makeOngoing } from "./fixtures/opportunities";
 
@@ -273,17 +274,32 @@ describe("search metadata", () => {
   });
 
   test("Community Action Crew listings keep their pages but get no Event structured data", () => {
-    const crew = LISTINGS.filter((o) => o.organizer === "Keep Forsyth County Beautiful" && /^Community Action Crew\b/i.test(o.title));
-    assert.deepEqual(crew.map((o) => o.id).sort(), [
-      "keep-forsyth-county-beautiful-anti-litter-tiktoks-2027-02-16",
-      "keep-forsyth-county-beautiful-community-action-crew-litter-cleanup-2027-01-05",
-    ]);
+    // The series is monthly, so discovery adds new dates and removes ended ones: the
+    // rule is checked on every one the data holds this week, however many that is
+    // (pinning a fixed list of IDs failed the Dec 7 discovery run when a new date
+    // appeared), plus one built here, so it's always exercised even with none current.
+    const isCrew = (o: { organizer: string; title: string }) =>
+      o.organizer === "Keep Forsyth County Beautiful" && /^Community Action Crew\b/i.test(o.title);
+    const sample = makeEvent({
+      id: "keep-forsyth-county-beautiful-community-action-crew-litter-cleanup-2026-10-24",
+      organizer: "Keep Forsyth County Beautiful",
+      title: "Community Action Crew Litter Cleanup",
+      locationPrecision: "place",
+      venueName: "KFCB Office",
+    });
+    const listings = [...LISTINGS, sample];
+    const crew = listings.filter(isCrew);
+    assert.ok(crew.includes(sample) && crew.length >= 1);
+    const sitemap = sitemapEntries(listings, "https://volunlocate.vercel.app", AT).map((e) => e.url);
     for (const o of crew) {
       assert.equal(eventJsonLd(o, "https://volunlocate.vercel.app/events/x"), null, o.id);
       assert.match(eventMarkupExclusion(o)!, /high-school students/);
-      assert.equal(isIndexable(o, AT), true, `${o.id} is still listed and indexed`);
+      // Still listed, indexed and in the sitemap while it's current: only the markup is left out.
+      if (isCurrent(o, AT)) {
+        assert.equal(isIndexable(o, AT), true, `${o.id} is still listed and indexed`);
+        assert.ok(sitemap.some((u) => u.endsWith(`/events/${o.id}`)), `${o.id} is still in the sitemap`);
+      }
     }
-    assert.ok(sitemapEntries(LISTINGS, "https://volunlocate.vercel.app", AT).some((e) => e.url.endsWith(crew[0].id)), "still in the sitemap");
     // Only that series: another KFCB event, or another organizer's "Community Action Crew", is unaffected.
     const place = { locationPrecision: "place" as const, venueName: "KFCB Office" };
     assert.ok(eventJsonLd(makeEvent({ ...place, organizer: "Keep Forsyth County Beautiful", title: "The Great FoCo Cleanup" }), "https://x/"));
