@@ -5,8 +5,9 @@
       "since": "2026-11-15"
     },
     "chattahoochee-riverkeeper-cleanups": {
-      "status": "ok",
-      "since": "2026-11-15"
+      "status": "incomplete",
+      "since": "2026-12-15",
+      "detail": "4 more event page(s) weren't read this run"
     },
     "dunwoody-nature-center-programs": {
       "status": "ok",
