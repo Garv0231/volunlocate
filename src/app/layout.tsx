@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { BackToTop } from "@/components/back-to-top";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { SaveWarning } from "@/components/save-warning";
+import { SiteAnalytics } from "@/components/site-analytics";
 import { TabBar } from "@/components/tab-bar";
 import { site } from "@/config/site";
 import { googleSiteVerification, siteUrl } from "@/config/site-url";
@@ -81,6 +83,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Footer />
         <BackToTop />
         <TabBar />
+        {/* Page-view counts, production builds only: in development the package loads
+            a debug script from another host, which the content policy blocks.
+            It reads the current route, so it renders behind its own boundary. */}
+        {process.env.NODE_ENV === "production" && (
+          <Suspense fallback={null}>
+            <SiteAnalytics />
+          </Suspense>
+        )}
       </body>
     </html>
   );

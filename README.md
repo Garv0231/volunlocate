@@ -191,7 +191,9 @@ any Node.js host running `npm run build` and `npm start`.
   `/robots.txt` and `/sitemap.xml` show the right domain; an unknown URL such as
   `/events/not-real` returns 404; and the browser console shows no Content-Security-Policy errors.
 
-**About page and problem reports.** `/about` explains how listings are checked, what the labels mean, and what happens to visitors' data (no accounts or trackers; saved items and hours stay in the browser). Set `REPORT_EMAIL` where the site is built to add a "Report a problem with this listing" link (a prefilled email) to every listing page and an address to the About page; nothing is shown until it's set, so no address is published by default.
+**About page and problem reports.** `/about` explains how listings are checked, what the labels mean, and what happens to visitors' data (no accounts or advertising trackers; saved items and hours stay in the browser; page visits are counted with Vercel Web Analytics, described below). Set `REPORT_EMAIL` where the site is built to add a "Report a problem with this listing" link (a prefilled email) to every listing page and an address to the About page; nothing is shown until it's set, so no address is published by default.
+
+**Page-view analytics.** Vercel Web Analytics counts page visits (`src/components/site-analytics.tsx`, production builds only). Before a view is sent, `redactPageView` (`src/lib/analytics.ts`) cuts its URL to the page's path, so ZIP codes, keywords, filters and "Log hours" links never leave the browser; the About page's "Your privacy" section says exactly this, so change both together. The script and its endpoints are served from the site's own domain, so the content security policy needs no new host. It only collects once Web Analytics is enabled for the project in the Vercel dashboard (Analytics → Enable), and it starts working from the first deployment after that. The Hobby plan includes 50,000 events a month with a one-month reporting window.
 
 **Search engines.** Every page has a title, description, canonical link and Open Graph/Twitter
 preview (`src/lib/metadata.ts`); event pages describe the listing from its own fields (date,

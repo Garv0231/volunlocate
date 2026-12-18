@@ -81,9 +81,17 @@ export default function AboutPage() {
 
         <Section icon={Lock} title="Your privacy">
           <p>
-            There are no accounts, and no analytics or advertising trackers. Opportunities you save and the hours
-            you log are stored only in your browser on this device; {site.name} never receives them. Clearing your
-            browser data removes them, so download a backup of your hours now and then.
+            There are no accounts and no advertising trackers. Opportunities you save and the hours you log are
+            stored only in your browser on this device; {site.name} never receives them. Clearing your browser data
+            removes them, so download a backup of your hours now and then.
+          </p>
+          <p>
+            To see how many people use the site, {site.name} counts page visits with Vercel Web Analytics. {site.name}{" "}
+            sets no cookies for it. Each visit records the page&apos;s address with everything after the
+            &ldquo;?&rdquo; removed, so your ZIP code, searches and filters aren&apos;t included, along with the page
+            that linked to it, an approximate location (country, region and city), and your browser, operating system
+            and type of device. Visitors are counted with a code Vercel makes from the request, which it discards
+            after 24 hours. It isn&apos;t tied to you or your IP address.
           </p>
           <p>
             Your ZIP code is used to sort results by distance and stays in the page address so you can bookmark

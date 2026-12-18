@@ -41,7 +41,8 @@ describe("security headers", () => {
     assert.deepEqual(directive(csp, "base-uri"), ["'self'"]);
     assert.deepEqual(directive(csp, "form-action"), ["'self'"]);
     assert.deepEqual(directive(csp, "connect-src"), ["'self'"]);
-    // No third-party hosts anywhere: no analytics, no CDNs, no remote images.
+    // No third-party hosts anywhere: no CDNs, no remote images, and page-view analytics
+    // (Vercel Web Analytics) are served from the site's own domain.
     assert.doesNotMatch(csp, /https?:|\*/);
     // Listing photos go through /_next/image, so the photo hosts aren't (and needn't be) listed.
     for (const source of IMAGE_SOURCES) assert.ok(!csp.includes(source.hostname), source.hostname);
