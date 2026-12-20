@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { CATALOG } from "@/data/catalog";
+import { LISTINGS } from "@/data/listings";
 import { AGE_NOT_LISTED, ageLabel, guardianLabel, isAgeEligible } from "@/lib/age";
 import {
   AVAILABILITY_FRESH_DAYS,
@@ -38,6 +39,7 @@ import {
   zonedTime,
 } from "@/lib/time";
 import { makeEvent, makeOngoing } from "./fixtures/opportunities";
+import { RETIRED } from "./fixtures/retired-listings";
 
 const NY = "America/New_York";
 const ALPHARETTA_30009 = { lat: 34.0781, lng: -84.3034 };
@@ -439,7 +441,7 @@ describe("curated catalog", () => {
   });
 
   test("dated Trees Atlanta listings link straight to that event's page", () => {
-    const trees = CATALOG.filter((o) => o.organizer === "Trees Atlanta");
+    const trees = LISTINGS.filter((o) => o.organizer === "Trees Atlanta");
     assert.ok(trees.length > 0);
     for (const o of trees) {
       assert.match(o.signup.url, /^https:\/\/www\.treesatlanta\.org\/get-involved\/events\/[A-Za-z0-9-]+$/);
@@ -488,7 +490,8 @@ describe("expired and announced-date events", () => {
 describe("combined filters over the real catalog", () => {
   const now = new Date("2026-10-19T12:00:00Z");
   const run = (filters: Partial<typeof DEFAULT_FILTERS>) =>
-    applyFilters(CATALOG, { ...DEFAULT_FILTERS, ...filters }, ALPHARETTA_30009, now);
+    // The catalog as it was on that date, with the listings that have since ended.
+    applyFilters([...CATALOG, ...RETIRED], { ...DEFAULT_FILTERS, ...filters }, ALPHARETTA_30009, now);
 
   test("ZIP + radius + ongoing + age 16 keeps only nearby ongoing roles a 16-year-old can do", () => {
     const results = run({ zip: "30009", radius: 15, type: "ongoing", age: 16 });
@@ -734,12 +737,12 @@ describe("corrections from the October 19 sign-up audit", () => {
   });
 
   test("Trees Atlanta projects marked 12 and up exclude younger volunteers", () => {
-    const twelveUp = CATALOG.filter((o) => o.organizer === "Trees Atlanta" && o.minAge === 12).map((o) => o.id);
+    const twelveUp = [...CATALOG, ...RETIRED].filter((o) => o.organizer === "Trees Atlanta" && o.minAge === 12).map((o) => o.id);
     assert.deepEqual(twelveUp.sort(), [
       "trees-atlanta-memorial-park-restoration-2026-12-12",
       "trees-atlanta-morningside-restoration-2026-12-05",
     ]);
-    const forTen = applyFilters(CATALOG, { ...DEFAULT_FILTERS, age: 10 }, null, new Date("2026-10-19T12:00:00Z"));
+    const forTen = applyFilters([...CATALOG, ...RETIRED], { ...DEFAULT_FILTERS, age: 10 }, null, new Date("2026-10-19T12:00:00Z"));
     assert.ok(!forTen.some((r) => twelveUp.includes(r.event.id)));
   });
 });
@@ -747,7 +750,7 @@ describe("corrections from the October 19 sign-up audit", () => {
 describe("catalog expansion (2026-10-23)", () => {
   const OCT_23 = new Date("2026-10-23T16:00:00Z");
   const find = (id: string) => {
-    const o = CATALOG.find((x) => x.id === id);
+    const o = [...CATALOG, ...RETIRED].find((x) => x.id === id);
     assert.ok(o, id);
     return o;
   };

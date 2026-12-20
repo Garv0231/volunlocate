@@ -1,0 +1,249 @@
+[
+  {
+    "timeZone": "America/New_York",
+    "collectionMethod": "curated",
+    "isCancelled": false,
+    "tags": [
+      "Outdoors",
+      "Tree planting"
+    ],
+    "maxAge": null,
+    "recommendedMinAge": null,
+    "guardianRequiredUnder": 16,
+    "venueName": "Grant Park",
+    "address": null,
+    "zip": null,
+    "image": {
+      "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/09/06d298d9328e2a3b9102874e74c1afe1.jpg/v:1-width:720-fit:contain/06d298d9328e2a3b9102874e74c1afe1.webp?signature=5617683d",
+      "alt": "Trees Atlanta volunteers at a tree planting",
+      "credit": "Trees Atlanta",
+      "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-grant-park-a0VUd00000Y8znVMAR"
+    },
+    "id": "trees-atlanta-grant-park-planting-2026-12-05",
+    "title": "Tree Planting in Grant Park",
+    "summary": "Plant about 24 new trees in Grant Park.",
+    "description": "Plant about 24 new trees in Grant Park. This planting is open to all ages and is physically demanding; younger volunteers help with tasks like loosening root balls, mulching and watering. The exact meeting spot is on the event page.",
+    "category": "environment",
+    "organizer": "Trees Atlanta",
+    "city": "Atlanta",
+    "lat": 33.73586,
+    "lng": -84.37093,
+    "locationPrecision": "place",
+    "minAge": 0,
+    "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian.",
+    "signup": {
+      "url": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-grant-park-a0VUd00000Y8znVMAR",
+      "label": "Register on Trees Atlanta",
+      "site": "Trees Atlanta",
+      "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+    },
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19",
+      "detail": "The event page showed 12 open volunteer spots."
+    },
+    "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-grant-park-a0VUd00000Y8znVMAR",
+    "lastVerifiedAt": "2026-10-19",
+    "kind": "event",
+    "startsAt": "2026-12-05T14:00:00.000Z",
+    "endsAt": "2026-12-05T17:00:00.000Z",
+    "timeConfirmed": true
+  },
+  {
+    "timeZone": "America/New_York",
+    "collectionMethod": "curated",
+    "isCancelled": false,
+    "tags": [
+      "Outdoors",
+      "Forest restoration"
+    ],
+    "maxAge": null,
+    "recommendedMinAge": null,
+    "guardianRequiredUnder": 16,
+    "venueName": "Morningside Nature Preserve",
+    "address": null,
+    "zip": null,
+    "image": {
+      "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/10/4c6769b3488ed46e3fdc4b1f53c48884.jpg/v:1-width:720-fit:contain/4c6769b3488ed46e3fdc4b1f53c48884.webp?signature=28254cb7",
+      "alt": "Trees Atlanta volunteers at a forest restoration project",
+      "credit": "Trees Atlanta",
+      "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-morningside-nature-preserve-a0VUd00000YbfILMAZ"
+    },
+    "id": "trees-atlanta-morningside-restoration-2026-12-05",
+    "title": "Forest Restoration in Morningside Nature Preserve",
+    "summary": "Help restore a healthy, sustainable forest in Morningside Nature Preserve.",
+    "description": "Help restore a healthy, sustainable forest in Morningside Nature Preserve. The exact meeting spot is on the event page.",
+    "category": "environment",
+    "organizer": "Trees Atlanta",
+    "city": "Atlanta",
+    "lat": 33.80543,
+    "lng": -84.35693,
+    "locationPrecision": "place",
+    "minAge": 12,
+    "ageNote": "This project is for volunteers 12 and up. Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian.",
+    "signup": {
+      "url": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-morningside-nature-preserve-a0VUd00000YbfILMAZ",
+      "label": "Register on Trees Atlanta",
+      "site": "Trees Atlanta",
+      "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+    },
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19",
+      "detail": "The event page showed 20 open volunteer spots."
+    },
+    "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-morningside-nature-preserve-a0VUd00000YbfILMAZ",
+    "lastVerifiedAt": "2026-10-19",
+    "kind": "event",
+    "startsAt": "2026-12-05T14:00:00.000Z",
+    "endsAt": "2026-12-05T17:00:00.000Z",
+    "timeConfirmed": true
+  },
+  {
+    "timeZone": "America/New_York",
+    "collectionMethod": "curated",
+    "isCancelled": false,
+    "tags": [
+      "Outdoors",
+      "Tree planting"
+    ],
+    "maxAge": null,
+    "recommendedMinAge": null,
+    "guardianRequiredUnder": 16,
+    "venueName": "Loring Heights Park",
+    "address": null,
+    "zip": null,
+    "image": {
+      "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/09/86a43736f166674a11f4a937d6af9f1f.jpg/v:1-width:720-fit:contain/86a43736f166674a11f4a937d6af9f1f.webp?signature=706efa26",
+      "alt": "Trees Atlanta volunteers at a tree planting",
+      "credit": "Trees Atlanta",
+      "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-loring-heights-a0VUd00000XtrThMAJ"
+    },
+    "id": "trees-atlanta-loring-heights-planting-2026-12-12",
+    "title": "Tree Planting in Loring Heights",
+    "summary": "Plant about 30 trees in Loring Heights Park.",
+    "description": "Plant about 30 trees in Loring Heights Park. This planting is open to all ages and is physically demanding; younger volunteers help with tasks like loosening root balls, mulching and watering. The exact meeting spot is on the event page.",
+    "category": "environment",
+    "organizer": "Trees Atlanta",
+    "city": "Atlanta",
+    "lat": 33.79867,
+    "lng": -84.39817,
+    "locationPrecision": "place",
+    "minAge": 0,
+    "ageNote": "Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian.",
+    "signup": {
+      "url": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-loring-heights-a0VUd00000XtrThMAJ",
+      "label": "Register on Trees Atlanta",
+      "site": "Trees Atlanta",
+      "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+    },
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19",
+      "detail": "The event page showed 20 open volunteer spots."
+    },
+    "sourceUrl": "https://www.treesatlanta.org/get-involved/events/tree-planting-in-loring-heights-a0VUd00000XtrThMAJ",
+    "lastVerifiedAt": "2026-10-19",
+    "kind": "event",
+    "startsAt": "2026-12-12T14:00:00.000Z",
+    "endsAt": "2026-12-12T17:00:00.000Z",
+    "timeConfirmed": true
+  },
+  {
+    "timeZone": "America/New_York",
+    "collectionMethod": "curated",
+    "isCancelled": false,
+    "tags": [
+      "Outdoors",
+      "Forest restoration"
+    ],
+    "maxAge": null,
+    "recommendedMinAge": null,
+    "guardianRequiredUnder": 16,
+    "venueName": "Atlanta Memorial Park",
+    "address": null,
+    "zip": null,
+    "image": {
+      "url": "https://e1.nmcdn.io/treesatl/wp-content/uploads/2026/09/4b3a6dccce9e6ce2e970620687030662.jpg/v:1-width:720-fit:contain/4b3a6dccce9e6ce2e970620687030662.webp?signature=c9a681fb",
+      "alt": "Trees Atlanta volunteers at a forest restoration project",
+      "credit": "Trees Atlanta",
+      "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-atlanta-memorial-park-a0VUd00000YAn8jMAD"
+    },
+    "id": "trees-atlanta-memorial-park-restoration-2026-12-12",
+    "title": "Forest Restoration in Atlanta Memorial Park",
+    "summary": "Help restore a healthy, sustainable forest in Atlanta Memorial Park.",
+    "description": "Help restore a healthy, sustainable forest in Atlanta Memorial Park. The exact meeting spot is on the event page.",
+    "category": "environment",
+    "organizer": "Trees Atlanta",
+    "city": "Atlanta",
+    "lat": 33.81288,
+    "lng": -84.40187,
+    "locationPrecision": "place",
+    "minAge": 12,
+    "ageNote": "This project is for volunteers 12 and up. Volunteers under 16 must come with a parent or guardian. Ages 16–17 may attend without one if they bring a waiver signed by a parent or guardian.",
+    "signup": {
+      "url": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-atlanta-memorial-park-a0VUd00000YAn8jMAD",
+      "label": "Register on Trees Atlanta",
+      "site": "Trees Atlanta",
+      "note": "Sign up on this event's Trees Atlanta page with a Trees Atlanta volunteer account. The page has the meeting spot and any last-minute changes."
+    },
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-19",
+      "detail": "The event page showed 24 open volunteer spots."
+    },
+    "sourceUrl": "https://www.treesatlanta.org/get-involved/events/forest-restoration-in-atlanta-memorial-park-a0VUd00000YAn8jMAD",
+    "lastVerifiedAt": "2026-10-19",
+    "kind": "event",
+    "startsAt": "2026-12-12T14:00:00.000Z",
+    "endsAt": "2026-12-12T17:00:00.000Z",
+    "timeConfirmed": true
+  },
+  {
+    "timeZone": "America/New_York",
+    "collectionMethod": "curated",
+    "isCancelled": false,
+    "tags": [
+      "Outdoors",
+      "Family friendly",
+      "Weekends"
+    ],
+    "maxAge": null,
+    "recommendedMinAge": null,
+    "guardianRequiredUnder": null,
+    "venueName": "Dunwoody Nature Center",
+    "address": "5343 Roberts Dr, Dunwoody, GA 30338",
+    "zip": "30338",
+    "image": null,
+    "id": "dunwoody-nature-center-second-saturday-2026-12-12",
+    "title": "Second Saturday Volunteer Day & Volunteer Appreciation",
+    "summary": "Help with trail maintenance, habitat restoration and park upkeep at Dunwoody Nature Center.",
+    "description": "Dunwoody Nature Center's monthly community volunteer morning. Tasks depend on the park's needs and can include clearing trails, weeding and removing invasive plants, spreading mulch and planting. December's session doubles as the center's volunteer appreciation day. Arrive 10–15 minutes early to check in at the front of the Main Building.",
+    "category": "environment",
+    "organizer": "Dunwoody Nature Center",
+    "city": "Dunwoody",
+    "lat": 33.95536,
+    "lng": -84.33623,
+    "locationPrecision": "address",
+    "minAge": 0,
+    "ageNote": "Dunwoody Nature Center says all ages are welcome, but children must be accompanied by an adult. It doesn't say up to what age, so teens coming alone should check with volunteer@dunwoodynature.org first.",
+    "childrenNeedAdult": true,
+    "signup": {
+      "url": "https://dunwoodynature.app.neoncrm.com/forms/28",
+      "label": "Sign up on the Nature Center's form",
+      "site": "Dunwoody Nature Center's sign-up form",
+      "note": "Pick the December 12 date on the Second Saturday Volunteers form and sign the volunteer waiver."
+    },
+    "availability": {
+      "status": "open",
+      "checkedAt": "2026-10-23",
+      "detail": "The sign-up form showed 6 of 30 volunteer spots open for December 12."
+    },
+    "sourceUrl": "https://dunwoodynature.org/volunteer/",
+    "lastVerifiedAt": "2026-10-23",
+    "kind": "event",
+    "startsAt": "2026-12-12T14:00:00.000Z",
+    "endsAt": "2026-12-12T16:00:00.000Z",
+    "timeConfirmed": true
+  }
+]

@@ -24,6 +24,7 @@ import type { CollectedFile, Decision, DiscoveryState } from "@/lib/discovery/ty
 import { availabilityView } from "@/lib/availability";
 import { failed, jsonLdPage, mecEventPage, pages, RIVERKEEPER_ATLANTA_CLEANUP, riverkeeperEventPage, treesAtlantaCalendar, wixEvent, wixEventsPage } from "./fixtures/discovery-pages";
 import { makeEvent } from "./fixtures/opportunities";
+import { RETIRED } from "./fixtures/retired-listings";
 
 // Automatic discovery, tested with saved-style pages instead of the live sites.
 // The point of every test: discovery may add coverage, but never at the cost of
@@ -395,7 +396,7 @@ describe("discovery run: what gets proposed", () => {
 
 describe("discovery run: what is held back", () => {
   test("a duplicate of a listing already in the catalog is not added", async () => {
-    const result = await run({ curated: CATALOG, getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ slug: "tree-planting-in-grant-park-a0VUd00000Y8znVMAR", title: "Tree Planting in Grant Park", when: "Sat Dec 05", time: "9am-12pm", area: "Grant Park" }]) }) });
+    const result = await run({ curated: [...CATALOG, ...RETIRED], getter: pages({ [TREES_URL]: treesAtlantaCalendar([{ slug: "tree-planting-in-grant-park-a0VUd00000Y8znVMAR", title: "Tree Planting in Grant Park", when: "Sat Dec 05", time: "9am-12pm", area: "Grant Park" }]) }) });
     const { decision } = only(result, "duplicate");
     assert.deepEqual([decision.match.ofId, decision.match.renamed], ["trees-atlanta-grant-park-planting-2026-12-05", false]);
     assert.equal(result.collected.listings.length, 0);
@@ -403,7 +404,7 @@ describe("discovery run: what is held back", () => {
 
   test("an event the source renamed is still recognized, and flagged so the listing can be renamed", async () => {
     const renamed = { slug: "tree-planting-in-grant-park-a0VUd00000Y8znVMAR", title: "PLANTLANTA Finale: Tree Planting in Grant Park", when: "Sat Dec 05", time: "9am-12pm", area: "Grant Park" };
-    const result = await run({ curated: CATALOG, getter: pages({ [TREES_URL]: treesAtlantaCalendar([renamed]) }) });
+    const result = await run({ curated: [...CATALOG, ...RETIRED], getter: pages({ [TREES_URL]: treesAtlantaCalendar([renamed]) }) });
     const { decision } = only(result, "duplicate");
     assert.deepEqual([decision.match.ofId, decision.match.renamed], ["trees-atlanta-grant-park-planting-2026-12-05", true]);
     assert.match(buildDiscoveryReport(result, NO_STATE, NOW, TZ), /The source's title differs/);
@@ -811,7 +812,7 @@ describe("program-name watches", () => {
 describe("the report", () => {
   test("shows what was read, what's proposed and why the rest isn't", async () => {
     const result = await run({
-      curated: CATALOG,
+      curated: [...CATALOG, ...RETIRED],
       getter: pages({
         [TREES_URL]: treesAtlantaCalendar([
           PLANTING,
