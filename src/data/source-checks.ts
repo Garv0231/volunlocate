@@ -146,16 +146,6 @@ export const PHRASE_CHECKS: PhraseCheck[] = [
     availability: { status: "not-yet-open", phrases: ["Volunteer registration opens February 2027"] },
   },
   {
-    name: "Dunwoody Nature Center volunteer page",
-    url: "https://dunwoodynature.org/volunteer/",
-    listingIds: ["dunwoody-nature-center-second-saturday-2026-12-12"],
-    details: [
-      "second Saturday of each month from 9–11am",
-      "All ages are welcome, though children must be accompanied by an adult",
-      "5343 Roberts Dr",
-    ],
-  },
-  {
     name: "Keep North Fulton Beautiful volunteer page",
     url: "https://keepnorthfultonbeautiful.org/volunteer",
     listingIds: ["keep-north-fulton-beautiful-recycling-center"],
@@ -233,10 +223,6 @@ export const MANUAL_AVAILABILITY: { host: string; reason: string }[] = [
   {
     host: "evergreen.humanitru.com",
     reason: "The application runs in Humanitru's JavaScript app; a page that loads doesn't show whether applications are being accepted.",
-  },
-  {
-    host: "dunwoodynature.app.neoncrm.com",
-    reason: "Dates and open spots load with JavaScript in Dunwoody Nature Center's sign-up form, which needs a full browser.",
   },
   {
     host: "www.fostercares.org",

@@ -28,13 +28,6 @@ export const ORGANIZER_WEBSITES: readonly OrganizerWebsite[] = [
       'Homepage loaded (HTTP 200) with the title "Dedicated to protecting Atlanta\'s urban forest" and names Trees Atlanta; it\'s the domain of every Trees Atlanta event page our listings were verified on (treesatlanta.org/get-involved/events/…).',
   },
   {
-    organizer: "Dunwoody Nature Center",
-    url: "https://dunwoodynature.org/",
-    verifiedAt: "2026-11-26",
-    evidence:
-      'Homepage loaded (HTTP 200) with the title "Dunwoody Nature Center | Dunwoody, GA"; it\'s the domain of the volunteer page our listing was verified on (dunwoodynature.org/volunteer/).',
-  },
-  {
     organizer: "Keep Forsyth County Beautiful",
     url: "https://www.keepforsythcountybeautiful.org/",
     verifiedAt: "2026-11-26",

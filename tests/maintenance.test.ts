@@ -14,12 +14,13 @@ import { checkLinks, collectLinks } from "@/lib/source-check/links";
 import { type SourceStatusFile, withSourceStatus } from "@/lib/source-status";
 import type { Opportunity } from "@/lib/types";
 import { makeEvent } from "./fixtures/opportunities";
+import { RETIRED } from "./fixtures/retired-listings";
 
 // Catalog maintenance milestone. All network access is mocked.
 
 const EMPTY: SourceStatusFile = { listings: {} };
 const find = (id: string): Opportunity => {
-  const o = CATALOG.find((x) => x.id === id);
+  const o = [...CATALOG, ...RETIRED].find((x) => x.id === id);
   assert.ok(o, id);
   return o;
 };
@@ -47,7 +48,8 @@ describe("ended events", () => {
 describe("due for a hand check", () => {
   // Grant Park (Dec 5): "open", hand-checked 2026-10-19 → shown as current until Oct 26, 12:00 UTC.
   const grantPark = find("trees-atlanta-grant-park-planting-2026-12-05");
-  const report = (now: Date) => buildReport(CATALOG, EMPTY, EMPTY, [], now, withSourceStatus);
+  // The catalog as it was in October, with the listings that have since ended.
+  const report = (now: Date) => buildReport([...CATALOG, ...RETIRED], EMPTY, EMPTY, [], now, withSourceStatus);
 
   test(`lists hand-checked statuses that expire within ${HAND_CHECK_DUE_DAYS} days, with link, status and last confirmation`, () => {
     const now = new Date("2026-10-23T16:00:00Z");
@@ -221,7 +223,7 @@ describe("link check uses the polite fetcher and source rules", () => {
 
 describe("adult supervision without an age cutoff", () => {
   test("only the three listings whose sources say so, and never alongside a precise age rule", () => {
-    const flagged = CATALOG.filter((o) => o.childrenNeedAdult).map((o) => o.id).sort();
+    const flagged = [...CATALOG, ...RETIRED].filter((o) => o.childrenNeedAdult).map((o) => o.id).sort();
     assert.deepEqual(flagged, [
       "dunwoody-nature-center-second-saturday-2026-12-12",
       "meals-by-grace-pantry",

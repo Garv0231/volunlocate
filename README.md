@@ -268,7 +268,7 @@ Trees Atlanta event pages are checked for the event's title, date and time.
 | Meals by Grace (2) | By hand | Automatic, from the public sign-up calendar (see the exception below) |
 | LifeLine Animal Project | By hand: the site shows crawlers an anti-bot check | By hand: BetterImpact's application form has a `noindex, nofollow, noai` robots tag |
 | Keep North Fulton Beautiful | Automatic (age rules, hours, address) | By hand: volunteers register with a form; no shifts are published |
-| Dunwoody Nature Center, Foster Care Support Foundation | Automatic (ages, schedule, address) | By hand: Dunwoody's sign-up form loads with JavaScript; the foundation doesn't publish open shifts |
+| Foster Care Support Foundation | Automatic (ages, address) | By hand: the foundation doesn't publish open shifts |
 | FOCUS | By hand: focus-ga.org refuses the checker's requests (HTTP 403) | By hand: opportunities are listed only inside its volunteer portal after you log in |
 
 **What it changes.** Only `src/data/source-status.json`. For most sources it only moves a "last
