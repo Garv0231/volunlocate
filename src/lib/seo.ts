@@ -1,4 +1,5 @@
 import { site } from "@/config/site";
+import { CATEGORIES, type CategoryId } from "@/lib/categories";
 import { EVENT_MARKUP_EXCLUSIONS, ORGANIZER_WEBSITES } from "@/data/structured-data";
 import { isCurrent } from "@/lib/opportunities";
 import { dateKey, formatDate, formatLongDate } from "@/lib/time";
@@ -45,11 +46,34 @@ export function sitemapEntries(catalog: readonly Opportunity[], origin: string |
   return [
     { url: `${origin}/` },
     { url: `${origin}/about` },
+    { url: `${origin}/opportunities` },
     ...listed.map((o) => {
       const modified = verifiedAt(o);
       return { url: `${origin}/events/${encodeURIComponent(o.id)}`, ...(modified ? { lastModified: modified } : {}) };
     }),
   ];
+}
+
+/**
+ * The All opportunities page's contents: the listings the sitemap lists, by category
+ * in the site's category order, dated events first by start time, then ongoing roles
+ * by title. Categories with nothing current are left out.
+ */
+export function directoryGroups(
+  catalog: readonly Opportunity[],
+  at: Date,
+): { id: CategoryId; label: string; items: Opportunity[] }[] {
+  const seen = new Set<string>();
+  const listed = catalog.filter((o) => isCurrent(o, at) && !seen.has(o.id) && seen.add(o.id));
+  const byWhen = (a: Opportunity, b: Opportunity) =>
+    a.kind === "event" && b.kind === "event"
+      ? a.startsAt.localeCompare(b.startsAt)
+      : a.kind !== b.kind
+        ? a.kind === "event" ? -1 : 1
+        : a.title.localeCompare(b.title);
+  return CATEGORIES.map((c) => ({ id: c.id, label: c.label, items: listed.filter((o) => o.category === c.id).sort(byWhen) })).filter(
+    (g) => g.items.length > 0,
+  );
 }
 
 /** Whether a listing's page should be in search results: only while the site still shows it. */

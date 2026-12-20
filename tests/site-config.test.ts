@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/metadata";
 import { EVENT_MARKUP_EXCLUSIONS, ORGANIZER_WEBSITES } from "@/data/structured-data";
 import { LISTINGS } from "@/data/listings";
 import { isCurrent } from "@/lib/opportunities";
-import { buildTime, eventJsonLd, eventMarkupExclusion, isIndexable, listingDescription, listingTitle, serializeJsonLd, sitemapEntries, websiteJsonLd } from "@/lib/seo";
+import { buildTime, directoryGroups, eventJsonLd, eventMarkupExclusion, isIndexable, listingDescription, listingTitle, serializeJsonLd, sitemapEntries, websiteJsonLd } from "@/lib/seo";
 import { makeEvent, makeOngoing } from "./fixtures/opportunities";
 
 // Security headers, the configured site URL, and what the sitemap lists.
@@ -109,7 +109,7 @@ describe("sitemap", () => {
 
   test("lists the home page and listings that are still shown, events and ongoing roles alike", () => {
     const urls = sitemapEntries(catalog, ORIGIN, AT).map((e) => e.url);
-    assert.deepEqual(urls, [`${ORIGIN}/`, `${ORIGIN}/about`, `${ORIGIN}/events/soon`, `${ORIGIN}/events/role`]);
+    assert.deepEqual(urls, [`${ORIGIN}/`, `${ORIGIN}/about`, `${ORIGIN}/opportunities`, `${ORIGIN}/events/soon`, `${ORIGIN}/events/role`]);
   });
 
   test("ended events, stale roles, and the Saved and hours pages are never listed", () => {
@@ -346,3 +346,34 @@ describe("launch basics", () => {
   });
 });
 const AT_ABOUT = new Date("2026-11-28T12:00:00Z");
+describe("All opportunities page", () => {
+  test("is linked from the footer and in the sitemap", () => {
+    const footer = readFileSync(new URL("../src/components/footer.tsx", import.meta.url), "utf8");
+    assert.match(footer, /href="\/opportunities"/);
+    assert.ok(sitemapEntries([], "https://volunlocate.vercel.app", AT_ABOUT).some((e) => e.url === "https://volunlocate.vercel.app/opportunities"));
+  });
+
+  test("links every listing the sitemap lists, and nothing else", () => {
+    const origin = "https://volunlocate.vercel.app";
+    const inSitemap = sitemapEntries(LISTINGS, origin, AT_ABOUT)
+      .map((e) => e.url)
+      .filter((u) => u.includes("/events/"))
+      .sort();
+    const inDirectory = directoryGroups(LISTINGS, AT_ABOUT)
+      .flatMap((g) => g.items)
+      .map((o) => `${origin}/events/${encodeURIComponent(o.id)}`)
+      .sort();
+    assert.ok(inDirectory.length > 0);
+    assert.deepEqual(inDirectory, inSitemap);
+  });
+
+  test("puts dated events first by start time, then ongoing roles by title", () => {
+    const later = makeEvent({ id: "later", category: "hunger", startsAt: "2026-12-10T14:00:00Z", endsAt: "2026-12-10T16:00:00Z" });
+    const sooner = makeEvent({ id: "sooner", category: "hunger", startsAt: "2026-12-01T14:00:00Z", endsAt: "2026-12-01T16:00:00Z" });
+    const role = makeOngoing({ id: "role", category: "hunger" });
+    const groups = directoryGroups([role, later, sooner], AT_ABOUT);
+    assert.deepEqual(groups.map((g) => g.id), ["hunger"]);
+    assert.deepEqual(groups[0].items.map((o) => o.id), ["sooner", "later", "role"]);
+  });
+});
+
