@@ -301,7 +301,7 @@ function PlanCard({
 }
 
 /** The date tile and the full date and time, or the schedule of an ongoing role. */
-function WhenSummary({ event }: { event: Opportunity }) {
+export function WhenSummary({ event }: { event: Opportunity }) {
   if (event.kind === "ongoing") {
     return (
       <div className="flex items-start gap-4">
@@ -349,7 +349,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-function AgesSection({ event }: { event: Opportunity }) {
+export function AgesSection({ event }: { event: Opportunity }) {
   const guardian = supervisionLabel(event);
   return (
     <Section id="ages-heading" title="Who can come">

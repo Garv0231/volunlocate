@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { DetailSkeleton, EventDetail } from "@/components/event-detail";
+import { EventDetail } from "@/components/event-detail";
+import { ListingStatic } from "@/components/listing-static";
 import { absoluteUrl, reportHref } from "@/config/site-url";
 import { getAllEventIds, getEventById } from "@/lib/events";
 import { pageMetadata } from "@/lib/metadata";
@@ -46,7 +47,9 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
       {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />}
-      <Suspense fallback={<DetailSkeleton />}>
+      {/* The prerendered HTML is this fallback: the listing's own content, so search
+          engines and visitors get it at once. The browser then swaps in the full page. */}
+      <Suspense fallback={<ListingStatic event={event} />}>
         <EventDetail id={id} />
       </Suspense>
       <ReportProblem title={event.title} url={absoluteUrl(`/events/${id}`)} />
