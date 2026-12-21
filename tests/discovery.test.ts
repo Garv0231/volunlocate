@@ -240,6 +240,19 @@ describe("extractors read real page shapes", () => {
     assert.equal(extractWixEvents("<html></html>", KFCB.url, "kfcb").recognized, false);
   });
 
+  test("Wix events: links to each event's own page at /event-details/, never to one whose slug only starts the same (2026-12-21)", () => {
+    const origin = "https://www.keepforsythcountybeautiful.org";
+    const slug = "community-action-crew-litter-clean-up";
+    const event = (s: string, start: string, end: string) => wixEvent(s, "Community Action Crew- Litter Clean Up", start, end);
+    const first = event(slug, "2026-11-23T16:00:00.000Z", "2026-11-23T18:00:00.000Z");
+    const second = event(`${slug}-2`, "2027-01-23T18:00:00.000Z", "2027-01-23T20:00:00.000Z");
+    const page = wixEventsPage(origin, [first, second]).replaceAll(`${origin}/events/`, `${origin}/event-details/`);
+    const urls = (html: string) => extractWixEvents(html, KFCB.url, "kfcb").candidates.map((c) => c.url);
+    assert.deepEqual(urls(page), [`${origin}/event-details/${slug}`, `${origin}/event-details/${slug}-2`]);
+    // Only the second event is linked: the first gets no link of its own.
+    assert.deepEqual(urls(page.replace(`<a href="${origin}/event-details/${slug}">MORE INFO</a>`, "")), [KFCB.url, `${origin}/event-details/${slug}-2`]);
+  });
+
   test("an event's own page: one candidate per upcoming date, cross-checked against its calendar link", () => {
     const page = mecEventPage({
       title: "Habitat Restoration",

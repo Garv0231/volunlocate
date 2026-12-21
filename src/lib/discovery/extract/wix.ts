@@ -27,9 +27,14 @@ export function extractWixEvents(html: string, pageUrl: string, sourceId: string
     const title = str(node.title);
     const scheduling = node.scheduling && typeof node.scheduling === "object" ? (node.scheduling as Record<string, unknown>) : null;
     if (!slug || !title || !scheduling || !/^[a-z0-9-]+$/i.test(slug)) return;
-    // Wix serves each event at /events/<slug>. The link is only used if this page shows it too.
-    const eventUrl = `${origin}/events/${slug}`;
-    const url = html.includes(eventUrl) ? eventUrl : pageUrl;
+    // Wix serves each event at /event-details/<slug> or /events/<slug>, depending on the
+    // site. The link is only used if this page shows it too, as that exact address: one
+    // event's slug can be the start of another's ("clean-up" and "clean-up-2").
+    const shown = ["event-details", "events"]
+      .map((path) => `${origin}/${path}/${slug}`)
+      .find((link) => new RegExp(`${link.replace(/[.]/g, "\\.")}(?![a-z0-9-])`, "i").test(html));
+    const eventUrl = shown ?? `${origin}/events/${slug}`;
+    const url = shown ?? pageUrl;
     const c = blankCandidate(sourceId, url, stripTags(title));
     c.key = eventUrl;
     if (seen.has(c.key)) return;

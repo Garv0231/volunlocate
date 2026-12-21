@@ -351,7 +351,7 @@ export const SOURCES: DiscoverySource[] = [
     id: "keep-forsyth-county-beautiful-events",
     name: "Keep Forsyth County Beautiful events",
     organizer: "Keep Forsyth County Beautiful",
-    url: "https://www.keepforsythcountybeautiful.org/events-1",
+    url: "https://www.keepforsythcountybeautiful.org/event-list",
     extractor: "wix-events",
     maxPages: 1,
     allowedHosts: ["www.keepforsythcountybeautiful.org"],

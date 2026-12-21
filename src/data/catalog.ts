@@ -32,6 +32,7 @@ const CHECKED_OCT_23_2026 = "2026-10-23";
 const CHECKED_NOV_24_2026 = "2026-11-24";
 const VERIFIED_NOV_14_2026 = "2026-11-14";
 const CHECKED_NOV_26_2026 = "2026-11-26";
+const CHECKED_DEC_21_2026 = "2026-12-21";
 
 // VolunteerHub's robots.txt disallows automated visits to its shift calendars
 // (/vv2/), and they only render in a browser, so we can't confirm open shifts.
@@ -558,52 +559,50 @@ export const CATALOG: Opportunity[] = [
   // pages that day; see the comments on each listing.
   // -------------------------------------------------------------------------
 
-  // Verified 2026-11-24 on the event page (robots.txt allows it):
-  // https://www.keepforsythcountybeautiful.org/events/community-action-crew-anti-litter-tiktoks-5
-  // Date and time from the page's event data (Feb 16, 2027, 1:00–3:00 PM Eastern). Its
-  // description: "Getting the word out about litter is as important as picking it up.
-  // In small groups, you'll brainstorm, create, and film short anti-litter TikToks.
-  // Props provided." "Registration will open 1 month prior to the event." A signed
-  // waiver is required, and service hours need students to arrive on time and stay
-  // until the end. The venue and map point are the organizer's own (its event data).
-  // OpenStreetMap doesn't list the library, so the point couldn't be cross-checked,
-  // and the description also mentions "the Community Building next to the basketball
-  // court", so the listing points to the event page for the exact meeting spot
-  // ("place" precision) instead of claiming one.
+  // Verified 2026-12-21 on the event page (robots.txt allows it):
+  // https://www.keepforsythcountybeautiful.org/event-details/community-action-crew-anti-litter-tiktoks
+  // The organizer rebuilt its site in December and moved the event's page. The new page
+  // keeps the date and time (Feb 16, 2027, 1:00–3:00 PM Eastern) but changes the venue
+  // from the Denmark library to "Forsyth County Public Library - Sharon F", 2820 Old
+  // Atlanta Rd, which the library's own site gives as Sharon Forks Library's address.
+  // The map point is the organizer's own (its event data). The page says "In small
+  // groups, you'll brainstorm, create, and film anti-litter TikToks. Props provided."
+  // "Registration will open 1 month prior to the event." An online waiver is required,
+  // and service hours need students to arrive on time and stay until the end.
   event({
     id: "keep-forsyth-county-beautiful-anti-litter-tiktoks-2027-02-16",
     title: "Community Action Crew: Anti-Litter TikToks",
     summary: "Brainstorm, create and film short anti-litter TikTok videos in small groups with Keep Forsyth County Beautiful.",
     description:
-      "Community Action Crew is Keep Forsyth County Beautiful's monthly service event for Forsyth County high-school students, who can earn service hours. This session is about spreading the word on litter: in small groups, volunteers brainstorm, create and film short anti-litter TikToks, with props provided. Bring a signed waiver, which is linked from the organization's events page. To earn service hours, students must arrive on time and stay until the end.",
+      "Community Action Crew is Keep Forsyth County Beautiful's monthly service event for Forsyth County high-school students, who can earn service hours. This session is about spreading the word on litter: in small groups, volunteers brainstorm, create and film short anti-litter TikToks, with props provided. An online waiver is required to take part. To earn service hours, students must arrive on time and stay until the end.",
     category: "environment",
     tags: ["Teens", "Service hours"],
     date: "2027-02-16",
     time: ["13:00", "15:00"],
     organizer: "Keep Forsyth County Beautiful",
-    venueName: "Forsyth County Public Library – Denmark",
-    address: "530 Fowler Rd, Alpharetta, GA 30004",
-    city: "Alpharetta",
-    zip: "30004",
-    lat: 34.14281,
-    lng: -84.227925,
-    locationPrecision: "place",
+    venueName: "Forsyth County Public Library – Sharon Forks",
+    address: "2820 Old Atlanta Rd, Cumming, GA 30041",
+    city: "Cumming",
+    zip: "30041",
+    lat: 34.11878,
+    lng: -84.15655,
+    locationPrecision: "address",
     minAge: null,
     ageNote:
       "Keep Forsyth County Beautiful describes Community Action Crew as an event for Forsyth County high-school students. It doesn't state an age requirement.",
     signup: {
-      url: "https://www.keepforsythcountybeautiful.org/events/community-action-crew-anti-litter-tiktoks-5",
+      url: "https://www.keepforsythcountybeautiful.org/event-details/community-action-crew-anti-litter-tiktoks",
       label: "RSVP on the event page",
       site: "Keep Forsyth County Beautiful's site",
-      note: "Registration opens on the event page one month before the event. Bring the signed waiver from Keep Forsyth County Beautiful's events page.",
+      note: "Registration opens on the event page one month before the event. Keep Forsyth County Beautiful also requires an online waiver.",
     },
     availability: {
       status: "not-yet-open",
-      checkedAt: CHECKED_NOV_24_2026,
+      checkedAt: CHECKED_DEC_21_2026,
       detail: "The event page says registration will open one month before the event.",
     },
-    sourceUrl: "https://www.keepforsythcountybeautiful.org/events/community-action-crew-anti-litter-tiktoks-5",
-    lastVerifiedAt: CHECKED_NOV_24_2026,
+    sourceUrl: "https://www.keepforsythcountybeautiful.org/event-details/community-action-crew-anti-litter-tiktoks",
+    lastVerifiedAt: CHECKED_DEC_21_2026,
   }),
 
   // Verified: https://www.fostercares.org/volunteer (tasks, locations, hours, age
