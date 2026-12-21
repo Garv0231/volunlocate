@@ -38,8 +38,8 @@ export const SERVICE_HOURS: readonly ServiceHoursEvidence[] = [
   {
     match: { organizer: "Keep Forsyth County Beautiful", title: /^Community Action Crew\b/i },
     note: "Keep Forsyth County Beautiful says high-school students can earn service hours at Community Action Crew events.",
-    source: "https://www.keepforsythcountybeautiful.org/events/community-action-crew-anti-litter-tiktoks-5",
-    verifiedAt: "2026-11-24",
+    source: "https://www.keepforsythcountybeautiful.org/event-details/community-action-crew-anti-litter-tiktoks",
+    verifiedAt: "2026-12-21",
   },
 ];
 

@@ -166,64 +166,6 @@
     },
     {
       "listing": {
-        "id": "keep-forsyth-county-beautiful-community-action-crew-litter-cleanup-2027-01-05",
-        "title": "Community Action Crew Litter Cleanup",
-        "summary": "Join other high-school students for a litter cleanup with Keep Forsyth County Beautiful.",
-        "description": "Community Action Crew is Keep Forsyth County Beautiful's monthly litter cleanup for Forsyth County high-school students, who can earn service hours. This one meets at KFCB Office. A printable waiver is linked from the organization's events page.",
-        "image": {
-          "url": "https://static.wixstatic.com/media/0f9e47_528dc509f21540ad8b77d17d2d3fc1e9~mv2.jpeg",
-          "alt": "Keep Forsyth County Beautiful's photo for this event",
-          "credit": "Keep Forsyth County Beautiful",
-          "sourceUrl": "https://www.keepforsythcountybeautiful.org/events/community-action-crew-litter-clean-up-15"
-        },
-        "category": "environment",
-        "tags": [
-          "Outdoors",
-          "Teens",
-          "Service hours"
-        ],
-        "timeZone": "America/New_York",
-        "organizer": "Keep Forsyth County Beautiful",
-        "venueName": "KFCB Office",
-        "address": "5710 Namon Wallace Rd, Cumming, GA 30028",
-        "city": "Cumming",
-        "zip": "30028",
-        "lat": 34.3021857,
-        "lng": -84.1517109,
-        "locationPrecision": "address",
-        "minAge": null,
-        "maxAge": null,
-        "recommendedMinAge": null,
-        "guardianRequiredUnder": null,
-        "ageNote": "Keep Forsyth County Beautiful describes this as an event for Forsyth County high-school students. It doesn't state an age requirement.",
-        "signup": {
-          "url": "https://www.keepforsythcountybeautiful.org/events/community-action-crew-litter-clean-up-15",
-          "label": "RSVP on the event page",
-          "site": "Keep Forsyth County Beautiful's site",
-          "note": "RSVP on the event page. A printable waiver is linked from Keep Forsyth County Beautiful's events page."
-        },
-        "availability": {
-          "status": "unverified",
-          "checkedAt": null,
-          "detail": "RSVPs are taken on the event page, and places are limited. We can't confirm automatically whether any are left."
-        },
-        "sourceUrl": "https://www.keepforsythcountybeautiful.org/events/community-action-crew-litter-clean-up-15",
-        "collectionMethod": "collected",
-        "isCancelled": false,
-        "lastVerifiedAt": "2026-11-24",
-        "kind": "event",
-        "startsAt": "2027-01-04T18:00:00.000Z",
-        "endsAt": "2027-01-04T20:00:00.000Z",
-        "timeConfirmed": true
-      },
-      "discovery": {
-        "sourceId": "keep-forsyth-county-beautiful-events",
-        "key": "https://www.keepforsythcountybeautiful.org/events/community-action-crew-litter-clean-up-15",
-        "firstSeen": "2026-11-23"
-      }
-    },
-    {
-      "listing": {
         "id": "trees-atlanta-forest-restoration-in-brownwood-park-2027-01-09",
         "title": "Forest Restoration in Brownwood Park",
         "summary": "Help restore the forest in Brownwood Park with Trees Atlanta.",
