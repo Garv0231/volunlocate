@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Page not found" };
 
 // Shown for URLs that match no route, and for event pages whose ID isn't in the
 // catalog (e.g. an event that ended and was removed). Next.js adds a noindex tag
-// either way; README "How it works" explains the HTTP status for unknown event IDs.
+// either way; docs/maintaining.md "How it works" explains the HTTP status for unknown event IDs.
 export default function NotFound() {
   return (
     <div className="relative isolate">

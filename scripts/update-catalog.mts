@@ -10,7 +10,7 @@
 //
 // It never changes a date, age, description or link, never removes a listing, and
 // never treats a failed request as evidence of anything. Availability is only set
-// from the Meals by Grace sign-up calendar, and only when it's unambiguous. See README "Automatic checks".
+// from the Meals by Grace sign-up calendar, and only when it's unambiguous. See docs/maintaining.md "Automatic checks".
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { LISTINGS as CATALOG } from "@/data/listings";
