@@ -11,7 +11,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "catalog:check": "node --import ./tests/register.mjs scripts/check-catalog.mts",
     "catalog:update": "node --import ./tests/register.mjs scripts/update-catalog.mts",
-    "catalog:discover": "node --import ./tests/register.mjs scripts/discover.mts"
+    "catalog:discover": "node --import ./tests/register.mjs scripts/discover.mts",
+    "links:check": "node --import ./tests/register.mjs scripts/check-links.mts"
   },
   "dependencies": {
     "@vercel/analytics": "2.0.1",

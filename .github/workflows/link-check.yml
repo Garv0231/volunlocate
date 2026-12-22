@@ -1,0 +1,60 @@
+# Weekly link check. See README "Weekly link check".
+#
+# Requests every sign-up, source and photo link on the listings the site currently
+# shows (only where robots.txt allows), and opens or updates ONE issue labelled
+# "broken-links" while any of them is broken. The issue closes itself when none is.
+# It only reports: no listing, file, branch or pull request is changed.
+
+name: Link check
+
+on:
+  schedule:
+    # Thursdays at 09:38 UTC: a different day from discovery (Mondays), so an
+    # organization's site gets one of them at a time. Weekly keeps the traffic
+    # small (about 40 requests, at least 2 seconds apart for the same site).
+    - cron: "38 9 * * 4"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: link-check
+  cancel-in-progress: false
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # check out the repository
+      issues: write # open, update or close the broken-links issue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check the links
+        run: |
+          npm run links:check -- --report "$RUNNER_TEMP/report.md" --summary "$RUNNER_TEMP/summary.json"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sync the broken-links issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The weekly link check found links on the site that don't work ([latest run]($RUN_URL)). Students can't sign up through a broken link. This issue is updated by every run and closes itself when no link is broken."
+            echo
+            echo "For each one, open the organization's site and look for the event or program. If its page moved, update the link and check the date, place and ages again: they may have changed too. If it's gone, remove the listing."
+            echo
+            cat "$RUNNER_TEMP/report.md"
+          } > "$RUNNER_TEMP/issue-body.md"
+          node --import ./tests/register.mjs scripts/sync-github.mts issue --label broken-links --title "Broken links on the site" --summary "$RUNNER_TEMP/summary.json" --body-file "$RUNNER_TEMP/issue-body.md"

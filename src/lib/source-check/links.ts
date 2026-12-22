@@ -1,7 +1,8 @@
 import type { FetchFailureKind, FetchOutcome } from "@/lib/source-check/fetcher";
 import type { Opportunity } from "@/lib/types";
 
-// `npm run catalog:check -- --links`: requests every sign-up, source and photo URL
+// `npm run links:check` (weekly, .github/workflows/link-check.yml) and
+// `npm run catalog:check -- --links`: request every sign-up, source and photo URL
 // through the same polite fetcher as the daily check, so robots.txt and the
 // documented source exceptions (src/data/source-checks.ts) apply to it too.
 
@@ -61,4 +62,26 @@ export async function checkLinks(catalog: Opportunity[], getter: LinkGetter): Pr
     }
   }
   return report;
+}
+
+/** The weekly link check's report: broken links first, then what couldn't be checked. */
+export function buildLinkReport(report: LinkReport, now: Date): string {
+  const { ok, skipped, warnings, errors } = report;
+  const list = (lines: string[], none: string) => (lines.length ? lines.map((l) => `- ${l}`).join("\n") : `_${none}_`);
+  return [
+    `## Link check, ${now.toISOString().replace(/\.\d+Z$/, "Z")}`,
+    "",
+    `${ok.length} of ${ok.length + skipped.length + warnings.length + errors.length} links work; ${errors.length} broken; ${warnings.length + skipped.length} couldn't be checked.`,
+    "",
+    `### Broken (${errors.length})`,
+    "",
+    list(errors, "None."),
+    "",
+    `### Couldn't check (${warnings.length + skipped.length})`,
+    "",
+    "The site doesn't allow automated visits, so these aren't known to be broken. Open them by hand now and then.",
+    "",
+    list([...warnings, ...skipped], "None."),
+    "",
+  ].join("\n");
 }

@@ -10,7 +10,7 @@ import { catalogProblems } from "@/lib/catalog-rules";
 import { getEvents } from "@/lib/events";
 import { applyChecks, buildReport, detailsDue, handCheckDue, HAND_CHECK_DUE_DAYS, serializeStatus } from "@/lib/source-check/checks";
 import { type FetchLike, type FetchOutcome, PoliteFetcher } from "@/lib/source-check/fetcher";
-import { checkLinks, collectLinks } from "@/lib/source-check/links";
+import { buildLinkReport, checkLinks, collectLinks } from "@/lib/source-check/links";
 import { type SourceStatusFile, withSourceStatus } from "@/lib/source-status";
 import type { Opportunity } from "@/lib/types";
 import { makeEvent } from "./fixtures/opportunities";
@@ -164,6 +164,18 @@ describe("link check uses the polite fetcher and source rules", () => {
     }
     assert.ok(report.ok.includes("https://mealsbygrace.org/Calendar.aspx"));
     assert.ok(report.ok.includes(nfcc.image!.url));
+  });
+
+  test("the weekly report lists broken links apart from ones that couldn't be checked", () => {
+    const now = new Date("2026-12-24T09:40:12.345Z");
+    const text = buildLinkReport({ ok: ["https://a.test/"], skipped: ["https://b.test/: robots.txt"], warnings: ["https://c.test/: blocked"], errors: ["https://d.test/: HTTP 404 (used by x signup)"] }, now);
+    assert.match(text, /^## Link check, 2026-12-24T09:40:12Z\n/);
+    assert.match(text, /1 of 4 links work; 1 broken; 2 couldn't be checked\./);
+    const [broken, unchecked] = text.split("### Couldn't check (2)");
+    assert.match(broken, /### Broken \(1\)\n\n- https:\/\/d\.test\/: HTTP 404 \(used by x signup\)/);
+    assert.doesNotMatch(broken, /[bc]\.test/);
+    assert.match(unchecked, /c\.test[\s\S]*b\.test/);
+    assert.match(buildLinkReport({ ok: ["https://a.test/"], skipped: [], warnings: [], errors: [] }, now), /### Broken \(0\)\n\n_None\._/);
   });
 
   test("broken links are errors; blocked pages are warnings, not evidence of breakage", async () => {

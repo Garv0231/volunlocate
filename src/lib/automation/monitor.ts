@@ -1,7 +1,7 @@
 import { type GitHubApi, GitHubError } from "@/lib/automation/github-sync";
 
-// Watches the site's automation (the daily catalog check, weekly discovery and CI
-// on main) and keeps ONE alert issue open while anything is wrong: a run that
+// Watches the site's automation (the daily catalog check, weekly discovery, the
+// weekly link check and CI on main) and keeps ONE alert issue open while anything is wrong: a run that
 // failed, or a schedule that stopped producing successful runs. GitHub notifies
 // the repository's watchers when the issue opens, when its problems change (a
 // comment), and when it closes. Health rules are pure functions, tested below the
@@ -32,6 +32,7 @@ export interface MonitorRule {
 export const MONITORED: MonitorRule[] = [
   { file: "catalog-check.yml", name: "Daily catalog check", maxAgeHours: 40, events: ["schedule", "workflow_dispatch"] },
   { file: "discovery.yml", name: "Weekly discovery", maxAgeHours: 9 * 24, events: ["schedule", "workflow_dispatch"] },
+  { file: "link-check.yml", name: "Weekly link check", maxAgeHours: 9 * 24, events: ["schedule", "workflow_dispatch"] },
   { file: "ci.yml", name: "CI on main", maxAgeHours: null, events: ["push"] },
 ];
 
