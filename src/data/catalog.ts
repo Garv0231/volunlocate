@@ -309,12 +309,8 @@ export const CATALOG: Opportunity[] = [
       checkedAt: CHECKED_OCT_19_2026,
       detail: "The calendar showed the next Sunday service (October 25) open for registration.",
     },
-    image: {
-      url: "https://mealsbygrace.org/images/new/volunteer1.jpg",
-      alt: "Meals by Grace volunteers preparing food together",
-      credit: "Meals by Grace",
-      sourceUrl: "https://mealsbygrace.org/Volunteer.aspx",
-    },
+    // No photo: the organization hasn't given permission to use one (removed 2026-12-22).
+    image: null,
   }),
   ongoing({
     ...MBG_COMMON,
@@ -335,12 +331,8 @@ export const CATALOG: Opportunity[] = [
     minAge: null,
     ageNote: "Children as young as middle-school age may volunteer in the pantry if a parent also serves and supervises them.",
     childrenNeedAdult: true,
-    image: {
-      url: "https://mealsbygrace.org/images/new/volunteer2.jpg",
-      alt: "A young volunteer stocking pantry shelves at Meals by Grace",
-      credit: "Meals by Grace",
-      sourceUrl: "https://mealsbygrace.org/Volunteer.aspx",
-    },
+    // No photo: the organization hasn't given permission to use one (removed 2026-12-22).
+    image: null,
   }),
 
   ongoing({
