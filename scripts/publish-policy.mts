@@ -1,7 +1,7 @@
 // The publishing policy in shadow mode: compares a bot run's data files with a git
 // revision and reports which tier each change is in, and whether the run could
 // have been published automatically. It changes nothing and publishes nothing.
-// See README "Publishing policy".
+// See docs/maintaining.md "Publishing policy".
 //
 //   node --import ./tests/register.mjs scripts/publish-policy.mts --kind discovery --summary summary.json
 //   node --import ./tests/register.mjs scripts/publish-policy.mts --kind catalog --base HEAD --summary summary.json --report policy.md --json policy.json
