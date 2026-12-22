@@ -23,6 +23,7 @@ npm run lint
 npm run build
 npm run catalog:check            # catalog report: errors, gaps, stale listings
 npm run catalog:check -- --links # also requests signup, source and image URLs (robots.txt permitting)
+npm run links:check          # reports broken links on the listings the site shows (runs weekly)
 npm run catalog:update           # automatic check of official pages (prints a report, changes nothing)
 npm run catalog:update -- --write  # also records re-confirmations in src/data/source-status.json
 npm run catalog:discover         # look for new opportunities on official pages (prints a report, changes nothing)
@@ -51,6 +52,7 @@ npm run catalog:discover -- --write  # also updates src/data/collected.json and 
 | `src/data/source-status.json` | Written by the automatic checker: when each listing was last re-confirmed. |
 | `src/lib/source-check/` | The automatic checker: robots.txt rules, polite fetching, evidence matching and the report. |
 | `.github/workflows/catalog-check.yml` | Runs the automatic checker daily on GitHub Actions. |
+| `.github/workflows/link-check.yml` | Runs the link check weekly on GitHub Actions. |
 | `src/lib/catalog-rules.ts` | Data-quality rules every listing must pass (tests and `catalog:check`). |
 | `src/data/ga-zip-centroids.json` | Georgia ZIP center points from the U.S. Census 2024 ZCTA Gazetteer. |
 | `src/lib/events.ts` | Data access over the catalog. Swap this for a database later; the UI won't need to change. |
@@ -361,15 +363,32 @@ enable "Allow GitHub Actions to create and approve pull requests". Without it th
 check pages but can't open its pull request. No secrets are needed; it uses the built-in
 `GITHUB_TOKEN`, limited to this repository.
 
+## Weekly link check
+
+`.github/workflows/link-check.yml` runs `npm run links:check` every Thursday at 09:38 UTC and on
+demand. It requests every sign-up, source and photo link on the listings the site currently shows,
+through the same polite fetcher as the daily check (robots.txt, waits, one retry).
+
+- **While any link is broken** (an HTTP error, wrong content, a bad redirect or a site that can't be
+  reached), one issue labelled `broken-links`, "Broken links on the site", lists it with the
+  listings that use it. The issue closes itself when a later run finds none.
+- **It only reports.** It never edits or removes a listing. When a page has moved, check the date,
+  place and ages on the new page as well as the link: they may have changed too.
+- **What it can't see:** links on sites that don't allow automated visits (listed under "Couldn't
+  check"), and a page that still loads but no longer describes the event.
+- The daily check reads only the pages it verifies facts on, so a sign-up link it doesn't read can
+  break without it noticing. That's what this one is for.
+
 ## Automation monitor
 
-`.github/workflows/monitor.yml` watches the daily catalog check, weekly discovery and CI on
+`.github/workflows/monitor.yml` watches the daily catalog check, weekly discovery, the weekly link
+check and CI on
 `main` (`src/lib/automation/monitor.ts`). It runs after each of them finishes and once a day on
 its own schedule (04:29 UTC), so a schedule that silently stops is still noticed.
 
 - **What counts as a problem:** the latest finished run failed (or timed out, or was cancelled),
   or no run has succeeded within the expected time: 40 hours for the daily check, 9 days for
-  discovery. Scheduled runs have arrived 7–13 hours after their cron time, so the limits allow
+  discovery and the link check. Scheduled runs have arrived 7–13 hours after their cron time, so the limits allow
   for one late run. CI only counts pushes to `main`, not pull requests.
 - **How you hear about it:** one issue labelled `automation-alert`, "Automation needs
   attention". GitHub notifies the repository's watchers when it opens, when its problems

@@ -1,6 +1,6 @@
 # Watches the site's automation and keeps ONE issue, labelled "automation-alert",
-# open while anything is wrong: the daily catalog check, weekly discovery or CI on
-# main failing, or a schedule that stopped producing successful runs. GitHub
+# open while anything is wrong: the daily catalog check, weekly discovery, weekly
+# link check or CI on main failing, or a schedule that stopped producing successful runs. GitHub
 # notifies the repository's watchers when the issue opens, when its problems
 # change, and when it closes. See src/lib/automation/monitor.ts.
 #
@@ -9,7 +9,7 @@
 name: Automation monitor
 on:
   workflow_run:
-    workflows: ["Catalog check", "Discovery", "CI"]
+    workflows: ["Catalog check", "Discovery", "Link check", "CI"]
     types: [completed]
   schedule:
     # A different hour from the other workflows, so one delay doesn't hide another.
