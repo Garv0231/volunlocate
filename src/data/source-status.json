@@ -13,7 +13,19 @@
       "detailsVerifiedAt": "2026-11-23T22:04:55Z",
       "availability": {
         "status": "not-yet-open",
-        "confirmedAt": "2026-11-23T22:04:55Z"
+        "confirmedAt": "2026-12-21T19:51:17Z"
+      }
+    },
+    "forsyth-parks-program-buddy": {
+      "availability": {
+        "status": "open",
+        "confirmedAt": "2026-12-21T19:51:17Z"
+      }
+    },
+    "forsyth-parks-sawnee-stewards": {
+      "availability": {
+        "status": "open",
+        "confirmedAt": "2026-12-21T19:51:17Z"
       }
     },
     "foster-care-support-foundation-volunteer": {
@@ -23,11 +35,14 @@
       "detailsVerifiedAt": "2026-11-23T22:04:55Z",
       "availability": {
         "status": "waitlist",
-        "confirmedAt": "2026-11-23T22:04:55Z"
+        "confirmedAt": "2026-12-21T19:51:17Z"
       }
     },
     "furkids-cat-shelter-caretaker": {
       "detailsVerifiedAt": "2026-11-23T22:04:55Z"
+    },
+    "keep-north-fulton-beautiful-recycling-center": {
+      "detailsVerifiedAt": "2026-12-21T19:51:17Z"
     },
     "meals-by-grace-pantry": {
       "availability": {
@@ -66,7 +81,7 @@
       "detailsVerifiedAt": "2026-11-23T22:04:55Z",
       "availability": {
         "status": "not-yet-open",
-        "confirmedAt": "2026-11-23T22:04:55Z"
+        "confirmedAt": "2026-12-21T19:51:17Z"
       }
     }
   }
