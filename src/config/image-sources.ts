@@ -8,7 +8,6 @@ export const IMAGE_SOURCES = [
   { protocol: "https", hostname: "www.acfb.org", pathname: "/wp-content/uploads/**", search: "" },
   { protocol: "https", hostname: "nfcchelp.org", pathname: "/wp-content/uploads/**", search: "" },
   { protocol: "https", hostname: "lifelineanimal.org", pathname: "/wp-content/uploads/**", search: "" },
-  { protocol: "https", hostname: "mealsbygrace.org", pathname: "/images/**", search: "" },
   // Keep Forsyth County Beautiful's site is on Wix, which serves each site's own
   // uploads under its account prefix (0f9e47_) on this shared media host.
   { protocol: "https", hostname: "static.wixstatic.com", pathname: "/media/0f9e47_**", search: "" },
