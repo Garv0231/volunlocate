@@ -133,7 +133,7 @@ export function Explorer() {
           <p className="mt-1 px-1 text-xs leading-relaxed text-subtle">
             <span aria-hidden className="mr-2 inline-block size-1.5 rounded-full bg-success align-middle shadow-[0_0_0_4px_rgb(74_222_128/0.12)]" />
             <span className="font-mono">
-              {coverage.listings} opportunities · {coverage.organizations} local organizations · checked daily against
+              {coverage.listings} opportunities · {coverage.organizations} local organizations · checked against
               official websites
             </span>{" "}
             <Link href="/about" className="ml-1 font-medium whitespace-nowrap text-brand-strong underline-offset-4 hover:underline">

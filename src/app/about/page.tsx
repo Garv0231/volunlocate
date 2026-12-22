@@ -44,8 +44,9 @@ export default function AboutPage() {
         <Section icon={BadgeCheck} title="How listings are checked">
           <p>
             Every listing comes from the organization&apos;s own website. Most are checked by hand; some are found
-            by a weekly scan of official event pages that allow it. A daily automatic check then re-reads those
-            pages to confirm the details still match.
+            by a weekly scan of official event pages that allow it. A daily automatic check re-reads most of those
+            pages to confirm the details still match. The others, such as pages that don&apos;t allow automated
+            visits, are checked again by hand, so each listing shows when it was last checked.
           </p>
           <p>
             Nothing is filled in by guesswork. When an organization doesn&apos;t publish something, such as an age
@@ -95,7 +96,12 @@ export default function AboutPage() {
           </p>
           <p>
             Your ZIP code is used to sort results by distance and stays in the page address so you can bookmark
-            a search. Like any website, the host ({site.name} runs on Vercel) processes standard request logs.
+            a search. Like any website, the host ({site.name} runs on Vercel) processes
+            standard request logs, which include the address of the page you load. The{" "}
+            <Link href="/privacy" className={textLink}>
+              privacy page
+            </Link>{" "}
+            has the full details.
           </p>
         </Section>
 

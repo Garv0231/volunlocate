@@ -47,6 +47,8 @@ export function sitemapEntries(catalog: readonly Opportunity[], origin: string |
     { url: `${origin}/` },
     { url: `${origin}/about` },
     { url: `${origin}/opportunities` },
+    { url: `${origin}/privacy` },
+    { url: `${origin}/terms` },
     ...listed.map((o) => {
       const modified = verifiedAt(o);
       return { url: `${origin}/events/${encodeURIComponent(o.id)}`, ...(modified ? { lastModified: modified } : {}) };
