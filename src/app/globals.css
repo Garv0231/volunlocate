@@ -325,6 +325,12 @@ body {
   }
 }
 
+/* The header is sticky and phones have a fixed tab bar: anything scrolled to (a
+   focused field, a #link) stops clear of both instead of hiding behind them. */
+html {
+  scroll-padding: 6rem 0;
+}
+
 /* Reduced motion: no looping or decorative animation (e.g. skeleton pulses).
    Movement on hover and press is opted in with motion-safe: variants. */
 @media (prefers-reduced-motion: reduce) {

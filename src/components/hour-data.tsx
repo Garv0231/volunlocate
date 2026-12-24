@@ -109,7 +109,8 @@ export function HourData({
       </h2>
       <p className="mt-1 max-w-3xl text-sm text-muted">
         Download a CSV for a spreadsheet or to share with a coordinator. Download a backup now and then, so you
-        can restore your hours if this browser&apos;s data is cleared or you switch devices.
+        can restore your hours if this browser&apos;s data is cleared or you switch devices. A backup you restore is read here and
+        isn&apos;t uploaded.
       </p>
 
       <div className="mt-4 grid gap-2 sm:grid-cols-3">

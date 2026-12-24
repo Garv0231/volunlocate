@@ -109,7 +109,7 @@ describe("sitemap", () => {
 
   test("lists the home page and listings that are still shown, events and ongoing roles alike", () => {
     const urls = sitemapEntries(catalog, ORIGIN, AT).map((e) => e.url);
-    assert.deepEqual(urls, [`${ORIGIN}/`, `${ORIGIN}/about`, `${ORIGIN}/opportunities`, `${ORIGIN}/events/soon`, `${ORIGIN}/events/role`]);
+    assert.deepEqual(urls, [`${ORIGIN}/`, `${ORIGIN}/about`, `${ORIGIN}/opportunities`, `${ORIGIN}/privacy`, `${ORIGIN}/terms`, `${ORIGIN}/events/soon`, `${ORIGIN}/events/role`]);
   });
 
   test("ended events, stale roles, and the Saved and hours pages are never listed", () => {
@@ -337,6 +337,21 @@ describe("launch basics", () => {
     assert.equal(reportHref({ title: "T", url: "https://x/events/t" }, {}), null);
     const href = reportHref({ title: "Creek & Cleanup", url: "https://x/events/t" }, { REPORT_EMAIL: "hello@example.org" })!;
     assert.match(href, /^mailto:hello@example\.org\?subject=Problem%20with%20a%20listing%3A%20Creek%20%26%20Cleanup&body=Listing%3A%20https%3A%2F%2Fx%2Fevents%2Ft/);
+  });
+
+  test("the Privacy and Terms pages are linked from the footer, and the ZIP field links to Privacy", () => {
+    const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+    const footer = read("src/components/footer.tsx");
+    assert.match(footer, /href="\/privacy"/);
+    assert.match(footer, /href="\/terms"/);
+    assert.match(read("src/components/zip-search.tsx"), /href="\/privacy"/);
+  });
+
+  // 19 of 29 listings were in the daily check on 2026-12-22; some sites don't allow automated visits.
+  test("the site doesn't claim that every listing is checked daily", () => {
+    for (const path of ["src/components/explorer.tsx", "src/components/footer.tsx", "src/app/about/page.tsx"]) {
+      assert.doesNotMatch(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"), /checked daily|re-reads those/, path);
+    }
   });
 
   test("the About page is linked from the footer and in the sitemap", () => {
