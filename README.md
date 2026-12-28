@@ -11,6 +11,7 @@ VolunLocate gathers volunteer opportunities from local organizations' official w
 ## Stats
 
 - **29 opportunities from 19 organizations** as of December 28, 2026. The number changes as events pass and new ones are added.
+- **26 visitors and 65 page views** from December 18, when tracking began, to December 27, 2026 (Vercel Web Analytics, which counts visitors per day).
 - **10 clicks from Google Search** in the 28 days up to December 23, 2026 (Google Search Console).
 
 ## Features
