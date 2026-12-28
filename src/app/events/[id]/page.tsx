@@ -4,9 +4,9 @@ import { Suspense } from "react";
 import { EventDetail } from "@/components/event-detail";
 import { ListingStatic } from "@/components/listing-static";
 import { absoluteUrl, reportHref } from "@/config/site-url";
-import { getAllEventIds, getEventById } from "@/lib/events";
+import { getAllEventIds, getEventById, getEvents } from "@/lib/events";
 import { pageMetadata } from "@/lib/metadata";
-import { buildTime, eventJsonLd, isIndexable, listingDescription, listingTitle, serializeJsonLd } from "@/lib/seo";
+import { buildTime, canonicalListing, eventJsonLd, isIndexable, listingDescription, listingTitle, serializeJsonLd } from "@/lib/seo";
 
 // The whole page comes from the catalog, so it must stay fully static. This also
 // makes the first request for an ID that isn't in the catalog wait for the page to
@@ -27,6 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/events/[id]">): P
     description: listingDescription(event),
     // Links with ?zip=… (kept so "back" restores a search) are the same page.
     path: `/events/${id}`,
+    canonicalPath: `/events/${canonicalListing(event, getEvents(), buildTime()).id}`,
     image: event.image ? { url: event.image.url, alt: event.image.alt } : null,
     // A listing the site no longer shows (ended, or not re-verified) stays reachable
     // from old links but leaves search results. Pages are built with each deploy.

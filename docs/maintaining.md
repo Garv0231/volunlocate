@@ -150,7 +150,9 @@ npm run catalog:discover -- --write  # also updates src/data/collected.json and 
   before the next save. If the browser blocks storage, changes are kept in memory for that tab and
   the page warns that they'll be lost.
 - **Dates and times** always render in Eastern Time. Date-dependent content renders in the
-  browser, because pages are prerendered at build time.
+  browser, because pages are prerendered at build time. The home page's HTML still has real
+  content: the first page of listings as of the build (`src/components/explorer-static.tsx`), which
+  the live results replace. A link that carries a search shows the loading skeleton instead.
 - **Not found:** URLs that match no route, and event URLs whose ID isn't in the catalog (for
   example, an event that ended and was removed), return HTTP 404 with the not-found page and a
   `noindex` tag. Every listing's page is prerendered, so the event route is marked
@@ -208,8 +210,10 @@ any Node.js host running `npm run build` and `npm start`.
 **Search engines.** Every page has a title, description, canonical link and Open Graph/Twitter
 preview (`src/lib/metadata.ts`); event pages describe the listing from its own fields (date,
 location in its tier's words, organizer, summary) and use its photo, if it has one, as the
-preview image. `/sitemap.xml` lists the home page and every listing the site shows at build
-time, dated by its last confirmation; `/robots.txt` allows everything and points to it. The
+preview image. When the same event repeats (same title, organizer and place), its later dates
+name the next one as their canonical page, since only the date differs (`canonicalListing` in
+`src/lib/seo.ts`). `/sitemap.xml` lists the home page and every other listing the site shows at
+build time, dated by its last confirmation; `/robots.txt` allows everything and points to it. The
 Saved and Volunteer hours pages are personal, so they're `noindex` and not in the sitemap, as
 are listings that have ended or gone stale. Dated events at an exact address or named venue
 carry Schema.org `Event` data; approximate, unannounced and multi-site listings don't, since
