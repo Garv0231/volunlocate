@@ -86,6 +86,12 @@ npm run catalog:discover -- --write  # also updates src/data/collected.json and 
   status, where registration happens and the organizer's own link for that listing; the
   Openings tile links there too. On phones, a bar with the same link appears whenever that
   button is off screen.
+- **Add to calendar:** each listing's page offers a prefilled Google Calendar link and an `.ics`
+  file for Apple Calendar and Outlook (`src/lib/calendar.ts`, served at
+  `/events/<id>/calendar.ics`), in Eastern Time with the sign-up link in the description. An event
+  with no announced time is an all-day entry. An ongoing role has no date, so the student picks the
+  day they plan to go and the entry says so; no date is made up. Cancelled listings and finished
+  events don't get the button.
 - **Filters** live in the URL (`/?zip=30009&cat=environment&age=14`), so searches can be shared
   and survive a reload. Changing a filter replaces the URL; moving between result pages adds a
   history entry, so Back returns to the previous page. Other query parameters on a shared link
