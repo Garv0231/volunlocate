@@ -130,10 +130,23 @@ describe("sitemap", () => {
     assert.equal(canonicalListing(role, [role, makeOngoing({ id: "o2" })], AT).id, role.id, "ongoing roles are always their own page");
   });
 
-  test("a listing that somehow appears twice is listed once; the home page has no made-up date", () => {
+  test("a listing that somehow appears twice is listed once", () => {
     const entries = sitemapEntries([...catalog, makeEvent({ id: "soon", lastVerifiedAt: "2026-10-19" })], ORIGIN, AT);
     assert.equal(entries.filter((e) => e.url.endsWith("/events/soon")).length, 1);
-    assert.equal(entries[0].lastModified, undefined);
+  });
+
+  test("the pages that show the listings take the newest listing's date; no page gets a made-up or future one", () => {
+    const dated = (at: Date, list = catalog) =>
+      new Map(sitemapEntries(list, ORIGIN, at).map((e) => [e.url.slice(ORIGIN.length), e.lastModified?.toISOString().slice(0, 10)]));
+    const now = dated(AT);
+    assert.equal(now.get("/"), "2026-10-19");
+    assert.equal(now.get("/opportunities"), "2026-10-19");
+    assert.equal(now.get("/about"), undefined);
+    assert.equal(dated(AT, []).get("/"), undefined);
+    // Listing pages changed on Dec 20, 2026: an older check moves up to that day, a newer one stays.
+    const jan = [makeOngoing({ id: "older", lastVerifiedAt: "2026-12-10" }), makeOngoing({ id: "newer", lastVerifiedAt: "2026-12-28" })];
+    const later = dated(new Date("2027-01-02T12:00:00Z"), jan);
+    assert.deepEqual([later.get("/events/older"), later.get("/events/newer"), later.get("/")], ["2026-12-20", "2026-12-28", "2026-12-28"]);
   });
 
   test("every URL is absolute, on the site, and unique; dates come from the last verification", () => {
