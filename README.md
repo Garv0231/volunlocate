@@ -8,19 +8,30 @@ VolunLocate gathers volunteer opportunities from local organizations' official w
 
 ![VolunLocate homepage showing opportunities near ZIP code 30009](docs/screenshot.png)
 
-**Currently listing 29 opportunities from 19 organizations** (December 2026). The number changes as events pass and new ones are added.
+## Stats
+
+- **29 opportunities from 19 organizations** as of December 28, 2026. The number changes as events pass and new ones are added.
+- **10 clicks from Google Search** in the 28 days up to December 23, 2026 (Google Search Console).
 
 ## Features
 
 - **Search by ZIP code**, with straight-line distances and results in date order
 - **Filters** for date, distance, age, category and service hours, all stored in the URL so a search can be shared
 - **Honest listing details:** age rules, sign-up status and when it was last confirmed. Anything the organization doesn't state is marked as unknown, not guessed
-- **Saved opportunities and a volunteer-hours log** with CSV export, both kept in the browser
+- **Add to calendar** for Google Calendar, Apple Calendar and Outlook
+- **Saved opportunities and an hour tracker** for logging volunteer hours, with CSV export
 - **Responsive design** for phones and desktops
 
 ## How it works
 
-Listings live in the repository as typed data, so there's no database. Scheduled GitHub Actions workflows help keep them current:
+1. **Listings come from organizations' own websites.** Most are added by hand from an official page; a weekly script finds new events on a few official calendars. Each listing links back to its source.
+2. **Students enter a ZIP code** to see how far away each opportunity is. Distances are straight lines from the center of the ZIP code, calculated in the browser.
+3. **They sign up on the organization's site,** then can log their hours in the hour tracker.
+4. **There's no account.** Saved opportunities and logged hours stay in the student's browser.
+
+### Keeping listings current
+
+Listings live in the repository as typed data, so there's no database. Scheduled GitHub Actions workflows check them:
 
 | Workflow | Schedule | What it does |
 | --- | --- | --- |
