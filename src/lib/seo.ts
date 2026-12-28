@@ -57,10 +57,24 @@ export function canonicalListing(o: Opportunity, catalog: readonly Opportunity[]
 }
 
 /**
+ * The last time every listing page's main content changed: since this day the page's text
+ * is in its HTML instead of being filled in by the browser. Move it only for a change of
+ * that size, never on a routine deploy: search engines ignore dates that aren't accurate.
+ */
+const LISTING_PAGES_CHANGED = new Date("2026-12-20T12:00:00Z");
+
+/** The later of the dates that exist, leaving out any after `at`. */
+function latest(dates: readonly (Date | null)[], at: Date): Date | null {
+  return dates.reduce<Date | null>((max, d) => (d && d <= at && (!max || d > max) ? d : max), null);
+}
+
+/**
  * Pages worth indexing: the explorer and each listing that's still shown as of `at`
  * (events that haven't ended, roles that aren't stale), except later dates of a
  * repeating event, which point to the next date (canonicalListing). A listing's last-modified
- * date is when its details were last confirmed. The Saved page and the hour tracker
+ * date is when its details were last confirmed, or when listing pages last changed if
+ * that's later. The two pages that show the listings take the newest of those dates; the
+ * About page has none. The Saved page and the hour tracker
  * are personal tools that are empty for a crawler, so they're left out (and marked
  * noindex). Each ID appears once.
  */
@@ -70,14 +84,16 @@ export function sitemapEntries(catalog: readonly Opportunity[], origin: string |
   const listed = catalog.filter(
     (o) => isCurrent(o, at) && canonicalListing(o, catalog, at).id === o.id && !seen.has(o.id) && seen.add(o.id),
   );
+  const entry = (path: string, modified: Date | null): SitemapEntry => ({
+    url: `${origin}${path}`,
+    ...(modified ? { lastModified: modified } : {}),
+  });
+  const newest = latest(listed.map(verifiedAt), at);
   return [
-    { url: `${origin}/` },
-    { url: `${origin}/about` },
-    { url: `${origin}/opportunities` },
-    ...listed.map((o) => {
-      const modified = verifiedAt(o);
-      return { url: `${origin}/events/${encodeURIComponent(o.id)}`, ...(modified ? { lastModified: modified } : {}) };
-    }),
+    entry("/", newest),
+    entry("/about", null),
+    entry("/opportunities", newest),
+    ...listed.map((o) => entry(`/events/${encodeURIComponent(o.id)}`, latest([verifiedAt(o), LISTING_PAGES_CHANGED], at))),
   ];
 }
 

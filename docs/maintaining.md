@@ -213,7 +213,9 @@ location in its tier's words, organizer, summary) and use its photo, if it has o
 preview image. When the same event repeats (same title, organizer and place), its later dates
 name the next one as their canonical page, since only the date differs (`canonicalListing` in
 `src/lib/seo.ts`). `/sitemap.xml` lists the home page and every other listing the site shows at
-build time, dated by its last confirmation; `/robots.txt` allows everything and points to it. The
+build time, dated by its last confirmation or by the last big change to listing pages
+(`LISTING_PAGES_CHANGED` in `src/lib/seo.ts`), whichever is later; the home page and All
+opportunities take the newest listing's date. `/robots.txt` allows everything and points to it. The
 Saved and Volunteer hours pages are personal, so they're `noindex` and not in the sitemap, as
 are listings that have ended or gone stale. Dated events at an exact address or named venue
 carry Schema.org `Event` data; approximate, unannounced and multi-site listings don't, since
