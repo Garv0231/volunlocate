@@ -16,16 +16,21 @@
         "confirmedAt": "2026-12-21T19:51:17Z"
       }
     },
+    "forsyth-library-volunteer": {
+      "detailsVerifiedAt": "2026-12-28T23:56:01Z"
+    },
     "forsyth-parks-program-buddy": {
+      "detailsVerifiedAt": "2026-12-28T23:56:01Z",
       "availability": {
         "status": "open",
-        "confirmedAt": "2026-12-21T19:51:17Z"
+        "confirmedAt": "2026-12-28T23:56:01Z"
       }
     },
     "forsyth-parks-sawnee-stewards": {
+      "detailsVerifiedAt": "2026-12-28T23:56:01Z",
       "availability": {
         "status": "open",
-        "confirmedAt": "2026-12-21T19:51:17Z"
+        "confirmedAt": "2026-12-28T23:56:01Z"
       }
     },
     "foster-care-support-foundation-volunteer": {
@@ -40,6 +45,9 @@
     },
     "furkids-cat-shelter-caretaker": {
       "detailsVerifiedAt": "2026-12-24T17:01:14Z"
+    },
+    "johns-creek-city-events-volunteer": {
+      "detailsVerifiedAt": "2026-12-28T23:56:01Z"
     },
     "keep-north-fulton-beautiful-recycling-center": {
       "detailsVerifiedAt": "2026-12-21T19:51:17Z"
@@ -61,6 +69,11 @@
         "status": "open",
         "confirmedAt": "2026-12-24T17:01:14Z",
         "detail": "The Meals by Grace calendar showed at least one upcoming Sunday Service shift open for registration."
+      },
+      "unconfirmed": {
+        "status": "open",
+        "since": "2026-12-28T23:56:01Z",
+        "reason": "the calendar showed no upcoming shifts for this role."
       }
     },
     "nfcc-student-childcare": {
@@ -72,12 +85,21 @@
     "nfcc-thrift-donor-door": {
       "detailsVerifiedAt": "2026-12-24T17:01:14Z"
     },
+    "solidarity-sandy-springs-food-pantry": {
+      "detailsVerifiedAt": "2026-12-28T23:56:01Z"
+    },
     "sweep-the-hooch-2027": {
       "detailsVerifiedAt": "2026-12-24T17:01:14Z",
       "availability": {
         "status": "not-yet-open",
         "confirmedAt": "2026-12-21T19:51:17Z"
       }
+    },
+    "the-place-mobile-food-pantry": {
+      "detailsVerifiedAt": "2026-12-28T23:56:01Z"
+    },
+    "wellstar-north-fulton-volunteen": {
+      "detailsVerifiedAt": "2026-12-28T23:56:01Z"
     }
   }
 }
