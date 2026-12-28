@@ -33,8 +33,33 @@ function verifiedAt(o: Opportunity): Date | null {
 }
 
 /**
+ * The listing search engines should index for `o`: itself, unless it's a later date of
+ * the same event (same title, organizer and place). Those pages differ only by date, so
+ * the next date stands for the series; when it has passed, the one after takes over.
+ */
+export function canonicalListing(o: Opportunity, catalog: readonly Opportunity[], at: Date): Opportunity {
+  if (o.kind !== "event" || !isCurrent(o, at)) return o;
+  return catalog.reduce<Opportunity>(
+    (first, other) =>
+      other.kind === "event" &&
+      first.kind === "event" &&
+      other.startsAt < first.startsAt &&
+      other.title === o.title &&
+      other.organizer === o.organizer &&
+      other.venueName === o.venueName &&
+      other.city === o.city &&
+      !other.isCancelled &&
+      isCurrent(other, at)
+        ? other
+        : first,
+    o,
+  );
+}
+
+/**
  * Pages worth indexing: the explorer and each listing that's still shown as of `at`
- * (events that haven't ended, roles that aren't stale). A listing's last-modified
+ * (events that haven't ended, roles that aren't stale), except later dates of a
+ * repeating event, which point to the next date (canonicalListing). A listing's last-modified
  * date is when its details were last confirmed. The Saved page and the hour tracker
  * are personal tools that are empty for a crawler, so they're left out (and marked
  * noindex). Each ID appears once.
@@ -42,7 +67,9 @@ function verifiedAt(o: Opportunity): Date | null {
 export function sitemapEntries(catalog: readonly Opportunity[], origin: string | null, at: Date): SitemapEntry[] {
   if (!origin) return [];
   const seen = new Set<string>();
-  const listed = catalog.filter((o) => isCurrent(o, at) && !seen.has(o.id) && seen.add(o.id));
+  const listed = catalog.filter(
+    (o) => isCurrent(o, at) && canonicalListing(o, catalog, at).id === o.id && !seen.has(o.id) && seen.add(o.id),
+  );
   return [
     { url: `${origin}/` },
     { url: `${origin}/about` },
@@ -55,9 +82,10 @@ export function sitemapEntries(catalog: readonly Opportunity[], origin: string |
 }
 
 /**
- * The All opportunities page's contents: the listings the sitemap lists, by category
- * in the site's category order, dated events first by start time, then ongoing roles
- * by title. Categories with nothing current are left out.
+ * The All opportunities page's contents: every listing the site shows, by category in
+ * the site's category order, dated events first by start time, then ongoing roles by
+ * title. Unlike the sitemap, it has every date of a repeating event. Categories with
+ * nothing current are left out.
  */
 export function directoryGroups(
   catalog: readonly Opportunity[],

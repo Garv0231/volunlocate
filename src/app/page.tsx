@@ -2,17 +2,21 @@ import { MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Explorer } from "@/components/explorer";
+import { ExplorerStatic } from "@/components/explorer-static";
 import { NextUp, NextUpSkeleton } from "@/components/next-up";
 import { RiseText } from "@/components/rise-text";
-import { ExplorerSkeleton } from "@/components/skeletons";
 import { site } from "@/config/site";
 import { siteUrl } from "@/config/site-url";
 import { pageMetadata } from "@/lib/metadata";
-import { serializeJsonLd, websiteJsonLd } from "@/lib/seo";
+import { buildTime, serializeJsonLd, websiteJsonLd } from "@/lib/seo";
 
 // Filtered views (?zip=…&cat=…) are the same page as far as search engines go, so
 // they share one canonical URL. The title is the layout's default (site.searchTitle).
 export const metadata: Metadata = pageMetadata({ description: site.searchDescription, path: "/" });
+
+// Marks the prerendered results when the link carries a search, before they're painted
+// (see ExplorerStatic).
+const MARK_SEARCH_SCRIPT = 'if(location.search.length>1)document.currentScript.parentElement.dataset.search=""';
 
 export default function Home() {
   return (
@@ -49,7 +53,16 @@ export default function Home() {
             </Suspense>
           </div>
         </section>
-        <Suspense fallback={<ExplorerSkeleton />}>
+        {/* The prerendered HTML is this fallback: real listings and links, so search engines
+            and visitors get them at once. The browser then swaps in the live results. */}
+        <Suspense
+          fallback={
+            <div className="group/results">
+              <script dangerouslySetInnerHTML={{ __html: MARK_SEARCH_SCRIPT }} />
+              <ExplorerStatic builtAt={buildTime()} />
+            </div>
+          }
+        >
           <Explorer />
         </Suspense>
       </div>

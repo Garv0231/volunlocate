@@ -20,10 +20,12 @@ export function ResultsSkeleton({ count = 6 }: { count?: number }) {
   );
 }
 
-export function ExplorerSkeleton() {
+/**
+ * Mirrors Explorer's controls (search bar, proof line, filter toolbar, categories) so
+ * nothing jumps when they load. The results below them are ExplorerStatic's.
+ */
+export function ExplorerControlsSkeleton() {
   return (
-    // Mirrors Explorer's layout (search bar, proof line, filter toolbar, categories,
-    // results) so nothing jumps when it loads.
     <div aria-hidden>
       <div className="lg:max-w-[46rem]">
         <div className="h-[7.75rem] animate-pulse rounded-[1.375rem] bg-surface md:h-[3.75rem] md:rounded-full" />
@@ -42,9 +44,6 @@ export function ExplorerSkeleton() {
             <div key={i} className="h-9 shrink-0 animate-pulse rounded-full bg-raised" style={{ width: w }} />
           ))}
         </div>
-      </div>
-      <div className="pt-5 md:pt-6">
-        <ResultsSkeleton />
       </div>
     </div>
   );
