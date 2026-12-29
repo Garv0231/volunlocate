@@ -35,6 +35,10 @@ describe("accessibility", () => {
     assert.match(header, /<span className="max-\[359px\]:sr-only">Hours<\/span>/);
   });
 
+  test("a focused field is never scrolled behind the sticky header or the phone tab bar (WCAG 2.4.11)", () => {
+    assert.match(read("src/app/globals.css"), /html \{\s*scroll-padding: 6rem 0;/);
+  });
+
   test("the Saved list has a heading above its cards' titles", () => {
     assert.match(read("src/components/saved-events.tsx"), /<h2 aria-live="polite" aria-atomic="true"/);
   });

@@ -74,7 +74,7 @@ function latest(dates: readonly (Date | null)[], at: Date): Date | null {
  * repeating event, which point to the next date (canonicalListing). A listing's last-modified
  * date is when its details were last confirmed, or when listing pages last changed if
  * that's later. The two pages that show the listings take the newest of those dates; the
- * About page has none. The Saved page and the hour tracker
+ * About, Privacy and Terms pages have none. The Saved page and the hour tracker
  * are personal tools that are empty for a crawler, so they're left out (and marked
  * noindex). Each ID appears once.
  */
@@ -93,6 +93,8 @@ export function sitemapEntries(catalog: readonly Opportunity[], origin: string |
     entry("/", newest),
     entry("/about", null),
     entry("/opportunities", newest),
+    entry("/privacy", null),
+    entry("/terms", null),
     ...listed.map((o) => entry(`/events/${encodeURIComponent(o.id)}`, latest([verifiedAt(o), LISTING_PAGES_CHANGED], at))),
   ];
 }

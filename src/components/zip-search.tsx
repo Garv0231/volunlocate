@@ -1,6 +1,7 @@
 "use client";
 
 import { MapPin, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { button } from "@/components/ui";
 import { site } from "@/config/site";
@@ -111,7 +112,10 @@ export function ZipSearch({
         </p>
         {!error && !zip && (
           <p id={ZIP_HINT_ID} className="text-muted">
-            Add a ZIP to filter and sort by distance.
+            Add a ZIP to filter and sort by distance.{" "}
+            <Link href="/privacy" className="font-medium text-brand-strong underline-offset-4 hover:underline">
+              Privacy
+            </Link>
           </p>
         )}
       </div>

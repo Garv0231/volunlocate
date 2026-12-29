@@ -97,6 +97,7 @@ export function HourEntryForm({
       <h2 id={`${id}-title`} className="font-display text-xl text-ink">
         {editing ? "Edit entry" : "Log volunteer hours"}
       </h2>
+      <p className="mt-1 text-sm text-muted">For your own record. Saved only in this browser, never sent to us.</p>
 
       <div className="mt-4 space-y-4">
         <div>

@@ -29,6 +29,12 @@ export function Footer() {
             <Link href="/about" className="font-medium text-muted transition-colors hover:text-ink">
               About
             </Link>
+            <Link href="/privacy" className="font-medium text-muted transition-colors hover:text-ink">
+              Privacy
+            </Link>
+            <Link href="/terms" className="font-medium text-muted transition-colors hover:text-ink">
+              Terms
+            </Link>
           </nav>
         </Reveal>
         <Reveal index={1}>
@@ -43,12 +49,12 @@ export function Footer() {
               service requirement on the organizer&apos;s signup page.
             </p>
             <p>
-              Listings are checked against each organization&apos;s official website, by hand and by a
-              daily automatic check
+              Listings are checked against each organization&apos;s official website by hand, and most by
+              a daily automatic check too
               {verified && <> (details last confirmed {formatLongDate(new Date(`${verified}T12:00:00Z`), site.timeZone)})</>}
               . Openings can change at any time.{" "}
               {site.name} doesn&apos;t register you for anything: you sign up directly with the
-              organization.
+              organization, and it isn&apos;t affiliated with the organizations listed.
             </p>
           </div>
         </Reveal>
