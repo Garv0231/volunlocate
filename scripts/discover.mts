@@ -9,7 +9,7 @@
 // RUN_URL, when set, is added to the commit message so each commit links its run.
 //
 // It never edits the curated catalog, never marks sign-up as open, and never
-// removes a listing because a source failed. See README "Automatic discovery".
+// removes a listing because a source failed. See docs/maintaining.md "Automatic discovery".
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { CATALOG } from "@/data/catalog";

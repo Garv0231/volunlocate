@@ -1,4 +1,4 @@
-# Daily automatic catalog check. See README "Automatic checks".
+# Daily automatic catalog check. See docs/maintaining.md "Automatic checks".
 #
 # Visits the official pages listings depend on (only where robots.txt allows),
 # re-confirms facts and availability those pages still state, and:

@@ -3,7 +3,7 @@
 import { Repeat, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { EventCard } from "@/components/event-card";
 import { Reveal } from "@/components/reveal";
@@ -68,6 +68,12 @@ export function Explorer() {
     () => (now ? unannouncedHiddenByRadius(getEvents(), filters, origin, now) : 0),
     [now, filters, origin],
   );
+  // The first results take over from the same prerendered cards (ExplorerStatic), so they
+  // don't animate in; later ones, after a filter or page change, do.
+  const firstResults = useRef(true);
+  useEffect(() => {
+    if (results) firstResults.current = false;
+  }, [results]);
   // Filters run over the whole catalog; only the matching results are paged.
   const page = results ? paginate(results, filters.page, site.pageSize) : null;
   // In date order (anything but "Nearest first" with a ZIP code), results sit under
@@ -236,7 +242,7 @@ export function Explorer() {
                   groupByDay(page.items, (r) => r.event, now, site.timeZone).map((group) => (
                     <DaySection key={group.key} group={group} total={dayCounts.get(group.key) ?? group.items.length}>
                       {group.items.map(({ event, distance }, i) => (
-                        <Reveal as="li" when="always" index={(i % 3) + Math.floor(i / 3)} key={event.id} className="flex">
+                        <Reveal as="li" when="always" instant={firstResults} index={(i % 3) + Math.floor(i / 3)} key={event.id} className="flex">
                           <EventCard event={event} distance={distance} href={detailHref(event.id)} now={now} underDay headingLevel={4} />
                         </Reveal>
                       ))}
@@ -245,7 +251,7 @@ export function Explorer() {
                 ) : (
                   <ul className={`mt-5 ${RESULT_GRID}`}>
                     {page.items.map(({ event, distance }, i) => (
-                      <Reveal as="li" when="always" index={(i % 3) + Math.floor(i / 3)} key={event.id} className="flex">
+                      <Reveal as="li" when="always" instant={firstResults} index={(i % 3) + Math.floor(i / 3)} key={event.id} className="flex">
                         <EventCard event={event} distance={distance} href={detailHref(event.id)} now={now} />
                       </Reveal>
                     ))}

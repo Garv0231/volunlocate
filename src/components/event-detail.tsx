@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AddToCalendar } from "@/components/add-to-calendar";
 import { AgeLabel } from "@/components/age-label";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { EventCover, categoryTint } from "@/components/event-cover";
@@ -16,6 +17,7 @@ import { site } from "@/config/site";
 import { useNow } from "@/hooks/use-now";
 import { supervisionLabel } from "@/lib/age";
 import { checkedDate } from "@/lib/availability";
+import { canAddToCalendar, CALENDAR_TIME_ZONE } from "@/lib/calendar";
 import { categoryLabel } from "@/lib/categories";
 import { LOCATION_NOT_ANNOUNCED, locationPrecisionNote } from "@/lib/display";
 import { eventDetailModel, type EventDetailModel } from "@/lib/event-detail";
@@ -23,7 +25,7 @@ import { getEventById } from "@/lib/events";
 import { serviceHoursNote } from "@/data/service-hours";
 import { canLogHours, logHoursHref } from "@/lib/hours-prefill";
 import { filtersToQuery, parseFilters } from "@/lib/filters";
-import { formatLongDate, formatLongDateRange, formatMonthDay, formatTimeRange } from "@/lib/time";
+import { dateKey, formatLongDate, formatLongDateRange, formatMonthDay, formatTimeRange } from "@/lib/time";
 import type { Opportunity } from "@/lib/types";
 import { lookupZip } from "@/lib/zip";
 
@@ -138,7 +140,7 @@ export function EventDetail({ id }: { id: string }) {
           left, the plan card on the right, staying in view. */}
       <div className="mt-8 grid grid-cols-1 gap-x-14 gap-y-10 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:self-start">
-          <PlanCard buttonRef={signupButton} event={event} model={model} canLog={canLogHours(event, now)} />
+          <PlanCard buttonRef={signupButton} event={event} model={model} canLog={canLogHours(event, now)} now={now} />
         </div>
 
         <Reveal when="always" className="min-w-0 divide-y divide-line lg:col-start-1 lg:row-start-1 [&>section]:py-7 [&>section:first-child]:pt-0">
@@ -234,14 +236,15 @@ function SignupLink({
 /**
  * The plan card: when and where, then "How to sign up" (what we know about
  * openings, where registration happens and the organizer's own link for this
- * listing), Save and Log hours. Without a usable link (cancelled, ended, or no
- * working URL) the notices above say why, and only Save and Log hours remain.
+ * listing), Save, Add to calendar and Log hours. Without a usable link (cancelled, ended, or no
+ * working URL) the notices above say why, and only Save, Add to calendar (for a role that is still on) and Log hours remain.
  */
 function PlanCard({
   buttonRef,
   event,
   model,
   canLog,
+  now,
 }: {
   /** Attached to the sign-up button's wrapper, so the phone bar can tell when it's off screen. */
   buttonRef: React.Ref<HTMLDivElement>;
@@ -249,7 +252,11 @@ function PlanCard({
   model: EventDetailModel;
   /** Whether to offer "Log hours": ongoing roles, and events that have started. */
   canLog: boolean;
+  now: Date;
 }) {
+  const calendar = canAddToCalendar(event, now) && (
+    <AddToCalendar key={event.id} event={event} today={dateKey(now, CALENDAR_TIME_ZONE)} />
+  );
   return (
     <div className="panel rounded-[1.5rem] p-5 shadow-float sm:p-6">
       <WhenSummary event={event} />
@@ -287,12 +294,14 @@ function PlanCard({
           <ServiceHoursNote event={event} />
           <div className="mt-4 space-y-2">
             <FavoriteButton eventId={event.id} title={event.title} variant="full" />
+            {calendar}
             {canLog && <LogHoursLink event={event} />}
           </div>
         </section>
       ) : (
         <div className="mt-4 space-y-2 border-t border-line pt-4">
           <FavoriteButton eventId={event.id} title={event.title} variant="full" />
+          {calendar}
           {canLog && <LogHoursLink event={event} />}
         </div>
       )}

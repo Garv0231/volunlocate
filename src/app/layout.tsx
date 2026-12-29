@@ -31,7 +31,7 @@ const bricolage = Bricolage_Grotesque({
 });
 
 // Set GOOGLE_SITE_VERIFICATION where the site is built to add Search Console's
-// verification tag (README "Deploying"). Nothing is added until it's set.
+// verification tag (docs/maintaining.md "Deploying"). Nothing is added until it's set.
 const googleVerification = googleSiteVerification();
 
 export const metadata: Metadata = {

@@ -1,4 +1,4 @@
-# Weekly link check. See README "Weekly link check".
+# Weekly link check. See docs/maintaining.md "Weekly link check".
 #
 # Requests every sign-up, source and photo link on the listings the site currently
 # shows (only where robots.txt allows), and opens or updates ONE issue labelled

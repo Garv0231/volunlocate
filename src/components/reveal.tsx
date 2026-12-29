@@ -1,6 +1,6 @@
 "use client";
 
-import { type ElementType, type ReactNode, useLayoutEffect, useRef } from "react";
+import { type ElementType, type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 
 /**
  * Fades its content up into place the first time it scrolls into view.
@@ -21,6 +21,7 @@ export function Reveal({
   as,
   when = "below",
   index = 0,
+  instant,
   className = "",
   children,
   ...rest
@@ -29,6 +30,8 @@ export function Reveal({
   when?: "below" | "always";
   /** Position in a row or list, for a short stagger (capped). */
   index?: number;
+  /** While this is true, content already on screen isn't animated: it replaces the same prerendered content. */
+  instant?: RefObject<boolean>;
   className?: string;
   children: ReactNode;
   id?: string;
@@ -43,7 +46,7 @@ export function Reveal({
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const rect = el.getBoundingClientRect();
     const onScreen = rect.top < window.innerHeight && rect.bottom > 0;
-    if (onScreen && when === "below") return;
+    if (onScreen && (when === "below" || instant?.current)) return;
 
     el.style.setProperty("--reveal-delay", `${Math.min(index, 5) * 45}ms`);
     el.classList.add("reveal-pending");
@@ -62,7 +65,7 @@ export function Reveal({
     observer.observe(el);
     el.addEventListener("focusin", show);
     return show;
-  }, [when, index]);
+  }, [when, index, instant]);
 
   return (
     <Tag ref={ref} className={`reveal ${className}`} {...rest}>

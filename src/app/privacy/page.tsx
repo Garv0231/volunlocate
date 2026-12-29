@@ -17,7 +17,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy and cookies"
-      updated="December 22, 2026"
+      updated="December 28, 2026"
       intro={`${site.name} has no accounts, no ads and no cookies. This page says what it does collect, and what never leaves your device.`}
     >
       <LegalSection title="What stays on your device">
@@ -81,6 +81,10 @@ export default function PrivacyPage() {
           Sign-up pages, organizations&apos; websites and map directions belong to someone else, and their own privacy
           policies apply. They can see that you came from {site.name}, but not your ZIP code or search. When you sign
           up, you give your details to the organization, not to us.
+        </p>
+        <p>
+          If you add an opportunity to Google Calendar, its details and any day you picked go to Google. If you
+          download the calendar file instead, the day you picked reaches our host as part of the request.
         </p>
       </LegalSection>
 

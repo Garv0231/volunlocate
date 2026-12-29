@@ -33,33 +33,77 @@ function verifiedAt(o: Opportunity): Date | null {
 }
 
 /**
+ * The listing search engines should index for `o`: itself, unless it's a later date of
+ * the same event (same title, organizer and place). Those pages differ only by date, so
+ * the next date stands for the series; when it has passed, the one after takes over.
+ */
+export function canonicalListing(o: Opportunity, catalog: readonly Opportunity[], at: Date): Opportunity {
+  if (o.kind !== "event" || !isCurrent(o, at)) return o;
+  return catalog.reduce<Opportunity>(
+    (first, other) =>
+      other.kind === "event" &&
+      first.kind === "event" &&
+      other.startsAt < first.startsAt &&
+      other.title === o.title &&
+      other.organizer === o.organizer &&
+      other.venueName === o.venueName &&
+      other.city === o.city &&
+      !other.isCancelled &&
+      isCurrent(other, at)
+        ? other
+        : first,
+    o,
+  );
+}
+
+/**
+ * The last time every listing page's main content changed: since this day the page's text
+ * is in its HTML instead of being filled in by the browser. Move it only for a change of
+ * that size, never on a routine deploy: search engines ignore dates that aren't accurate.
+ */
+const LISTING_PAGES_CHANGED = new Date("2026-12-20T12:00:00Z");
+
+/** The later of the dates that exist, leaving out any after `at`. */
+function latest(dates: readonly (Date | null)[], at: Date): Date | null {
+  return dates.reduce<Date | null>((max, d) => (d && d <= at && (!max || d > max) ? d : max), null);
+}
+
+/**
  * Pages worth indexing: the explorer and each listing that's still shown as of `at`
- * (events that haven't ended, roles that aren't stale). A listing's last-modified
- * date is when its details were last confirmed. The Saved page and the hour tracker
+ * (events that haven't ended, roles that aren't stale), except later dates of a
+ * repeating event, which point to the next date (canonicalListing). A listing's last-modified
+ * date is when its details were last confirmed, or when listing pages last changed if
+ * that's later. The two pages that show the listings take the newest of those dates; the
+ * About, Privacy and Terms pages have none. The Saved page and the hour tracker
  * are personal tools that are empty for a crawler, so they're left out (and marked
  * noindex). Each ID appears once.
  */
 export function sitemapEntries(catalog: readonly Opportunity[], origin: string | null, at: Date): SitemapEntry[] {
   if (!origin) return [];
   const seen = new Set<string>();
-  const listed = catalog.filter((o) => isCurrent(o, at) && !seen.has(o.id) && seen.add(o.id));
+  const listed = catalog.filter(
+    (o) => isCurrent(o, at) && canonicalListing(o, catalog, at).id === o.id && !seen.has(o.id) && seen.add(o.id),
+  );
+  const entry = (path: string, modified: Date | null): SitemapEntry => ({
+    url: `${origin}${path}`,
+    ...(modified ? { lastModified: modified } : {}),
+  });
+  const newest = latest(listed.map(verifiedAt), at);
   return [
-    { url: `${origin}/` },
-    { url: `${origin}/about` },
-    { url: `${origin}/opportunities` },
-    { url: `${origin}/privacy` },
-    { url: `${origin}/terms` },
-    ...listed.map((o) => {
-      const modified = verifiedAt(o);
-      return { url: `${origin}/events/${encodeURIComponent(o.id)}`, ...(modified ? { lastModified: modified } : {}) };
-    }),
+    entry("/", newest),
+    entry("/about", null),
+    entry("/opportunities", newest),
+    entry("/privacy", null),
+    entry("/terms", null),
+    ...listed.map((o) => entry(`/events/${encodeURIComponent(o.id)}`, latest([verifiedAt(o), LISTING_PAGES_CHANGED], at))),
   ];
 }
 
 /**
- * The All opportunities page's contents: the listings the sitemap lists, by category
- * in the site's category order, dated events first by start time, then ongoing roles
- * by title. Categories with nothing current are left out.
+ * The All opportunities page's contents: every listing the site shows, by category in
+ * the site's category order, dated events first by start time, then ongoing roles by
+ * title. Unlike the sitemap, it has every date of a repeating event. Categories with
+ * nothing current are left out.
  */
 export function directoryGroups(
   catalog: readonly Opportunity[],

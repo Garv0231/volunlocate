@@ -4,7 +4,7 @@ import type { LocationPrecision, Opportunity } from "@/lib/types";
 // Automatic discovery: finding volunteer opportunities that aren't in the catalog
 // yet, from official pages. Nothing here publishes anything. A candidate becomes
 // a listing only by passing every validation rule and then a human-reviewed pull
-// request (see README "Automatic discovery").
+// request (see docs/maintaining.md "Automatic discovery").
 
 /**
  * What we know about one fact:

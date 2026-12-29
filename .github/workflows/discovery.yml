@@ -1,4 +1,4 @@
-# Weekly automatic discovery. See README "Automatic discovery".
+# Weekly automatic discovery. See docs/maintaining.md "Automatic discovery".
 #
 # Reads the official pages in src/data/discovery-sources.ts (only where robots.txt
 # allows) for volunteer opportunities that aren't listed yet, validates each find,

@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/metadata";
 import { EVENT_MARKUP_EXCLUSIONS, ORGANIZER_WEBSITES } from "@/data/structured-data";
 import { LISTINGS } from "@/data/listings";
 import { isCurrent } from "@/lib/opportunities";
-import { buildTime, directoryGroups, eventJsonLd, eventMarkupExclusion, isIndexable, listingDescription, listingTitle, serializeJsonLd, sitemapEntries, websiteJsonLd } from "@/lib/seo";
+import { buildTime, canonicalListing, directoryGroups, eventJsonLd, eventMarkupExclusion, isIndexable, listingDescription, listingTitle, serializeJsonLd, sitemapEntries, websiteJsonLd } from "@/lib/seo";
 import { makeEvent, makeOngoing } from "./fixtures/opportunities";
 
 // Security headers, the configured site URL, and what the sitemap lists.
@@ -117,10 +117,36 @@ describe("sitemap", () => {
     for (const absent of ["ended", "stale", "saved", "hours"]) assert.ok(!urls.some((u) => u.includes(absent)), absent);
   });
 
-  test("a listing that somehow appears twice is listed once; the home page has no made-up date", () => {
+  test("later dates of the same event point to the next one, which moves on once it's over", () => {
+    const on = (id: string, day: string, extra = {}) =>
+      makeEvent({ id, startsAt: `${day}T13:00:00.000Z`, endsAt: `${day}T15:00:00.000Z`, ...extra });
+    const series = [on("dec", "2026-12-20"), on("nov", "2026-11-20"), on("elsewhere", "2026-11-01", { city: "Atlanta" }), on("cancelled", "2026-10-25", { isCancelled: true })];
+    const canonical = (id: string, at: Date) => canonicalListing(series.find((o) => o.id === id)!, series, at).id;
+    assert.deepEqual(["dec", "nov", "elsewhere"].map((id) => canonical(id, AT)), ["nov", "nov", "elsewhere"]);
+    assert.equal(canonical("dec", new Date("2026-11-21T12:00:00Z")), "dec");
+    const urls = sitemapEntries(series, ORIGIN, AT).map((e) => e.url);
+    assert.ok(urls.includes(`${ORIGIN}/events/nov`) && !urls.includes(`${ORIGIN}/events/dec`));
+    const role = makeOngoing();
+    assert.equal(canonicalListing(role, [role, makeOngoing({ id: "o2" })], AT).id, role.id, "ongoing roles are always their own page");
+  });
+
+  test("a listing that somehow appears twice is listed once", () => {
     const entries = sitemapEntries([...catalog, makeEvent({ id: "soon", lastVerifiedAt: "2026-10-19" })], ORIGIN, AT);
     assert.equal(entries.filter((e) => e.url.endsWith("/events/soon")).length, 1);
-    assert.equal(entries[0].lastModified, undefined);
+  });
+
+  test("the pages that show the listings take the newest listing's date; no page gets a made-up or future one", () => {
+    const dated = (at: Date, list = catalog) =>
+      new Map(sitemapEntries(list, ORIGIN, at).map((e) => [e.url.slice(ORIGIN.length), e.lastModified?.toISOString().slice(0, 10)]));
+    const now = dated(AT);
+    assert.equal(now.get("/"), "2026-10-19");
+    assert.equal(now.get("/opportunities"), "2026-10-19");
+    assert.equal(now.get("/about"), undefined);
+    assert.equal(dated(AT, []).get("/"), undefined);
+    // Listing pages changed on Dec 20, 2026: an older check moves up to that day, a newer one stays.
+    const jan = [makeOngoing({ id: "older", lastVerifiedAt: "2026-12-10" }), makeOngoing({ id: "newer", lastVerifiedAt: "2026-12-28" })];
+    const later = dated(new Date("2027-01-02T12:00:00Z"), jan);
+    assert.deepEqual([later.get("/events/older"), later.get("/events/newer"), later.get("/")], ["2026-12-20", "2026-12-28", "2026-12-28"]);
   });
 
   test("every URL is absolute, on the site, and unique; dates come from the last verification", () => {
@@ -368,11 +394,13 @@ describe("All opportunities page", () => {
     assert.ok(sitemapEntries([], "https://volunlocate.vercel.app", AT_ABOUT).some((e) => e.url === "https://volunlocate.vercel.app/opportunities"));
   });
 
-  test("links every listing the sitemap lists, and nothing else", () => {
+  test("links every current listing: the sitemap's, plus later dates of a repeating event", () => {
     const origin = "https://volunlocate.vercel.app";
+    const repeats = LISTINGS.filter((o) => isIndexable(o, AT_ABOUT) && canonicalListing(o, LISTINGS, AT_ABOUT).id !== o.id);
     const inSitemap = sitemapEntries(LISTINGS, origin, AT_ABOUT)
       .map((e) => e.url)
       .filter((u) => u.includes("/events/"))
+      .concat(repeats.map((o) => `${origin}/events/${encodeURIComponent(o.id)}`))
       .sort();
     const inDirectory = directoryGroups(LISTINGS, AT_ABOUT)
       .flatMap((g) => g.items)
@@ -392,3 +420,12 @@ describe("All opportunities page", () => {
   });
 });
 
+describe("home page HTML", () => {
+  test("the prerendered results are real listings, not a skeleton", () => {
+    const page = readFileSync("src/app/page.tsx", "utf8");
+    assert.match(page, /<ExplorerStatic builtAt=\{buildTime\(\)\} \/>/);
+    const results = readFileSync("src/components/explorer-static.tsx", "utf8");
+    assert.match(results, /href=\{`\/events\/\$\{event\.id\}`\}/);
+    assert.doesNotMatch(results, /useNow|useSearchParams/, "anything that waits for the browser would leave the HTML empty again");
+  });
+});

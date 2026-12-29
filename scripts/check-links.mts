@@ -1,5 +1,5 @@
 // Weekly link check: requests every sign-up, source and photo link on the listings
-// the site currently shows, and reports the broken ones. See README "Weekly link check".
+// the site currently shows, and reports the broken ones. See docs/maintaining.md "Weekly link check".
 //
 //   npm run links:check                                  # check and print the report
 //   npm run links:check -- --report out.md --summary out.json

@@ -130,7 +130,11 @@ describe("due for a hand check", () => {
 describe("link check uses the polite fetcher and source rules", () => {
   const ROBOTS_VOLUNTEERHUB = "User-Agent: *\nAllow: /Ics/\nAllow: /events\nDisallow: /\n";
   const nfcc = find("nfcc-student-pantry-thrift");
-  const mbg = find("meals-by-grace-sunday-delivery");
+  // The listing has no photo anymore (2026-12-22); this one stands in for a photo robots.txt disallows.
+  const mbg = {
+    ...find("meals-by-grace-sunday-delivery"),
+    image: { url: "https://mealsbygrace.org/images/new/volunteer1.jpg", alt: "", credit: "Meals by Grace", sourceUrl: "https://mealsbygrace.org/Volunteer.aspx" },
+  };
 
   function mockFetcher(routes: Record<string, { status: number; type?: string; location?: string }>) {
     const calls: string[] = [];
