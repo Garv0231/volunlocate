@@ -62,10 +62,9 @@ describe("due for a hand check", () => {
   });
 
   test("warns two weeks before an ongoing role is hidden for stale details, not after", () => {
-    // LifeLine's details are hand-checked only (verified 2026-10-18), so it's hidden from Jan 16, 2027.
-    const lifeline = find("lifeline-fulton-county-animal-services");
-    assert.equal(lifeline.lastVerifiedAt, "2026-10-18");
-    const line = (now: string) => report(new Date(now)).due.find((d) => d.includes(lifeline.id) && d.includes("details"));
+    // LifeLine's details are hand-checked only. As verified 2026-10-18, it's hidden from Jan 16, 2027.
+    const lifeline = { ...find("lifeline-fulton-county-animal-services"), lastVerifiedAt: "2026-10-18" };
+    const line = (now: string) => buildReport([lifeline], EMPTY, EMPTY, [], new Date(now), withSourceStatus).due.find((d) => d.includes(lifeline.id) && d.includes("details"));
     assert.equal(line("2026-12-20T12:00:00Z"), undefined, "more than two weeks out: nothing yet");
     const due = line("2027-01-05T12:00:00Z");
     assert.ok(due, "within two weeks: listed");

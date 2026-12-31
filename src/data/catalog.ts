@@ -33,6 +33,7 @@ const CHECKED_NOV_24_2026 = "2026-11-24";
 const VERIFIED_NOV_14_2026 = "2026-11-14";
 const CHECKED_NOV_26_2026 = "2026-11-26";
 const CHECKED_DEC_28_2026 = "2026-12-28";
+const CHECKED_DEC_31_2026 = "2026-12-31";
 
 // VolunteerHub's robots.txt disallows automated visits to its shift calendars
 // (/vv2/), and they only render in a browser, so we can't confirm open shifts.
@@ -441,13 +442,16 @@ export const CATALOG: Opportunity[] = [
       detail: "The youth volunteer application was open. Shifts are booked after orientation.",
     },
     sourceUrl: "https://lifelineanimal.org/volunteer/",
+    // LifeLine gave permission by email on 2026-12-29 to use this photo on this listing.
     image: {
       url: "https://lifelineanimal.org/wp-content/uploads/2021/01/volunteer-scaled.jpg",
       alt: "LifeLine Animal Project volunteers with a shelter dog",
       credit: "LifeLine Animal Project",
       sourceUrl: "https://lifelineanimal.org/volunteer/",
     },
-    lastVerifiedAt: VERIFIED_OCT_18_2026,
+    // Re-read 2026-12-31 on /volunteer/ (ages 10+, an adult with anyone under 18, account then
+    // orientation, no animal handling for youth) and /contact/ (the shelter's address).
+    lastVerifiedAt: CHECKED_DEC_31_2026,
   }),
 
   ongoing({

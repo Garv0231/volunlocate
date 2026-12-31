@@ -36,12 +36,12 @@
         "availability": {
           "status": "unverified",
           "checkedAt": null,
-          "detail": "Registration is on Chattahoochee Riverkeeper's own form, which we can't check automatically, so we haven't confirmed whether places are left."
+          "detail": "The event page said volunteer registration was open when we read it on December 31, 2026. The form itself is one we can't check automatically, so we haven't confirmed whether places are left."
         },
         "sourceUrl": "https://chattahoochee.org/event/atlanta-cleanup-23/",
         "collectionMethod": "collected",
         "isCancelled": false,
-        "lastVerifiedAt": "2026-12-15",
+        "lastVerifiedAt": "2026-12-31",
         "kind": "event",
         "startsAt": "2027-01-02T14:00:00.000Z",
         "endsAt": "2027-01-02T17:00:00.000Z",
