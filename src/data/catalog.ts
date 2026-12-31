@@ -174,7 +174,8 @@ const MBG_COMMON = {
     url: "https://mealsbygrace.org/Calendar.aspx",
     label: "Register on the Meals by Grace calendar",
     site: "the Meals by Grace calendar",
-    note: "Pick a service day on the calendar, then create an account or log in and choose your team.",
+    // Asked for on the Sunday, Thursday and Wednesday-afternoon shift pages (read 2026-12-31).
+    note: "Pick a service day on the calendar, then create an account or log in and choose your team. Some shift pages ask volunteers to give $10 per person each time to help cover food costs; they don't say it's required.",
   },
   sourceUrl: "https://mealsbygrace.org/Volunteer.aspx",
   // Re-read in a browser 2026-12-31: days, times, teams, ages and address all still match.
@@ -334,6 +335,30 @@ export const CATALOG: Opportunity[] = [
     ageNote: "Children as young as middle-school age may volunteer in the pantry if a parent also serves and supervises them.",
     childrenNeedAdult: true,
     // No photo: the organization hasn't given permission to use one (removed 2026-12-22).
+    image: null,
+  }),
+  // Verified 2026-12-31 on the volunteer page ("Thursday home delivery (Dawson)"), the
+  // calendar and the January 7 shift's own page. The volunteer page gives two times for
+  // leaving to deliver (2:30 and 3:00 PM). None of them states a minimum age.
+  ongoing({
+    ...MBG_COMMON,
+    id: "meals-by-grace-thursday-delivery",
+    title: "Thursday Home Delivery (Dawson County)",
+    summary: "Pack food boxes in Cumming and deliver them to Dawson County families on Thursday afternoons.",
+    description:
+      "Every Thursday, volunteers meet at the Meals by Grace pantry in Cumming to unload the truck, pack boxes of shelf-stable food, frozen meat, produce and bread, and deliver them to families in Dawson County. Packing runs from about 1:30 to 2:15 PM, and deliveries leave by about 3 PM. Groups of 10 or more should email Meals by Grace to pick a date.",
+    tags: ["Weekdays"],
+    schedule: "Thursdays, about 1:00–3:00 PM (arrive at 1:00 PM to help unload)",
+    availability: {
+      status: "open",
+      checkedAt: CHECKED_DEC_31_2026,
+      detail: "The calendar showed Thursday Meal Delivery shifts open for registration in January.",
+    },
+    venueName: "Meals by Grace",
+    minAge: null,
+    ageNote:
+      "Meals by Grace doesn't state a minimum age for Thursday delivery, or say how volunteers who don't drive take part in deliveries. Ask before you register.",
+    // No photo: the organization hasn't given permission to use one.
     image: null,
   }),
 

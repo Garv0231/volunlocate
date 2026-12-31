@@ -4,7 +4,7 @@ import type { Opportunity } from "@/lib/types";
 /**
  * The catalog with Meals by Grace's hand checks as they were in October 2026. Tests that
  * replay the October and November calendars need those dates; the real ones move forward
- * with every re-check.
+ * with every re-check. Thursday delivery was added on December 31, so it isn't in it.
  */
 const CHECKED: Record<string, Pick<Opportunity, "availability" | "lastVerifiedAt">> = {
   "meals-by-grace-sunday-delivery": {
@@ -25,4 +25,4 @@ const CHECKED: Record<string, Pick<Opportunity, "availability" | "lastVerifiedAt
   },
 };
 
-export const OCTOBER_CATALOG: Opportunity[] = CATALOG.map((o) => ({ ...o, ...CHECKED[o.id] }));
+export const OCTOBER_CATALOG: Opportunity[] = CATALOG.filter((o) => o.id !== "meals-by-grace-thursday-delivery").map((o) => ({ ...o, ...CHECKED[o.id] }));

@@ -327,5 +327,12 @@ export const MEALS_BY_GRACE_CALENDAR = {
       names: /^(pantry service am|pantry service pm|stock pantry|pantry prep)$/,
       mentions: /\bpantry\b/,
     },
+    {
+      listingId: "meals-by-grace-thursday-delivery",
+      shift: "Thursday Meal Delivery shift",
+      shifts: "Thursday Meal Delivery shifts",
+      names: /^thursday meal delivery pantry$/,
+      mentions: /\bthursday\b/,
+    },
   ],
 };
