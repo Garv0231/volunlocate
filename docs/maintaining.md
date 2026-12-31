@@ -303,6 +303,13 @@ get close. The ones checked only by hand (Meals by Grace, LifeLine, FOCUS) do, s
 each role two weeks before it would be hidden, with its source link, under "Due for a hand check".
 That keeps the review issue open until someone re-checks the page and updates `lastVerifiedAt`.
 
+**Hand checks in a browser.** A hand check can be done in an automated browser when the site doesn't
+object: no `robots.txt` rule against the page, no `noai` or similar tag, no login, and no anti-bot
+page. Meals by Grace, the Nature Center's Humanitru application and Wellstar's pages qualify (checked
+2026-12-31). VolunteerHub, BetterImpact, Wufoo and Trees Atlanta's Salesforce site don't, so a person
+opens those. The daily check reads only the current month of the Meals by Grace calendar, so in the
+last days of a month look at the next month by hand.
+
 **What it never does.** It never changes a date, age, description, link or listing, never removes a
 listing, and never invents a replacement URL. Apart from the Meals by Grace calendar, it never
 changes a status either. A failed request, robots.txt refusal, anti-bot page,

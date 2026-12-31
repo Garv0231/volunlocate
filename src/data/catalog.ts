@@ -177,7 +177,8 @@ const MBG_COMMON = {
     note: "Pick a service day on the calendar, then create an account or log in and choose your team.",
   },
   sourceUrl: "https://mealsbygrace.org/Volunteer.aspx",
-  lastVerifiedAt: VERIFIED_OCT_18_2026,
+  // Re-read in a browser 2026-12-31: days, times, teams, ages and address all still match.
+  lastVerifiedAt: CHECKED_DEC_31_2026,
 };
 
 export const CATALOG: Opportunity[] = [
@@ -307,8 +308,8 @@ export const CATALOG: Opportunity[] = [
       "Meals by Grace says it has Sunday teams for every age, and young children can make blessing cards. Check each team's details when you register.",
     availability: {
       status: "open",
-      checkedAt: CHECKED_OCT_19_2026,
-      detail: "The calendar showed the next Sunday service (October 25) open for registration.",
+      checkedAt: CHECKED_DEC_31_2026,
+      detail: "The calendar showed Sunday Service shifts open for registration on January 10, 17 and 24. The January 3 shift was full.",
     },
     // No photo: the organization hasn't given permission to use one (removed 2026-12-22).
     image: null,
@@ -324,9 +325,9 @@ export const CATALOG: Opportunity[] = [
     schedule: "Sorting and event prep Mon, Tue and Thu; Client Choice Pantry open Wed, 10 AM–4 PM",
     availability: {
       status: "open",
-      checkedAt: CHECKED_OCT_19_2026,
+      checkedAt: CHECKED_DEC_31_2026,
       detail:
-        "The calendar had Pantry Service and Pantry Prep shifts open for registration in late October; some Stock Pantry shifts were full.",
+        "The calendar had Pantry Service shifts open for registration on Wednesdays in January; some Stock Pantry shifts were full.",
     },
     venueName: "Meals by Grace",
     minAge: null,
@@ -362,12 +363,12 @@ export const CATALOG: Opportunity[] = [
       site: "Humanitru",
       note: "The application opens the Center's Humanitru volunteer portal, where you create an account.",
     },
-    // Re-checked 2026-11-24: the Humanitru application page (robots.txt allows it)
-    // invites applications with an active "Sign up" button, and the volunteer page
-    // still states the under-18 and 12–15 group rules above.
+    // Re-checked 2026-12-31 in a browser: the Humanitru application page (robots.txt allows it)
+    // invites applications with an active "Sign up" button, and the daily
+    // check confirms the volunteer page still states the under-18 rule above.
     availability: {
       status: "open",
-      checkedAt: CHECKED_NOV_24_2026,
+      checkedAt: CHECKED_DEC_31_2026,
       detail:
         "The volunteer application was open. Specific opportunities aren't listed publicly: the Center emails them to volunteers after they apply.",
     },
@@ -763,7 +764,7 @@ export const CATALOG: Opportunity[] = [
     ageNote: "Wellstar says the program is for high school students aged 16–18.",
     availability: {
       status: "not-yet-open",
-      checkedAt: CHECKED_NOV_26_2026,
+      checkedAt: CHECKED_DEC_31_2026,
       detail: "Wellstar says enrollment for the 2027 VolunTEEN program begins February 1, 2027.",
     },
     signup: {
