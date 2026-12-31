@@ -2,6 +2,7 @@ import { ArrowLeft, ExternalLink, MapPin } from "lucide-react";
 import Link from "next/link";
 import { AgesSection, WhenSummary } from "@/components/event-detail";
 import { EventCover } from "@/components/event-cover";
+import { PartnerBadge } from "@/components/partner-badge";
 import { textLink } from "@/components/ui";
 import { site } from "@/config/site";
 import { checkedDate } from "@/lib/availability";
@@ -49,7 +50,10 @@ export function ListingStatic({ event }: { event: Opportunity }) {
           <h1 className="font-display mt-3 text-[2.25rem] leading-[1.02] text-balance text-ink sm:text-5xl lg:text-[3.5rem]">
             {event.title}
           </h1>
-          <p className="mt-3 text-base text-muted sm:text-lg">Hosted by {event.organizer}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="text-base text-muted sm:text-lg">Hosted by {event.organizer}</p>
+            <PartnerBadge organizer={event.organizer} />
+          </div>
         </div>
       </header>
 

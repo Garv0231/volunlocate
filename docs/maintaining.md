@@ -264,6 +264,11 @@ listed" or "Time not announced yet").
   allow are skipped and listed for checking by hand. Pages that block automated visits are
   warnings, and only real failures (HTTP errors, wrong content, bad redirects) are errors.
 
+**Partners.** `src/data/partners.ts` lists the organizations whose listings show a "Partner" label.
+Add one only after it agrees in writing to be named as a partner; permission to use a photo isn't
+enough. Remove it if the organization asks. Keep people's names and email addresses out of the file,
+because the repository is public. The Terms page says what the label means.
+
 ## Automatic checks
 
 `.github/workflows/catalog-check.yml` runs `npm run catalog:update` every day at 10:17 UTC

@@ -6,6 +6,7 @@ import { contentSecurityPolicy, securityHeaders } from "@/config/security-header
 import { absoluteUrl, googleSiteVerification, PRODUCTION_ORIGIN, siteUrl } from "@/config/site-url";
 import { CATALOG } from "@/data/catalog";
 import { pageMetadata } from "@/lib/metadata";
+import { isPartner, PARTNERS } from "@/data/partners";
 import { EVENT_MARKUP_EXCLUSIONS, ORGANIZER_WEBSITES } from "@/data/structured-data";
 import { LISTINGS } from "@/data/listings";
 import { isCurrent } from "@/lib/opportunities";
@@ -427,5 +428,17 @@ describe("home page HTML", () => {
     const results = readFileSync("src/components/explorer-static.tsx", "utf8");
     assert.match(results, /href=\{`\/events\/\$\{event\.id\}`\}/);
     assert.doesNotMatch(results, /useNow|useSearchParams/, "anything that waits for the browser would leave the HTML empty again");
+  });
+});
+
+describe("partners", () => {
+  test("only organizations that agreed are partners, each named exactly as its listings name it", () => {
+    assert.deepEqual(PARTNERS.map((p) => p.organizer), ["LifeLine Animal Project"], "add one here only once it agrees in writing");
+    for (const p of PARTNERS) {
+      assert.match(p.since, /^\d{4}-\d{2}-\d{2}$/, p.organizer);
+      assert.ok(LISTINGS.some((o) => o.organizer === p.organizer), `${p.organizer}: matches a listing's organizer exactly`);
+    }
+    // Trees Atlanta was asked about a photo; that isn't a partnership.
+    assert.equal(isPartner("Trees Atlanta"), false);
   });
 });

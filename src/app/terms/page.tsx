@@ -15,7 +15,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of use"
-      updated="December 22, 2026"
+      updated="December 31, 2026"
       intro={`By using ${site.name}, you agree to these terms. If you're under 18, please read them with a parent or guardian.`}
     >
       <LegalSection title="What this site is">
@@ -24,8 +24,13 @@ export default function TermsPage() {
           opportunities, sign you up, or sell anything.
         </p>
         <p>
-          We aren&apos;t affiliated with the organizations listed. A listing doesn&apos;t mean that an organization
-          endorses {site.name}, or that we have vetted or endorse the organization.
+          Except for partners, we aren&apos;t affiliated with the organizations listed. A listing doesn&apos;t mean that
+          an organization endorses {site.name}, or that we have vetted or endorse the organization.
+        </p>
+        <p>
+          A listing marked &quot;Partner&quot; belongs to an organization that has agreed to be named as our partner and
+          to tell us when its listing needs a change. Partners don&apos;t run {site.name}, we don&apos;t run their
+          programs, and no money is involved.
         </p>
       </LegalSection>
 
