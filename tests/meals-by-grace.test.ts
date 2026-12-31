@@ -613,7 +613,9 @@ describe("real calendars: irregular one-off entries and the sponsor link (Nov 20
   });
 
   test("Thursday delivery is read from its own shifts, and never counted as a pantry shift", () => {
-    const { shifts } = parseCalendar(calendarPage(NOVEMBER_2026));
+    const parsed = parseCalendar(calendarPage(NOVEMBER_2026));
+    assert.ok(parsed.ok);
+    const { shifts } = parsed;
     const rule = (id: string) => MEALS_BY_GRACE_CALENDAR.listings.find((l) => l.listingId === id)!;
     const thursday = verdictFor(rule("meals-by-grace-thursday-delivery"), shifts, NOV_8, "America/New_York");
     assert.ok(thursday.kind === "observed" && thursday.status === "open" && thursday.open >= 2);
