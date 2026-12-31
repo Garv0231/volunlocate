@@ -4,6 +4,7 @@ import { AgeLabel } from "@/components/age-label";
 import { AvailabilityBadge } from "@/components/availability-badge";
 import { EventCover } from "@/components/event-cover";
 import { FavoriteButton } from "@/components/favorite-button";
+import { PartnerBadge } from "@/components/partner-badge";
 import { serviceHoursNote } from "@/data/service-hours";
 import { supervisionLabel } from "@/lib/age";
 import { availabilityView } from "@/lib/availability";
@@ -122,6 +123,7 @@ export function EventCard({
                 Service hours
               </span>
             )}
+            <PartnerBadge organizer={event.organizer} />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <AgeLabel event={event} plain />

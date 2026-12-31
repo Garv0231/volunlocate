@@ -54,7 +54,8 @@ export function Footer() {
               {verified && <> (details last confirmed {formatLongDate(new Date(`${verified}T12:00:00Z`), site.timeZone)})</>}
               . Openings can change at any time.{" "}
               {site.name} doesn&apos;t register you for anything: you sign up directly with the
-              organization, and it isn&apos;t affiliated with the organizations listed.
+              organization. It isn&apos;t affiliated with the organizations listed, except those marked
+              Partner, which have agreed to work with us.
             </p>
           </div>
         </Reveal>
