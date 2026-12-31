@@ -20,6 +20,7 @@ import { isPathAllowed, parseRobots } from "@/lib/source-check/robots";
 import { containsPhrase, htmlToText } from "@/lib/source-check/text";
 import { type SourceStatusFile, withSourceStatus } from "@/lib/source-status";
 import type { Opportunity } from "@/lib/types";
+import { OCTOBER_CATALOG } from "./fixtures/october-catalog";
 import { makeEvent } from "./fixtures/opportunities";
 
 // All network access is mocked: these tests never touch a real website.
@@ -548,12 +549,12 @@ describe("catalog review cleanup (2026-11-08)", () => {
       missing: [],
       redirectedTo: null,
     };
-    const report = buildReport(CATALOG, EMPTY, EMPTY, [inconclusive], NOV_8, withSourceStatus);
+    const report = buildReport(OCTOBER_CATALOG, EMPTY, EMPTY, [inconclusive], NOV_8, withSourceStatus);
     const sunday = report.actions.filter((a) => a.includes("`meals-by-grace-sunday-delivery`"));
     assert.equal(sunday.length, 1);
     assert.match(sunday[0], /Review by hand/);
     // Without that review item, the stale status is still reported.
-    const alone = buildReport(CATALOG, EMPTY, EMPTY, [], NOV_8, withSourceStatus);
+    const alone = buildReport(OCTOBER_CATALOG, EMPTY, EMPTY, [], NOV_8, withSourceStatus);
     assert.ok(alone.actions.some((a) => a.includes("`meals-by-grace-sunday-delivery`") && a.includes('now shown as "Openings not confirmed"')));
     // Other stale listings are unaffected.
     assert.ok(report.actions.some((a) => a.includes("`nfcc-student-pantry-thrift`") && a.includes("Re-check the sign-up page")));

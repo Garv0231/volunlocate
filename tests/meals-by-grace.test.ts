@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { CATALOG } from "@/data/catalog";
 import { MEALS_BY_GRACE_CALENDAR, ROBOTS_EXCEPTIONS } from "@/data/source-checks";
 import { availabilityView, signupAction } from "@/lib/availability";
 import { availabilityProblems } from "@/lib/catalog-rules";
@@ -9,6 +8,7 @@ import { type FetchLike, type FetchOutcome, PoliteFetcher } from "@/lib/source-c
 import { MAX_UNREADABLE_SHARE, parseCalendar, verdictFor } from "@/lib/source-check/meals-by-grace";
 import { type SourceStatusFile, withSourceStatus } from "@/lib/source-status";
 import { calendarPage, entry, NOVEMBER_2026, OCTOBER_2026 } from "./fixtures/meals-by-grace-calendars";
+import { OCTOBER_CATALOG as CATALOG } from "./fixtures/october-catalog";
 
 // Calendar pages here are synthetic: they reproduce the structure of the public
 // Meals by Grace calendar (table.calendar > td > div.divent) with made-up shifts,
