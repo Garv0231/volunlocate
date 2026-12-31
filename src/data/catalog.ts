@@ -436,9 +436,10 @@ export const CATALOG: Opportunity[] = [
       site: "BetterImpact",
       note: "This is LifeLine's youth application (ages 10–17), completed with a parent or guardian. Volunteers 18 and up use the adult application linked from that page. After applying, sign up for an orientation at the shelter.",
     },
+    // Checked by hand 2026-12-31: the owner opened the youth application, and it was live.
     availability: {
       status: "open",
-      checkedAt: CHECKED_OCT_19_2026,
+      checkedAt: CHECKED_DEC_31_2026,
       detail: "The youth volunteer application was open. Shifts are booked after orientation.",
     },
     sourceUrl: "https://lifelineanimal.org/volunteer/",
