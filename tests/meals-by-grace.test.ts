@@ -612,6 +612,18 @@ describe("real calendars: irregular one-off entries and the sponsor link (Nov 20
     assert.ok(report.updates.some((u) => u.includes(PANTRY_ID) && u.includes('to "full"')));
   });
 
+  test("Thursday delivery is read from its own shifts, and never counted as a pantry shift", () => {
+    const parsed = parseCalendar(calendarPage(NOVEMBER_2026));
+    assert.ok(parsed.ok);
+    const { shifts } = parsed;
+    const rule = (id: string) => MEALS_BY_GRACE_CALENDAR.listings.find((l) => l.listingId === id)!;
+    const thursday = verdictFor(rule("meals-by-grace-thursday-delivery"), shifts, NOV_8, "America/New_York");
+    assert.ok(thursday.kind === "observed" && thursday.status === "open" && thursday.open >= 2);
+    assert.match(thursday.detail, /at least one upcoming Thursday Meal Delivery shift open/);
+    const only = shifts.filter((x) => /thursday/i.test(x.name));
+    assert.equal(verdictFor(rule(PANTRY_ID), only, NOV_8, "America/New_York").kind, "inconclusive");
+  });
+
   test("the Signup to Sponsor link isn't a shift status; any other extra link still is", () => {
     const register = '<a href="NewRegister.aspx?evtkey=7"><div>Register to Serve</div></a>';
     const sponsor = '<br /><a style="color:#0070c0;" href="Calendar.aspx?evtkey=7"><div style="padding:5px;">Signup to Sponsor</div></a>';
